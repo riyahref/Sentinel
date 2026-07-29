@@ -1,0 +1,42 @@
+name: CD Deploy to VPS
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to Production VPS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Execute Remote Deployment Commands via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            set -e
+            echo "Starting Sentinel production deployment on VPS..."
+            cd /opt/sentinel || mkdir -p /opt/sentinel && cd /opt/sentinel
+            
+            # Fetch latest release code from GitHub
+            if [ -d ".git" ]; then
+              git fetch origin main
+              git reset --hard origin/main
+            else
+              git clone https://github.com/riyahref/Sentinel.git .
+            fi
+
+            # Deploy production containers with Docker Compose overrides
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --remove-orphans
+
+            # Clean up stale dangling images
+            docker image prune -f
+            
+            echo "Sentinel deployment successfully updated on VPS!"

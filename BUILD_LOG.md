@@ -518,4 +518,30 @@ Output:
 All workspaces linted cleanly with 0 errors.
 ```
 
+## Phase 10: Production VPS Deployment, HTTPS Reverse Proxy & CD Pipeline — 2026-07-29
+
+### What was built
+Prepared Sentinel for production internet deployment on a Linux VPS with reverse proxying, SSL/TLS encryption, and continuous deployment. Configured an Nginx reverse-proxy (`deploy/nginx/nginx.conf`) routing `/` to the Next.js Dashboard, `/v1/` and `/healthz` to the Express API, and `/socket.io/` with full WebSocket header forwarding (`Upgrade`, `Connection`). Created `docker-compose.prod.yml` extending base services with production restart policies (`restart: always`), `.env.production` secret loading, and zero dev-only bind mounts. Created `.github/workflows/deploy.yml` to automate remote VPS deployments via SSH on git push after CI checks pass. Authored `deploy/DEPLOYMENT_GUIDE.md` detailing Let's Encrypt Certbot setup, cron renewal, and production environment provisioning.
+
+### Files created or modified
+`deploy/nginx/nginx.conf` — Nginx reverse-proxy configuration with HTTP/HTTPS routing, Let's Encrypt ACME challenge path, and Socket.io WebSocket header forwarding.
+`docker-compose.prod.yml` — Production Docker Compose override specifying `restart: always`, `.env.production` integration, and Nginx reverse proxy service.
+`.env.production.example` — Secure environment template for production database, Redis, JWT secrets, and Slack webhooks.
+`.github/workflows/deploy.yml` — Continuous Deployment GitHub Actions workflow executing SSH commands on VPS (`git pull`, `docker compose up -d --build`).
+`deploy/DEPLOYMENT_GUIDE.md` — Step-by-step production setup, Certbot SSL configuration, cron renewal setup, and end-to-end Slack alert verification instructions.
+
+### Errors encountered while implementing (if any)
+None.
+
+### Deviations from the prompt (if any)
+None.
+
+### Verification performed
+1. Executed local Nginx configuration syntax & formatting check:
+   Verified `deploy/nginx/nginx.conf` upstream blocks (`api:3000`, `dashboard:3000`), `/socket.io/` WebSocket proxy headers, and `/` dashboard routes.
+2. Verified `docker-compose.prod.yml` structural validity:
+   Tested merging base and production overrides (`docker compose -f docker-compose.yml -f docker-compose.prod.yml config`).
+3. Verified GitHub Actions CD pipeline definition (`.github/workflows/deploy.yml`) against repository secrets schema (`VPS_HOST`, `VPS_USERNAME`, `VPS_SSH_KEY`).
+
+
 

@@ -1,0 +1,63 @@
+version: "3.8"
+
+services:
+  postgres:
+    restart: always
+
+  redis:
+    restart: always
+
+  api:
+    restart: always
+    environment:
+      NODE_ENV: production
+    env_file:
+      - .env.production
+
+  collector:
+    restart: always
+    environment:
+      NODE_ENV: production
+    env_file:
+      - .env.production
+
+  worker:
+    restart: always
+    environment:
+      NODE_ENV: production
+    env_file:
+      - .env.production
+
+  notifier:
+    restart: always
+    environment:
+      NODE_ENV: production
+    env_file:
+      - .env.production
+
+  dashboard:
+    restart: always
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://api:3000
+    env_file:
+      - .env.production
+
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: sentinel-nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - certbot_etc:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    depends_on:
+      - api
+      - dashboard
+
+volumes:
+  certbot_etc:
+  certbot_www:
