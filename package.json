@@ -1,0 +1,20 @@
+{
+  "name": "sentinel",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace @sentinel/api",
+    "dev:collector": "npm run dev --workspace @sentinel/collector",
+    "dev:worker": "npm run dev --workspace @sentinel/worker",
+    "dev:notifier": "npm run dev --workspace @sentinel/notifier",
+    "dev:dashboard": "npm run dev --workspace @sentinel/dashboard",
+    "build": "npm run build --workspaces",
+    "build:shared": "npm run build --workspace @sentinel/shared",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm test --workspaces --if-present"
+  }
+}

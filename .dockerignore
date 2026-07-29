@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.git
+.next
+tmp-*.log
+*.pid
+dump.rdb
+test.log
+verify_*.ts
