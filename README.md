@@ -1,0 +1,120 @@
+# Sentinel
+
+Self-hosted uptime and error monitoring for small services.
+Sentinel checks your endpoints, collects application errors, evaluates alert rules and opens incidents, then pings Slack and updates a live dashboard.
+
+![CI](https://github.com/riyahref/Sentinel/actions/workflows/ci.yml/badge.svg)
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph You
+    APP[Your app + Sentinel SDK]
+    OP[Operator]
+  end
+  APP -- "POST /v1/errors (X-Sentinel-Key)" --> API
+  OP -- JWT --> DASH[Dashboard - Next.js]
+  DASH -- REST + Socket.IO --> API[API - Express]
+  COL[Collector] -- HTTP checks --> TARGETS[(Your services)]
+  COL -- check results --> RS[(Redis Streams)]
+  RS --> WK[Rule worker]
+  WK -- open / resolve incidents --> PG[(Postgres)]
+  API <--> PG
+  WK -- notifications stream --> RS
+  RS --> NT[Notifier] --> SLACK[Slack]
+```
+
+| Package | Role |
+|---|---|
+| `packages/api` | REST API: auth (JWT + refresh), services, checks, errors, alert rules and incidents. Runs migrations on start and pushes live updates over Socket.IO. |
+| `packages/collector` | Polls each service on its interval and writes results to a Redis Stream. |
+| `packages/worker` | Consumer-group reader that evaluates rules: **consecutive failures**, **error rate** and **p95 latency**. Opens or resolves incidents. |
+| `packages/notifier` | Reads the notifications stream and posts incident opened/resolved messages to Slack. |
+| `packages/shared` | Shared types, stream names and config. |
+| `packages/sentinel-sdk` | Express error middleware that reports errors to Sentinel. |
+| `apps/dashboard` | Next.js dashboard: service health, latency, errors and incidents. |
+
+A few design choices:
+- **Redis Streams with consumer groups** decouple collection from evaluation, so the worker can restart without losing results.
+- **API keys are stored as SHA-256 hashes**. The plaintext key is shown once, when the service is created.
+- **Rules are small, pure functions**, unit-tested without a database (`packages/worker/src/rules`).
+
+## Quick start (Docker)
+
+```bash
+git clone https://github.com/riyahref/Sentinel.git
+cd Sentinel
+cp .env.example .env          # set JWT secrets; SLACK_WEBHOOK_URL is optional
+docker compose up --build
+```
+
+- Dashboard: http://localhost:3001
+- API: http://localhost:3000
+
+On first start the API runs migrations and creates an operator account (`admin@sentinel.local`) if none exists. Set `SENTINEL_ADMIN_EMAIL` and `SENTINEL_ADMIN_PASSWORD` before the first start to choose your own credentials.
+
+## Local development
+
+Requirements: Node 20+, Postgres 16 and Redis 7 (or just `docker compose up postgres redis`).
+
+```bash
+npm install
+npm run build            # builds @sentinel/shared first, then every package
+npm run dev:api          # :3000
+npm run dev:collector
+npm run dev:worker
+npm run dev:notifier
+npm run dev:dashboard    # :3001
+```
+
+## Report errors from your app
+
+```ts
+import express from "express";
+import { createSentinelMiddleware } from "@sentinel/sdk";
+
+const app = express();
+// ...your routes...
+app.use(createSentinelMiddleware({
+  sentinelUrl: "http://localhost:3000",
+  apiKey: process.env.SENTINEL_API_KEY, // from the dashboard, per service
+}));
+```
+
+The middleware passes the error on to your own handlers first, then reports it in the background.
+
+## API
+
+All routes are under `/v1`. Operator routes use `Authorization: Bearer <jwt>`. Error ingestion uses `X-Sentinel-Key`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/auth/login`, `/auth/refresh` · GET `/auth/me` | Operator auth |
+| POST / GET | `/services`, `/services/:id` | Register and list monitored services |
+| GET | `/services/:serviceId/checks` | Recent check results |
+| POST | `/errors` | Ingest an error event (API key) |
+| GET | `/services/:serviceId/errors` | Errors for a service |
+| CRUD | `/services/:serviceId/alert-rules`, `/alert-rules/:id` | Alert rules |
+| GET | `/services/:serviceId/incidents` | Incidents |
+
+## Tests
+
+```bash
+npm test --workspace @sentinel/worker   # rule logic, no database needed
+npm test --workspace @sentinel/api      # integration tests: need Postgres + Redis
+```
+
+CI (`.github/workflows/ci.yml`) runs both against Postgres and Redis service containers.
+
+## Limitations
+
+- Slack is the only notification channel.
+- Pending stream entries are not reclaimed yet (`XAUTOCLAIM`) if a worker dies mid-message.
+- Single tenant: one operator team per deployment.
+
+## Repo notes
+
+- `scripts/verify/`: end-to-end verification scripts used during development (run from the repo root).
+- `docs/process/`: build log and development notes.
+- `deploy/`: production compose file and deployment guide.
