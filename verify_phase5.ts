@@ -2,7 +2,7 @@ import http from "http";
 import { execSync, spawn, ChildProcess } from "child_process";
 import { Pool } from "pg";
 
-const PG_URL = "postgres://postgres:Riya%40123@localhost:5432/sentinel";
+const PG_URL = "postgres://postgres:postgres@localhost:5432/sentinel";
 const pool = new Pool({ connectionString: PG_URL });
 
 let targetHealthy = true;

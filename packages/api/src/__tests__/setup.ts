@@ -5,7 +5,7 @@ const defaultTestDbUrl = process.env.DATABASE_URL
   ? process.env.DATABASE_URL.includes("/sentinel_test")
     ? process.env.DATABASE_URL
     : process.env.DATABASE_URL.replace(/\/sentinel(\?.*)?$/, "/sentinel_test")
-  : "postgres://postgres:Riya%40123@localhost:5432/sentinel_test";
+  : "postgres://postgres:postgres@localhost:5432/sentinel_test";
 
 const testDbUrl = process.env.TEST_DATABASE_URL || defaultTestDbUrl;
 
