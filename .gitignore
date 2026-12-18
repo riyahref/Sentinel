@@ -6,3 +6,7 @@ logs
 tmp*
 *.pid
 .next
+
+# Generated
+*.rdb
+*.tsbuildinfo

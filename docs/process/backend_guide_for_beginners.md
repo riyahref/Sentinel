@@ -114,7 +114,7 @@ Make sure you have:
 At the root of the project, there is a `.env` file. It holds the configurations for all services:
 ```ini
 PORT=3000
-DATABASE_URL=postgres://postgres:Riya%40123@localhost:5432/sentinel
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/sentinel
 REDIS_URL=redis://localhost:6379
 ```
 

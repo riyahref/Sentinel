@@ -41,7 +41,7 @@ async function run() {
       await new Promise((resolve) => setTimeout(resolve, 1500));
 
       // Query Database to verify it's stored
-      const pool = new Pool({ connectionString: "postgres://postgres:Riya%40123@localhost:5432/sentinel" });
+      const pool = new Pool({ connectionString: "postgres://postgres:postgres@localhost:5432/sentinel" });
       const dbResult = await pool.query("SELECT * FROM error_events ORDER BY occurred_at DESC LIMIT 1");
       console.log("Latest error event in database:\n", JSON.stringify(dbResult.rows[0], null, 2));
       await pool.end();

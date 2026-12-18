@@ -12,7 +12,7 @@
     "dev:worker": "npm run dev --workspace @sentinel/worker",
     "dev:notifier": "npm run dev --workspace @sentinel/notifier",
     "dev:dashboard": "npm run dev --workspace @sentinel/dashboard",
-    "build": "npm run build --workspaces",
+    "build": "npm run build:shared && npm run build --workspaces --if-present",
     "build:shared": "npm run build --workspace @sentinel/shared",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm test --workspaces --if-present"

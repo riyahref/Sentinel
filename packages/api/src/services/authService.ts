@@ -102,8 +102,8 @@ export function verifyAccessToken(token: string): JwtPayload {
 export async function ensureDefaultUser(): Promise<void> {
   const count = await usersRepository.countUsers();
   if (count === 0) {
-    const defaultEmail = "admin@sentinel.local";
-    const defaultPassword = "sentinelpass123";
+    const defaultEmail = process.env.SENTINEL_ADMIN_EMAIL || "admin@sentinel.local";
+    const defaultPassword = process.env.SENTINEL_ADMIN_PASSWORD || "sentinelpass123";
     const hash = await bcrypt.hash(defaultPassword, 10);
     await usersRepository.createUser(defaultEmail, hash);
     logger.info({ email: defaultEmail }, "Created default operator user account");

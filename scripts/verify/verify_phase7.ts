@@ -13,7 +13,7 @@ async function main() {
   // Spawn API server process
   console.log("Starting API server process...");
   const apiProc: ChildProcess = spawn("npx", ["ts-node", "packages/api/src/server.ts"], {
-    cwd: __dirname,
+    cwd: require("path").resolve(__dirname, "../.."),
     shell: true,
     env: { ...process.env, PORT: String(API_PORT) },
     stdio: "pipe",
