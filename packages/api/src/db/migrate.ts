@@ -140,9 +140,29 @@ async function ensureHistory(client: PoolClient, migrations: Migration[]): Promi
   });
 }
 
+/**
+ * A concurrent build that fails leaves an invalid index behind. IF NOT EXISTS would then skip the
+ * build, and the file would be recorded without a working index.
+ */
+async function dropInvalidIndexes(client: PoolClient, migration: Migration): Promise<void> {
+  const { rows } = await client.query<{ name: string; identifier: string }>(
+    `SELECT c.relname AS name, c.oid::regclass::text AS identifier
+     FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+     WHERE NOT i.indisvalid`
+  );
+  const words = new Set(migration.sql.match(/\w+/g));
+  for (const { name, identifier } of rows) {
+    if (words.has(name)) {
+      await client.query(`DROP INDEX CONCURRENTLY ${identifier}`);
+      logger.warn({ migration: migration.name, index: name }, "Dropped an invalid index before rebuilding it");
+    }
+  }
+}
+
 async function apply(client: PoolClient, migration: Migration): Promise<void> {
   try {
     if (migration.sql.startsWith(NO_TRANSACTION_MARKER)) {
+      await dropInvalidIndexes(client, migration);
       await client.query(migration.sql);
       await record(client, migration);
     } else {
@@ -166,6 +186,10 @@ export async function runMigrations(
 ): Promise<void> {
   const migrations = readMigrations(migrationsPath ?? findMigrationsDirectory());
   const client = await pool.connect();
+  // Without a listener, losing the connection between two queries would end the process. The next
+  // query reports the loss instead.
+  const ignoreConnectionError = () => {};
+  client.on("error", ignoreConnectionError);
   let failure: Error | undefined;
   try {
     await acquireLock(client, options.lockWaitMs ?? DEFAULT_LOCK_WAIT_MS);
@@ -194,5 +218,6 @@ export async function runMigrations(
   } finally {
     // After a failure the connection is closed, which also releases the lock.
     client.release(failure);
+    if (!failure) client.off("error", ignoreConnectionError);
   }
 }

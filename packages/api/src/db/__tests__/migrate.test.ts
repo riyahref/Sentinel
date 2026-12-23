@@ -150,6 +150,41 @@ describe("Migration runner", () => {
     expect(await appliedNames()).toEqual(["001_a.sql", "002_index.sql"]);
   });
 
+  it("rebuilds an index that an interrupted concurrent build left invalid", async () => {
+    write("001_a.sql", "CREATE TABLE a (id INT); INSERT INTO a VALUES (1), (1);");
+    write(
+      "002_index.sql",
+      "-- sentinel:no-transaction\nCREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS idx_a ON a (id);"
+    );
+    // The duplicate makes the build fail, which leaves an invalid index behind like a crash does.
+    await expect(runMigrations(pool, dir)).rejects.toThrow(/002_index\.sql/);
+    expect(await tableExists("idx_a")).toBe(true);
+
+    await pool.query("DELETE FROM a");
+    await runMigrations(pool, dir);
+
+    const { rows } = await pool.query("SELECT indisvalid FROM pg_index WHERE indexrelid = 'idx_a'::regclass");
+    expect(rows[0].indisvalid).toBe(true);
+  });
+
+  it("rejects when the connection is lost while waiting for the lock", async () => {
+    write("001_slow.sql", "SELECT pg_sleep(1.5);");
+    const slow = runMigrations(pool, dir);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const waiting = expect(runMigrations(database.connect(), dir)).rejects.toThrow(/connection/i);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const killed = await database.connect().query(
+      `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+       WHERE datname = current_database() AND query LIKE '%pg_try_advisory_lock%' AND state = 'idle'
+         AND pid <> pg_backend_pid()`
+    );
+    expect(killed.rowCount).toBe(1);
+
+    await waiting;
+    await slow;
+  });
+
   it("polls for the lock instead of queueing, then gives up", async () => {
     write("001_a.sql", "CREATE TABLE a (id INT);");
     write("002_slow.sql", "SELECT pg_sleep(1.5);");

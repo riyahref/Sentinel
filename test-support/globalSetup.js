@@ -54,6 +54,8 @@ module.exports = async function globalSetup(_globalConfig, projectConfig) {
   // DATABASE_URL and REDIS_URL are ignored on purpose: they may point at a real installation.
   const databaseUrl = process.env.TEST_DATABASE_URL || DEFAULT_DATABASE_URL;
   const redisUrl = process.env.TEST_REDIS_URL || DEFAULT_REDIS_URL;
+  // Could set the disposable marker from the client side.
+  delete process.env.PGOPTIONS;
   const base = guard.assertTestDatabaseUrl(databaseUrl);
   guard.assertTestRedisUrl(redisUrl);
 
