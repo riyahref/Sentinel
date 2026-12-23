@@ -1,8 +1,8 @@
 name: CD Deploy to VPS
 
+# Manual only: a push must never deploy. Do not add a push trigger or VPS secrets here
+# until the production stack and rollback have been rehearsed.
 on:
-  push:
-    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:

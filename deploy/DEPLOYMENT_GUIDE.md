@@ -1,6 +1,6 @@
 # Sentinel Production Deployment & HTTPS Setup Guide
 
-This guide provides step-by-step instructions for deploying Sentinel to a production Linux Virtual Private Server (VPS) with Nginx reverse proxying, Let's Encrypt SSL/TLS encryption, and automated CD deployment via GitHub Actions.
+This guide provides step-by-step instructions for deploying Sentinel to a production Linux Virtual Private Server (VPS) with Nginx reverse proxying, Let's Encrypt SSL/TLS encryption, and a manually started deploy workflow in GitHub Actions.
 
 ---
 
@@ -192,7 +192,7 @@ In your GitHub Repository (`riyahref/Sentinel`), go to **Settings > Secrets and 
 | `VPS_SSH_KEY` | Contents of private SSH key (`~/.ssh/sentinel_vps_deploy`) |
 | `VPS_PORT` | SSH port (default: `22`) |
 
-Once set, any commit pushed to `main` will automatically trigger building and updating the live VPS stack zero-downtime!
+Pushing to `main` does not deploy. Start a deploy by hand from the **Actions** tab (*CD Deploy to VPS* > *Run workflow*). Expect a few seconds of API downtime while containers restart.
 
 ---
 
