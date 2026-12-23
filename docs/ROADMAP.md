@@ -1,3 +1,5 @@
+> **Superseded** by [redesign/FINAL_SYSTEM_REDESIGN_REPORT.md](redesign/FINAL_SYSTEM_REDESIGN_REPORT.md). Kept as history. Its AI cost estimate was too low.
+
 # Sentinel roadmap
 
 Status: proposal, December 2026. Based on reading this codebase and comparing it with similar open-source projects.
