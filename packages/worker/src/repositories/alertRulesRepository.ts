@@ -54,14 +54,23 @@ export async function getOpenIncident(serviceId: string, ruleId: string): Promis
   return result.rows[0] || null;
 }
 
-export async function createIncident(serviceId: string, ruleId: string, summary: string): Promise<IncidentRow> {
+/**
+ * Returns null when another worker already opened an incident for this rule. No conflict target is
+ * named, so the insert also works on a schema that doesn't have the unique index yet.
+ */
+export async function createIncident(
+  serviceId: string,
+  ruleId: string,
+  summary: string
+): Promise<IncidentRow | null> {
   const result = await pool.query<IncidentRow>(
     `INSERT INTO incidents (service_id, rule_id, summary)
      VALUES ($1, $2, $3)
+     ON CONFLICT DO NOTHING
      RETURNING id, service_id, rule_id, opened_at, resolved_at, summary`,
     [serviceId, ruleId, summary]
   );
-  return result.rows[0];
+  return result.rows[0] || null;
 }
 
 export async function resolveIncident(incidentId: string): Promise<IncidentRow> {

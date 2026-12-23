@@ -53,6 +53,10 @@ export async function evaluateRulesForService(serviceId: string): Promise<void> 
         if (!openIncident) {
           const summary = `Service '${serviceName}' breached rule '${rule.type}' (${JSON.stringify(rule.config)})`;
           const incident = await repo.createIncident(serviceId, rule.id, summary);
+          if (!incident) {
+            // Another worker opened it between our read and insert, and sends the notification.
+            continue;
+          }
           logger.info({ incidentId: incident.id, serviceId, ruleId: rule.id }, "Incident opened due to rule breach");
 
           // Enqueue notification job to Redis stream

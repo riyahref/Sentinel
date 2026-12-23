@@ -105,7 +105,7 @@ export async function ensureDefaultUser(): Promise<void> {
     const defaultEmail = process.env.SENTINEL_ADMIN_EMAIL || "admin@sentinel.local";
     const defaultPassword = process.env.SENTINEL_ADMIN_PASSWORD || "sentinelpass123";
     const hash = await bcrypt.hash(defaultPassword, 10);
-    await usersRepository.createUser(defaultEmail, hash);
+    await usersRepository.createUser(defaultEmail, hash, "admin");
     logger.info({ email: defaultEmail }, "Created default operator user account");
   }
 }

@@ -1,9 +1,15 @@
 import request from "supertest";
 import app from "../app";
+import { pool } from "../config/db";
 import { operator } from "./credentials";
 
 describe("Auth Endpoints Integration Tests", () => {
   const defaultCredentials = operator;
+
+  it("creates the first account as an admin", async () => {
+    const { rows } = await pool.query("SELECT email, role FROM users");
+    expect(rows).toEqual([{ email: operator.email, role: "admin" }]);
+  });
 
   describe("POST /v1/auth/login", () => {
     it("should successfully log in with valid operator credentials", async () => {

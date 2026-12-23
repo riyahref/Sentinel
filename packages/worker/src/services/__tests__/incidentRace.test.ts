@@ -126,11 +126,10 @@ afterAll(async () => {
 describe("Incidents with several workers", () => {
   it("opens an incident for every failing service", async () => {
     const result = await runOutage();
-    expect(result.open).toBeGreaterThanOrEqual(SERVICES);
+    expect(result.open).toBe(SERVICES);
   }, 30_000);
 
-  // E10. Fixed by task 0.3, which turns this into a normal test.
-  test.failing(
+  it(
     `E10: ${REPEATS} outages never open two incidents for one rule`,
     async () => {
       const results = [];

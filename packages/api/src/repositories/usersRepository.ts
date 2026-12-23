@@ -21,13 +21,13 @@ export async function findUserById(id: string): Promise<UserRow | null> {
   return result.rows[0] || null;
 }
 
-export async function createUser(email: string, passwordHash: string): Promise<UserRow> {
+export async function createUser(email: string, passwordHash: string, role: "admin" | "viewer"): Promise<UserRow> {
   const query = `
-    INSERT INTO users (email, password_hash)
-    VALUES (LOWER($1), $2)
+    INSERT INTO users (email, password_hash, role)
+    VALUES (LOWER($1), $2, $3)
     RETURNING id, email, password_hash, refresh_token_hash, created_at, updated_at
   `;
-  const result = await pool.query<UserRow>(query, [email.trim(), passwordHash]);
+  const result = await pool.query<UserRow>(query, [email.trim(), passwordHash, role]);
   return result.rows[0];
 }
 
