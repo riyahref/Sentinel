@@ -11,31 +11,6 @@ jobs:
     name: Build, Lint & Test
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:15-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: sentinel_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -55,11 +30,9 @@ jobs:
       - name: Run Lint & Type Check
         run: npm run lint
 
+      # The tests refuse servers without the markers this script sets.
+      - name: Start disposable Postgres 16 and Redis 7
+        run: npm run test:infra:up
+
       - name: Run Full Test Suite
-        env:
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432/sentinel_test
-          REDIS_URL: redis://localhost:6379
-          JWT_SECRET: test-jwt-access-secret-key-sentinel-2026
-          JWT_REFRESH_SECRET: test-jwt-refresh-secret-key-sentinel-2026
-          PORT: 3000
         run: npm test

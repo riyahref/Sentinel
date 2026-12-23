@@ -15,6 +15,9 @@
     "build": "npm run build:shared && npm run build --workspaces --if-present",
     "build:shared": "npm run build --workspace @sentinel/shared",
     "lint": "npm run lint --workspaces --if-present",
-    "test": "npm test --workspaces --if-present"
+    "test": "npm run test:support && npm test --workspaces --if-present",
+    "test:support": "jest -c test-support/jest.config.js",
+    "test:infra:up": "node scripts/test-infra.js up",
+    "test:infra:down": "node scripts/test-infra.js down"
   }
 }

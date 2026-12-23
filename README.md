@@ -100,12 +100,19 @@ All routes are under `/v1`. Operator routes use `Authorization: Bearer <jwt>`. E
 
 ## Tests
 
+Tests use a real Postgres 16 and Redis 7, so Docker must be running.
+
 ```bash
-npm test --workspace @sentinel/worker   # rule logic, no database needed
-npm test --workspace @sentinel/api      # integration tests: need Postgres + Redis
+npm run build:shared
+npm run test:infra:up                    # throwaway servers on 127.0.0.1:55432 and :56379
+npm test                                 # every package
+npm test --workspace @sentinel/worker    # one package
+npm run test:infra:down
 ```
 
-CI (`.github/workflows/ci.yml`) runs both against Postgres and Redis service containers.
+The tests empty the databases they use, so they refuse any server that `test:infra:up` didn't start. They ignore `DATABASE_URL` and `REDIS_URL`. CI runs the same commands.
+
+`test.failing` marks a known bug that a later task fixes. It fails once the bug is gone.
 
 ## Limitations
 

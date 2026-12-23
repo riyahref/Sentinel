@@ -1,5 +1,6 @@
 import request from "supertest";
 import app from "../app";
+import { operator } from "./credentials";
 
 describe("Error Ingestion Endpoints Integration Tests", () => {
   let apiKey: string;
@@ -8,7 +9,7 @@ describe("Error Ingestion Endpoints Integration Tests", () => {
   beforeEach(async () => {
     const loginRes = await request(app)
       .post("/v1/auth/login")
-      .send({ email: "admin@sentinel.local", password: "sentinelpass123" });
+      .send(operator);
 
     authToken = loginRes.body.accessToken;
 

@@ -1,11 +1,9 @@
 import request from "supertest";
 import app from "../app";
+import { operator } from "./credentials";
 
 describe("Auth Endpoints Integration Tests", () => {
-  const defaultCredentials = {
-    email: "admin@sentinel.local",
-    password: "sentinelpass123",
-  };
+  const defaultCredentials = operator;
 
   describe("POST /v1/auth/login", () => {
     it("should successfully log in with valid operator credentials", async () => {
