@@ -46,7 +46,7 @@ One transaction per message:
 
 1. `SELECT ... FROM services WHERE id = $1 FOR NO KEY UPDATE`. This makes work serial per service and still allows error inserts, whose foreign key takes a compatible lock. No row means the service was deleted: acknowledge and stop.
 2. `INSERT INTO checks ... ON CONFLICT DO NOTHING RETURNING id`. No row means a repeat delivery: skip to the end.
-3. Add to the 5-minute rollup.
+3. Add to the 5-minute rollup (from phase 2).
 4. If the check is under 10 minutes old, evaluate rules. Older checks, replayed after an outage, only fill in history.
 5. Open or resolve incidents, write timeline events, enqueue jobs.
 6. Commit, acknowledge, publish the live event.
@@ -74,7 +74,7 @@ A single implementation in `packages/platform`:
 
 A dead-letter entry keeps the original payload, error and delivery count. A CLI script lists and replays entries. No public endpoint is needed.
 
-**Replays:** a check older than the 14-day raw retention is refused, because its original row may be gone and it would be counted twice.
+**Replays:** a check older than the raw retention (35 days in phase 1, section 12) is refused, because its original row may be gone and it would be counted twice.
 
 **First start:** groups are created from `0`, not `$`, so messages sent before the worker's first start are read.
 
@@ -94,7 +94,7 @@ FROM j WHERE jobs.id = j.id RETURNING jobs.*;
 - Workers renew the lease every 20s. Finishing requires the same `lease_token`, so a worker that lost its lease can't overwrite the new owner.
 - Renewal and the expiry sweep also check the token.
 - An expired lease returns to `queued`, or to `dead` once `max_attempts` is reached.
-- Backoff: `min(30s x 2^(attempt-1), 1h)` with full jitter. Notifications get 8 attempts, which spreads retries over about 30 minutes on average and 63 at most. Investigations get 2.
+- Backoff: `base = min(30s x 2^(attempt-1), 1h)`, then wait `base/2` plus a random 0 to `base/2`. Notifications get 8 attempts, so retries last between 31 and 63 minutes. `Retry-After` can make a wait longer, never shorter. Investigations get 2.
 - `dedupe_key` stops duplicate jobs, for example `incident:<id>:opened:slack`.
 - Polling runs every second when busy and slows to 5s when idle.
 - Payloads hold IDs only. Data is read fresh and no secrets are stored.
@@ -161,7 +161,7 @@ Redis token bucket. If Redis is down, an in-memory limiter per process takes ove
 
 ## 12. Data lifecycle
 
-A maintenance loop in the worker, guarded by a Postgres advisory lock, deletes in batches of 5,000: raw checks after 14 days, error events after 30, 5-minute rollups after 35, daily rollups after 400, finished jobs after 7, dead jobs after 30, investigation steps after 90, expired sessions after 7. Incidents, issues and audit records are kept.
+A maintenance loop in the worker, guarded by a Postgres advisory lock, deletes in batches of 5,000: raw checks after 35 days (14 once phase 2 has rollups; until then the 30-day uptime reads raw checks), error events after 30, 5-minute rollups after 35, daily rollups after 400, finished jobs after 7, dead jobs after 30, investigation steps after 90, expired sessions after 7. Incidents, issues and audit records are kept.
 
 Each run recalculates the last 3 daily rows, so late checks are included. Raw checks are only deleted after their daily row is final.
 

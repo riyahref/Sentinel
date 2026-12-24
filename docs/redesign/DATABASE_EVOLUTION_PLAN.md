@@ -108,6 +108,8 @@ CREATE INDEX idx_audit_target ON audit_log (target_type, target_id, at DESC);
 
 ### Phase 1: Scheduling, incidents and jobs
 
+The file starts with a lock on `services`, so a service deleted at the same moment waits instead of causing a deadlock.
+
 The rule foreign key changes from `CASCADE` to `NO ACTION`, so a rule with history can't be deleted by mistake. Deleting a service still removes everything under it, which was tested. Existing API keys are copied to the new table with `errors:write`.
 
 ```sql
@@ -443,7 +445,7 @@ No transaction stays open during an HTTP call to a target, Slack or a model.
 
 ## 7. Retention
 
-Periods are defined once, in [BACKEND_ENGINEERING_DESIGN.md](BACKEND_ENGINEERING_DESIGN.md) section 12. At 280 bytes a check, 100 services at 30s intervals for 14 days is about 4.0M rows and 1.1 GB.
+Periods are defined once, in [BACKEND_ENGINEERING_DESIGN.md](BACKEND_ENGINEERING_DESIGN.md) section 12. At 280 bytes a check, 100 services at 30s intervals for 14 days is about 4.0M rows and 1.1 GB. The 35 days kept in phase 1 make that about 10.1M rows and 2.8 GB.
 
 ## 8. Safety rules
 

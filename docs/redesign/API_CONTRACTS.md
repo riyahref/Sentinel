@@ -98,7 +98,7 @@ Limits (added 2026-12-24, task 0.5): `count` 1-20; `thresholdMs` 1-60000; `sampl
 
 | Endpoint | Auth | Contract |
 |---|---|---|
-| `GET /readyz` | none, private network | 200, or 503 naming the failed dependency. `/healthz` stays as the liveness check |
+| `GET /readyz`, `GET /metrics` | none, on an internal port of their own that nginx never forwards | 200, or 503 naming the failed dependency. Prometheus text. `/healthz` stays as the liveness check |
 | `GET /v1/services/:id/api-keys` | admin | Metadata only |
 | `POST /v1/services/:id/api-keys` | admin | `{ name, scopes[] }` → 201 with `key`, shown once |
 | `DELETE /v1/api-keys/:id` | admin | Revokes; 204 |

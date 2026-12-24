@@ -61,12 +61,12 @@ Used by the collector and by any outgoing webhook.
 | Postgres down | No checks, ingest or alerts | Collectors can't claim work, so checking stops. Messages already queued wait safely; API returns 503; the external heartbeat alerts | Automatic; shown as a coverage gap |
 | Redis down | No checks flow | Collector keeps the latest 1,000 results in memory and counts what it drops; error ingest continues; notifications continue | Automatic; gaps shown as missing coverage |
 | Redis data lost | Unprocessed checks lost | Append-only file with `everysec`: about 1s of loss on a crash | Consumer groups are recreated on `NOGROUP` |
-| Slack down | Alerts late | Retries for about 30 minutes on average, 63 at most, then `dead` and shown on the incident | Manual retry through the CLI. An outage longer than this needs one |
+| Slack down | Alerts late | Retries for 31 to 63 minutes, then `dead` and shown on the incident | Manual retry through the CLI. An outage longer than this needs one |
 | Collector down | Nothing is checked | Services turn `UNKNOWN` after 3 missed intervals; Sentinel alerts on itself | Restart |
 | Model provider down | No AI report | Heuristic report | Automatic for new incidents |
 | Whole host down | No alerts at all | External heartbeat monitor notices | Restore |
 
-**Retry storms:** full jitter, caps, `Retry-After`, and a pause while a dependency is down.
+**Retry storms:** jitter over half of each wait, caps, `Retry-After`, and a pause while a dependency is down.
 **Backpressure:** collectors claim only what they have room for, and streams are trimmed. Trimming unread messages loses data, so an alert fires at 50% of the limit.
 **Alert storms:** at most 20 notifications a minute per channel; the rest are combined into one summary.
 
@@ -83,7 +83,7 @@ Used by the collector and by any outgoing webhook.
 | AI spend | over 80% of the daily budget |
 | Backup age | over 26 hours |
 
-These alerts must not travel only through Sentinel. An external heartbeat service receives a ping from the worker each minute, but only if the database answers, the newest check is recent, and no due notification is older than 5 minutes. A dead collector or notifier therefore stops the pings. A weekly test message proves the real channel still works.
+These alerts must not travel only through Sentinel. An external heartbeat service, if one is configured (an optional URL, off by default), receives a ping from the worker each minute, but only if the database answers, the newest check is recent, and no due notification is older than 5 minutes. A dead collector or notifier therefore stops the pings. A weekly test message proves the real channel still works.
 
 The worker's maintenance loop evaluates the table above. Prometheus isn't required.
 
