@@ -46,7 +46,7 @@ A few design choices:
 ```bash
 git clone https://github.com/riyahref/Sentinel.git
 cd Sentinel
-cp .env.example .env          # set JWT secrets; SLACK_WEBHOOK_URL is optional
+cp .env.example .env          # works as it is; SLACK_WEBHOOK_URL is optional
 docker compose up --build
 ```
 
@@ -54,6 +54,8 @@ docker compose up --build
 - API: http://localhost:3000
 
 On first start the API runs migrations and creates an admin account, `admin@sentinel.local`, with a generated password that it prints once: `docker compose logs api`. To choose your own, set `SENTINEL_ADMIN_EMAIL` and `SENTINEL_ADMIN_PASSWORD` (at least 12 characters) before the first start.
+
+Without a `JWT_SECRET` the API makes a random one at every start, which is fine for development. To keep one, set the output of `openssl rand -hex 32` in `.env`. A short, placeholder or published value is replaced by a random one here, and production refuses to start with it.
 
 Locked out? `docker compose exec api node packages/api/dist/scripts/resetPassword.js --email <email>` prints a new password.
 

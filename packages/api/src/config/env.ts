@@ -31,7 +31,7 @@ if (!parsed.success) {
 
 export const isProduction = parsed.data.NODE_ENV === "production";
 
-/** Production refuses an unsafe secret. Elsewhere it is used with a warning, and a missing one is generated. */
+/** Production refuses an unsafe secret. Elsewhere a random one takes its place. */
 function signingSecret(name: string, value: string | undefined): string {
   const problem = describeUnsafeSecret(value);
   if (value && !problem) {
@@ -40,11 +40,7 @@ function signingSecret(name: string, value: string | undefined): string {
   if (isProduction) {
     fail(`${name} ${problem}. Create one with: openssl rand -hex 32`);
   }
-  if (value) {
-    logger.warn(`${name} ${problem}. This is allowed in development only.`);
-    return value;
-  }
-  logger.warn(`${name} ${problem}. Using a random one, so everyone has to sign in again after a restart.`);
+  logger.warn(`${name} ${problem}. Using a random one, so access tokens stop working when the API restarts.`);
   return randomBytes(32).toString("hex");
 }
 

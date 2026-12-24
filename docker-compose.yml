@@ -35,14 +35,15 @@ services:
       dockerfile: packages/api/Dockerfile
     container_name: sentinel-api
     environment:
-      # The image defaults to production, which refuses the published secrets below.
+      # The image defaults to production, which needs a JWT_SECRET, HTTPS and a separate migration step.
       NODE_ENV: development
       PORT: 3000
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/sentinel
       REDIS_URL: redis://redis:6379
       # Passed on only when it is set. See .env.example.
       MONITOR_ALLOWED_PRIVATE_CIDRS:
-      JWT_SECRET: sentinel_super_secret_access_key_2026
+      # Passed on only when it is set. Otherwise the API makes a random one at every start.
+      JWT_SECRET:
       # First account. Passed on only when set; otherwise the API prints a generated password once.
       SENTINEL_ADMIN_EMAIL:
       SENTINEL_ADMIN_PASSWORD:
