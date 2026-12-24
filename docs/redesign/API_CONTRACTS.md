@@ -105,6 +105,7 @@ Limits (added 2026-12-24, task 0.5): `count` 1-20; `thresholdMs` 1-60000; `sampl
 | `GET /v1/incidents?status=open\|resolved&serviceId=` | viewer | Paged across services |
 | `GET /v1/incidents/:id` | viewer | Incident with rule snapshot, timeline and delivery status |
 | `POST /v1/incidents/:id/acknowledge` | admin | 200, safe to repeat; 409 if resolved |
+| `POST /v1/services/:id/alert-rules`, `PATCH /v1/alert-rules/:id` (changed) | admin | Accept `recoveryCount`, 1 to 20 (default 2 for new rules), and return `recovery_count`. Disabling a rule resolves its open incident |
 | `DELETE /v1/alert-rules/:id` (changed) | admin | Still 204, but archives the rule and resolves its open incident |
 
 There is no manual "resolve". An unhealthy service would reopen at once, and disabling the rule already covers that need.

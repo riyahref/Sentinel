@@ -116,7 +116,7 @@ This is **at-least-once**. A crash after Slack accepts and before the update can
 | `error_rate_threshold` | `maxErrors`, `windowSeconds` 60-3600 | the name stays for compatibility, though it counts errors rather than a rate |
 | `slo_burn_rate` (new) | uses the service SLO | section 8 |
 
-- `recovery_count` healthy evaluations in a row are needed to resolve. The incident stores `healthy_streak` and `last_evaluated_check_at`; only a newer check advances the streak, and a breach resets it. Existing rules keep 1; new rules default to 2 in the API.
+- `recovery_count` healthy evaluations in a row are needed to resolve. The incident stores `healthy_streak` and `last_evaluated_check_at`; only a newer check advances the streak, and a breach resets it. Existing rules keep 1; new rules default to 2 in the API. A failed check that doesn't break the rule resets it too. Error-count rules don't depend on checks, so their evaluations count when they are at least 30 seconds apart.
 - Every rule change takes the service lock first. Otherwise a rule could be disabled while a worker is still evaluating it, leaving an incident that never closes.
 - Disabling or deleting a rule resolves its open incident with that reason. Deleting archives the rule, so history remains (E12, E13).
 - Rules stay as pure functions, extending the existing tested design.

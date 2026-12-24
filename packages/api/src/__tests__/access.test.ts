@@ -132,7 +132,7 @@ it("records configuration changes with the user, without URL secrets or keys", a
 
   const { rows } = await pool.query("SELECT actor_type, actor_id, action, target_id, detail FROM audit_log ORDER BY id");
   const by = { actor_type: "user", actor_id: userId };
-  const ruleDetail = { serviceId: service.body.id, type: "consecutive_failures", config: { count: 3 } };
+  const ruleDetail = { serviceId: service.body.id, type: "consecutive_failures", config: { count: 3 }, recoveryCount: 2 };
   expect(rows).toEqual([
     { ...by, action: "service.created", target_id: service.body.id, detail: { name: "Audited", url: "http://not-registered.invalid/health" } },
     { ...by, action: "alert_rule.created", target_id: rule.body.id, detail: { ...ruleDetail, enabled: true } },

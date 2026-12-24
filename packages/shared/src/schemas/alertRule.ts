@@ -30,22 +30,28 @@ export const alertRuleConfigSchemas = {
 };
 
 const enabled = z.boolean().optional().default(true);
+const recoveryCount = z.number().int().min(1).max(20);
+/** Healthy evaluations in a row before an incident resolves. */
+const newRecoveryCount = recoveryCount.optional().default(2);
 
 export const createAlertRuleSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("consecutive_failures"),
     config: alertRuleConfigSchemas.consecutive_failures,
     enabled,
+    recoveryCount: newRecoveryCount,
   }),
   z.object({
     type: z.literal("latency_p95_threshold"),
     config: alertRuleConfigSchemas.latency_p95_threshold,
     enabled,
+    recoveryCount: newRecoveryCount,
   }),
   z.object({
     type: z.literal("error_rate_threshold"),
     config: alertRuleConfigSchemas.error_rate_threshold,
     enabled,
+    recoveryCount: newRecoveryCount,
   }),
 ]);
 
@@ -56,6 +62,7 @@ export const updateAlertRuleSchema = z.object({
   type: alertRuleTypeSchema.optional(),
   config: z.record(z.string(), z.unknown()).optional(),
   enabled: z.boolean().optional(),
+  recoveryCount: recoveryCount.optional(),
 });
 
 export type UpdateAlertRuleInput = z.infer<typeof updateAlertRuleSchema>;

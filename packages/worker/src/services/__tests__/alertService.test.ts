@@ -99,18 +99,19 @@ describe("Stored rules with a bad config (E6)", () => {
 
 describe("Stored rules that break the new limits but still make sense", () => {
   it.each([
-    ["missing fields use the defaults", "consecutive_failures", {}, 3],
-    ["a count above the API limit", "consecutive_failures", { count: 25 }, 25],
-    ["a sample window stored as text", "latency_p95_threshold", { thresholdMs: 1, sampleWindow: "3" }, 1],
-  ])("keep running: %s", async (_name, type, config, failuresNeeded) => {
+    ["missing fields use the defaults", "consecutive_failures", {}, 3, false],
+    ["a count above the API limit", "consecutive_failures", { count: 25 }, 25, false],
+    // Latency rules count successful checks only, and need the whole window.
+    ["a sample window stored as text", "latency_p95_threshold", { thresholdMs: 1, sampleWindow: "3" }, 3, true],
+  ])("keep running: %s", async (_name, type, config, checksNeeded, success) => {
     await pool.query("DELETE FROM alert_rules");
     await pool.query("DELETE FROM checks");
     const rule = await addRule(type, config);
-    for (let n = 1; n <= failuresNeeded; n++) {
+    for (let n = 1; n <= checksNeeded; n++) {
       expect(await rulesWithOpenIncident()).toEqual([]);
       await pool.query(
-        "INSERT INTO checks (service_id, checked_at, latency_ms, success) VALUES ($1, now() - $2 * interval '1 second', 5, false)",
-        [serviceId, 100 - n]
+        "INSERT INTO checks (service_id, checked_at, latency_ms, success) VALUES ($1, now() - $2 * interval '1 second', 5, $3)",
+        [serviceId, 100 - n, success]
       );
       await evaluateRulesForService(serviceId);
     }

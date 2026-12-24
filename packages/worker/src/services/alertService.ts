@@ -5,11 +5,10 @@ import {
 import { pool } from "../config/db";
 import { logger } from "../config/logger";
 import * as repo from "../repositories/alertRulesRepository";
-import {
-  evaluateConsecutiveFailures,
-  evaluateLatencyP95Threshold,
-  evaluateErrorRateThreshold,
-} from "../rules";
+import { RuleState, advanceRecovery, assessConsecutiveFailures, assessLatency, evaluateErrorRateThreshold } from "../rules";
+
+/** Error rules are also evaluated by the maintenance loop, which runs this often. */
+const ERROR_RULE_GAP_MS = 30_000;
 
 export interface IncidentChange {
   incidentId: string;
@@ -17,19 +16,26 @@ export interface IncidentChange {
   status: "open" | "resolved";
 }
 
-async function isRuleBreached(db: Queryable, serviceId: string, condition: StoredRuleCondition): Promise<boolean> {
+interface Assessment {
+  state: RuleState;
+  /** Time of the newest check it is based on. Null when there is none. */
+  at: Date | null;
+}
+
+async function assess(db: Queryable, serviceId: string, condition: StoredRuleCondition): Promise<Assessment> {
   switch (condition.type) {
     case "consecutive_failures": {
       const checks = await repo.getRecentChecksForService(db, serviceId, condition.count);
-      return evaluateConsecutiveFailures(checks, condition);
+      return { state: assessConsecutiveFailures(checks, condition), at: checks[0]?.checkedAt ?? null };
     }
     case "latency_p95_threshold": {
-      const checks = await repo.getRecentChecksForService(db, serviceId, condition.sampleWindow);
-      return evaluateLatencyP95Threshold(checks, condition);
+      const checks = await repo.getRecentSuccessesForService(db, serviceId, condition.sampleWindow);
+      return { state: assessLatency(checks, condition), at: checks[0]?.checkedAt ?? null };
     }
     case "error_rate_threshold": {
       const { windowSeconds, maxErrors } = condition;
-      return evaluateErrorRateThreshold(await repo.getRecentErrorsForService(db, serviceId, windowSeconds, maxErrors + 1), condition);
+      const errors = await repo.getRecentErrorsForService(db, serviceId, windowSeconds, maxErrors + 1);
+      return { state: evaluateErrorRateThreshold(errors, condition) ? "breached" : "healthy", at: new Date() };
     }
   }
 }
@@ -40,20 +46,25 @@ async function evaluateRule(db: Queryable, rule: repo.AlertRuleRow, service: rep
     logger.warn({ ruleId: rule.id, serviceId: service.id, type: rule.type }, "Skipping alert rule with an unusable type or config");
     return null;
   }
-  const isBreaching = await isRuleBreached(db, service.id, condition);
+  const { state, at } = await assess(db, service.id, condition);
   const open = await repo.getOpenIncident(db, rule.id);
 
-  if (isBreaching && !open) {
+  if (!open) {
+    if (state !== "breached") return null;
     const incidentId = await openIncident(db, {
       serviceId: service.id,
       ruleId: rule.id,
       summary: `Service '${service.name}' breached rule '${rule.type}' (${JSON.stringify(rule.config)})`,
       rule: { type: rule.type, config: rule.config, recoveryCount: rule.recovery_count },
-      evaluatedAt: null,
+      evaluatedAt: at,
     });
     return incidentId ? { incidentId, serviceId: service.id, status: "open" } : null;
   }
-  if (!isBreaching && open && (await resolveIncident(db, open.id, "recovered"))) {
+
+  const progress = at && advanceRecovery(open, state, at, rule.type === "error_rate_threshold" ? ERROR_RULE_GAP_MS : 0);
+  if (!progress) return null;
+  await repo.saveRecoveryProgress(db, open.id, progress);
+  if (progress.healthy_streak >= rule.recovery_count && (await resolveIncident(db, open.id, "recovered"))) {
     return { incidentId: open.id, serviceId: service.id, status: "resolved" };
   }
   return null;

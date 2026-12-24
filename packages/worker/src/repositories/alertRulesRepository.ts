@@ -51,6 +51,18 @@ export async function getRecentChecksForService(db: Queryable, serviceId: string
   return rows;
 }
 
+/** Newest first. Looks at a limited number of checks, so a service that keeps failing stays cheap. */
+export async function getRecentSuccessesForService(db: Queryable, serviceId: string, limit: number): Promise<RecentCheck[]> {
+  const { rows } = await db.query<RecentCheck>(
+    `SELECT * FROM (
+       SELECT success, latency_ms AS "latencyMs", checked_at AS "checkedAt" FROM checks
+       WHERE service_id = $1 ORDER BY checked_at DESC LIMIT $2::int * 5
+     ) recent WHERE success ORDER BY "checkedAt" DESC LIMIT $2`,
+    [serviceId, limit]
+  );
+  return rows;
+}
+
 /** At most `limit` of them, because only the number matters and a flood can hold millions. */
 export async function getRecentErrorsForService(
   db: Queryable,
@@ -72,4 +84,14 @@ export async function getOpenIncident(db: Queryable, ruleId: string): Promise<Op
     [ruleId]
   );
   return rows[0] ?? null;
+}
+
+export async function saveRecoveryProgress(
+  db: Queryable,
+  incidentId: string,
+  progress: { healthy_streak: number; last_evaluated_check_at: Date | null }
+): Promise<void> {
+  await db.query("UPDATE incidents SET healthy_streak = $2, last_evaluated_check_at = $3, updated_at = now() WHERE id = $1", [
+    incidentId, progress.healthy_streak, progress.last_evaluated_check_at,
+  ]);
 }

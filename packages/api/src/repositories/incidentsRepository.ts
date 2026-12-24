@@ -1,4 +1,5 @@
 import { pool } from "../config/db";
+import { Queryable } from "../db/transaction";
 
 export interface IncidentRow {
   id: string;
@@ -20,4 +21,9 @@ export async function getIncidentsForService(serviceId: string): Promise<Inciden
   `;
   const result = await pool.query<IncidentRow>(query, [serviceId]);
   return result.rows;
+}
+
+export async function findOpenIncidentOfRule(db: Queryable, ruleId: string): Promise<string | null> {
+  const { rows } = await db.query<{ id: string }>("SELECT id FROM incidents WHERE rule_id = $1 AND resolved_at IS NULL", [ruleId]);
+  return rows[0]?.id ?? null;
 }
