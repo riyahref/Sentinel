@@ -3,7 +3,8 @@ import { createHash } from "crypto";
 /** Raise it with every change of the result, so old groups stay and new errors form new ones. */
 export const FINGERPRINT_VERSION = 1;
 
-const MAX_FRAMES = 5;
+/** Where it was thrown, and who called that. More would split one bug by the way that led to it. */
+const MAX_FRAMES = 2;
 /** Enough for the deepest useful trace. Bounds the work for a hostile one. */
 const MAX_LINES = 200;
 const MAX_LINE_LENGTH = 1000;
@@ -44,7 +45,7 @@ function withoutPosition(location: string): string {
   return location.slice(0, end);
 }
 
-const SOURCE_FOLDERS = new Set(["src", "dist", "build", "lib", "out", "app"]);
+const SOURCE_FOLDERS = new Set(["src", "dist", "build", "out", "lib"]);
 const EXTENSIONS = /\.(?:[cm]?[jt]sx?)$/;
 /** A content hash that a bundler puts into the name, as in main.4be1aa07.js. */
 const CONTENT_HASH = /[.-][0-9a-f]{8,64}$/;
@@ -53,11 +54,10 @@ function normalizeFile(location: string): string {
   const [path] = withoutPosition(location).replace(/\\/g, "/").split("?");
   const parts = path.split("/").filter((part) => part !== "" && part !== ".");
   const name = (parts.pop() ?? "").replace(EXTENSIONS, "").replace(CONTENT_HASH, "");
-  // The first one: "app" or "lib" can also be a folder within the source.
-  const source = parts.findIndex((part) => SOURCE_FOLDERS.has(part));
-  // The usual container folder /app comes before the real one.
-  const start = parts[source] === "app" && SOURCE_FOLDERS.has(parts[source + 1]) ? source + 1 : source;
-  return [...(source === -1 ? [] : parts.slice(start + 1)), name].join("/");
+  // The first one, because "lib" can also be a folder within the source. /usr/src is the usual parent of /app.
+  let source = parts.findIndex((part, index) => SOURCE_FOLDERS.has(part) && parts[index - 1] !== "usr");
+  if (source === -1) source = parts.indexOf("app");
+  return [...(source === -1 ? [] : parts.slice(source + 1)), name].join("/");
 }
 
 function normalizeFunction(name: string): string {
@@ -113,13 +113,17 @@ export function normalizeMessage(message: string): string {
     .slice(0, MAX_MESSAGE_LENGTH)
     .replace(/\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s"'<>]+/gi, "<url>")
     .replace(/[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}/g, "<email>")
-    // The port stays: it tells which service refuses a connection.
-    .replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?=:\d{1,5}\b)/g, "<address>")
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<uuid>")
     // An apostrophe within a word, as in "can't", doesn't open a quotation.
     .replace(/"[^"\n]*"|(?<!\w)'[^'\n]*'(?!\w)|`[^`\n]*`/g, "<value>")
-    .replace(/\b(?:0x[0-9a-f]+|(?=[a-f]*[0-9])[0-9a-f]{8,})\b/gi, "<hex>")
-    .replace(/(?<!<address>:\d{0,4})-?\d+(?:[.,]\d+)*/g, "<number>")
+    .replace(/(?<![\w.<])(?:\/[\w.@+-]{1,255}){2,}/g, "<path>")
+    .replace(/\b(ENOTFOUND|EAI_AGAIN) [\w.-]+/g, "$1 <host>")
+    // The port stays, because it tells which service was meant, unless the system picked it.
+    .replace(/\b\d{1,3}(?:\.\d{1,3}){3}:(\d{1,5})\b/g, (_all, port: string) => (Number(port) < 32768 ? `<address>:${port}` : "<address>"))
+    // Codes of letters and digits: hashes, account and order numbers.
+    .replace(/\b(?=[a-z]{0,63}\d)(?=\d{0,63}[a-z])[a-z\d]{6,}\b/gi, "<id>")
+    // What a number after these words says is the problem itself.
+    .replace(/(?<!<address>:\d{0,4})(?<!\b(?:code|status|http|smtp|errno|answered):? \d{0,4})-?\d+(?:[.,]\d+)*/gi, "<number>")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -128,10 +132,7 @@ export function normalizeMessage(message: string): string {
 export function fingerprint({ message, stackTrace, errorType }: ErrorToGroup): Fingerprint {
   const type = errorType || (stackTrace ? typeFromStack(stackTrace) : null);
   const frames = stackTrace ? applicationFrames(stackTrace) : [];
-  const parts =
-    frames.length > 0
-      ? ["frames", type, ...frames.map((frame) => `${frame.function}@${frame.file}`)]
-      : ["message", type, normalizeMessage(message)];
+  const parts = [type, normalizeMessage(message), ...frames.map((frame) => `${frame.function}@${frame.file}`)];
   return {
     version: FINGERPRINT_VERSION,
     value: createHash("sha256").update(JSON.stringify(parts)).digest("hex"),
