@@ -6,4 +6,13 @@ Read this first when resuming. Branch `feat/phase-3-error-issues`, started from 
 |---|---|---|---|---|
 | Fix 1: `occurredAt` in the future | Done | `npm test -w @sentinel/api -- errors.test`; `npm test -w @sentinel/worker -- maintenance` | Both failed first. More than 5 minutes ahead becomes the server's time; stored rows further ahead are ignored by error rules | A fast clock of up to 5 minutes still counts at once. Old rows with a future date stay until retention reaches that date |
 | Fix 2: 20 Slack messages a minute per notifier process | Done | `npm run test:support -- documentation` | Behaviour unchanged, now stated in the upgrade notes and the design. The test checks the documents, because there is no behaviour to fail | |
-| 3.1 Labelled pairs | Done, before 3.2 | `npm test -w @sentinel/api -- errorPairs` | 120 pairs: tuning 25 same and 20 different, held out 40 same and 35 different | Invented by the author of the grouping, not collected from production |
+| 3.1 Labelled pairs | Done, before 3.2 | `npm test -w @sentinel/api -- errorPairs` | 270 pairs. Tuning: 25 same, 20 different. Three held-out sets of 40 same and 35 different, each committed before the design it measured and run once | Invented by the author of the grouping, not collected from production |
+| 3.2 Fingerprint | **Target missed three times, waiting for the owner** | `npm test -w @sentinel/api -- fingerprint` | See the table below. `fingerprintQuality.test.ts` checks the target and fails on the held-out set | Not pushed while a test fails |
+
+**Fingerprint measurements.** Target: 95% precision, 80% recall. No label was changed. After its run, each held-out set joined the known pairs.
+
+| Design | Commit | Known pairs | Held-out set | Right | Wrong groupings | Splits | Precision | Recall |
+|---|---|---|---|---|---|---|---|---|
+| 1: 5 frames, message only without frames | `8548f5a` | 45: 95.8% / 92.0% | first, 75 pairs | 29 | 5 | 11 | 85.3% | 72.5% |
+| 2: message and 2 frames (approved change) | `0e4ae0c` | 120: 98.2% / 84.6% | second, 75 pairs | 24 | 3 | 16 | 88.9% | 60.0% |
+| 3: one placeholder, caller only for shared code | `bb29764` | 195: 97.8% / 84.8% | third, 75 pairs | 30 | 3 | 10 | 90.9% | 75.0% |
