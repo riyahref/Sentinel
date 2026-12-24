@@ -17,6 +17,8 @@ const EXPIRY_MARGIN_MS = 30_000;
 let accessToken: string | null = null;
 let refreshing: Promise<string> | null = null;
 let onEnded: () => void = () => {};
+/** Goes up with every sign-in and sign-out. A refresh that started before the latest one says nothing about it. */
+let generation = 0;
 
 export function onSessionEnded(callback: () => void): void {
   onEnded = callback;
@@ -26,12 +28,27 @@ export function getAccessToken(): string | null {
   return accessToken;
 }
 
-export function setAccessToken(token: string | null): void {
+/** After signing in, with the new token, or after signing out, with null. */
+export function replaceSession(token: string | null): void {
+  generation++;
   accessToken = token;
+  // The next refresh is for the new session and must not share the answer to an older one.
+  refreshing = null;
 }
 
-async function requestNewToken(): Promise<string> {
+/** For a refresh that was overtaken by a sign-in or sign-out. */
+function currentToken(): string {
+  if (!accessToken) {
+    throw new SessionEndedError();
+  }
+  return accessToken;
+}
+
+async function requestNewToken(startedIn: number): Promise<string> {
   const response = await fetch("/v1/auth/refresh", { method: "POST" });
+  if (startedIn !== generation) {
+    return currentToken();
+  }
   if (response.status === 401) {
     accessToken = null;
     onEnded();
@@ -41,20 +58,26 @@ async function requestNewToken(): Promise<string> {
     throw new Error(`Refreshing the session failed (${response.status})`);
   }
   const body: { accessToken: string } = await response.json();
+  if (startedIn !== generation) {
+    return currentToken();
+  }
   accessToken = body.accessToken;
   return body.accessToken;
 }
 
 async function takeTurns(): Promise<string> {
-  return navigator.locks ? await navigator.locks.request("sentinel-refresh", requestNewToken) : requestNewToken();
+  const startedIn = generation;
+  const request = () => requestNewToken(startedIn);
+  return navigator.locks ? await navigator.locks.request("sentinel-refresh", request) : request();
 }
 
 /** Any number of callers share one request. Tabs take turns, so each sends the cookie the previous one got. */
 export function refreshSession(): Promise<string> {
   if (!refreshing) {
-    refreshing = takeTurns().finally(() => {
-      refreshing = null;
+    const refresh = takeTurns().finally(() => {
+      if (refreshing === refresh) refreshing = null;
     });
+    refreshing = refresh;
   }
   return refreshing;
 }

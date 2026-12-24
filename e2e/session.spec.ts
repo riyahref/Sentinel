@@ -1,5 +1,5 @@
 import { Page, expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, submitLogin } from "./helpers";
 
 const services = (page: Page) => page.getByRole("heading", { name: "Service Health & Monitoring" });
 const REFRESH = "**/v1/auth/refresh";
@@ -99,6 +99,32 @@ test("an API outage doesn't sign anyone out, an ended session does", async ({ pa
   await expireToken(page);
   await page.getByTitle("Refresh Services").click();
   await expect(page).toHaveURL(/\/login$/);
+});
+
+test("a slow 401 from before the login doesn't end the new session", async ({ page }) => {
+  let answered = false;
+  await page.route(
+    REFRESH,
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 4000));
+      await route.fulfill({ status: 401, json: { error: { code: "UNAUTHORIZED", message: "no session" } } });
+      answered = true;
+    },
+    { times: 1 }
+  );
+  await page.goto("/login");
+  await submitLogin(page);
+  expect(answered).toBe(false);
+
+  await expect.poll(() => answered, { timeout: 10_000 }).toBe(true);
+  // The token must still be there as well: without it this request would need another refresh.
+  const refreshes = countRefreshes(page);
+  const reload = page.waitForResponse((response) => new URL(response.url()).pathname === "/v1/services");
+  await page.getByTitle("Refresh Services").click();
+  expect((await reload).status()).toBe(200);
+  expect(refreshes).toEqual([]);
+  await expect(services(page)).toBeVisible();
+  await expect(page).not.toHaveURL(/\/login$/);
 });
 
 test("live updates change the page, and return with a new token after the server ends the connection", async ({ page }) => {

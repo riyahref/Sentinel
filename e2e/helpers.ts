@@ -10,11 +10,20 @@ interface Account {
 /** Created by scripts/stack-test.js. One per test, because an account may only sign in 5 times a minute. */
 const unused: Account[] = JSON.parse(process.env.E2E_ACCOUNTS ?? "[]");
 
-export async function signIn(page: Page, role: Role = "admin") {
+function takeAccount(role: Role): Account {
   const index = unused.findIndex((account) => account.role === role);
   if (index === -1) throw new Error(`No unused ${role} left. Raise the number in scripts/stack-test.js`);
-  const [account] = unused.splice(index, 1);
+  return unused.splice(index, 1)[0];
+}
+
+export async function signIn(page: Page, role: Role = "admin") {
+  const account = takeAccount(role);
   await page.goto("/login");
+  await submitLogin(page, account);
+}
+
+/** Fills in the form that is already open. Without an account it takes an unused admin. */
+export async function submitLogin(page: Page, account: Account = takeAccount("admin")) {
   await page.locator("input[type=email]").fill(account.email);
   await page.locator("input[type=password]").fill(account.password);
   await page.getByRole("button", { name: /sign in/i }).click();

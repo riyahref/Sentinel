@@ -1,9 +1,9 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { fetchCurrentUser, loginApi, logoutApi } from "../lib/api";
-import { SessionEndedError, SessionUser, onSessionEnded, refreshSession, setAccessToken } from "../lib/session";
+import { SessionEndedError, SessionUser, onSessionEnded, refreshSession, replaceSession } from "../lib/session";
 
 const RETRY_MS = 3000;
 
@@ -19,6 +19,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Undefined until the server has said whether the refresh cookie still belongs to a session.
   const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
+  /** Signing in or out settles who the user is, so a restore that is still running has nothing to add. */
+  const settled = useRef(false);
   const router = useRouter();
   const pathname = usePathname();
   const onLoginPage = pathname === "/login";
@@ -32,10 +34,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         await refreshSession();
         const current = await fetchCurrentUser();
-        if (!stopped) setUser(current);
+        if (!stopped && !settled.current) setUser(current);
       } catch (error) {
         // An outage is no reason to sign anyone out.
-        if (!stopped && !(error instanceof SessionEndedError)) retry = setTimeout(restore, RETRY_MS);
+        if (!stopped && !settled.current && !(error instanceof SessionEndedError)) retry = setTimeout(restore, RETRY_MS);
       }
     };
     void restore();
@@ -52,14 +54,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const { accessToken, user: signedIn } = await loginApi(email, password);
-    setAccessToken(accessToken);
+    settled.current = true;
+    replaceSession(accessToken);
     setUser(signedIn);
   }, []);
 
   const logout = useCallback(async () => {
     try {
       await logoutApi();
-      setAccessToken(null);
+      settled.current = true;
+      replaceSession(null);
       setUser(null);
     } catch {
       // The cookie would still be there, so a reload would sign in again.
