@@ -33,3 +33,27 @@ export class ForbiddenError extends AppError {
     super(message, 403, "FORBIDDEN", details);
   }
 }
+
+export class ConflictError extends AppError {
+  constructor(message: string) {
+    super(message, 409, "CONFLICT");
+  }
+}
+
+export class RateLimitedError extends AppError {
+  constructor(public readonly retryAfterSeconds: number) {
+    super("Too many requests. Try again later", 429, "RATE_LIMITED");
+  }
+}
+
+export class PayloadTooLargeError extends AppError {
+  constructor(message: string) {
+    super(message, 413, "PAYLOAD_TOO_LARGE");
+  }
+}
+
+export class UnavailableError extends AppError {
+  constructor(message: string) {
+    super(message, 503, "UNAVAILABLE");
+  }
+}

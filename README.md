@@ -14,7 +14,7 @@ flowchart LR
     OP[Operator]
   end
   APP -- "POST /v1/errors (X-Sentinel-Key)" --> API
-  OP -- JWT --> DASH[Dashboard - Next.js]
+  OP --> DASH[Dashboard - Next.js]
   DASH -- REST + Socket.IO --> API[API - Express]
   COL[Collector] -- HTTP checks --> TARGETS[(Your services)]
   COL -- check results --> RS[(Redis Streams)]
@@ -27,11 +27,12 @@ flowchart LR
 
 | Package | Role |
 |---|---|
-| `packages/api` | REST API: auth (JWT + refresh), services, checks, errors, alert rules and incidents. Runs migrations on start and pushes live updates over Socket.IO. |
+| `packages/api` | REST API: sessions, accounts with roles, services, checks, errors, alert rules and incidents. Runs migrations on start in development and pushes live updates over Socket.IO. |
 | `packages/collector` | Polls each service on its interval and writes results to a Redis Stream. |
 | `packages/worker` | Consumer-group reader that evaluates rules: **consecutive failures**, **error rate** and **p95 latency**. Opens or resolves incidents. |
 | `packages/notifier` | Reads the notifications stream and posts incident opened/resolved messages to Slack. |
-| `packages/shared` | Shared types, stream names and config. |
+| `packages/shared` | Shared types, schemas and stream names. |
+| `packages/platform` | HTTP client that refuses internal addresses, and the shared logger. |
 | `packages/sentinel-sdk` | Express error middleware that reports errors to Sentinel. |
 | `apps/dashboard` | Next.js dashboard: service health, latency, errors and incidents. |
 
@@ -45,22 +46,26 @@ A few design choices:
 ```bash
 git clone https://github.com/riyahref/Sentinel.git
 cd Sentinel
-cp .env.example .env          # set JWT secrets; SLACK_WEBHOOK_URL is optional
+cp .env.example .env          # works as it is; SLACK_WEBHOOK_URL is optional
 docker compose up --build
 ```
 
 - Dashboard: http://localhost:3001
 - API: http://localhost:3000
 
-On first start the API runs migrations and creates an operator account (`admin@sentinel.local`) if none exists. Set `SENTINEL_ADMIN_EMAIL` and `SENTINEL_ADMIN_PASSWORD` before the first start to choose your own credentials.
+On first start the API runs migrations and creates an admin account, `admin@sentinel.local`, with a generated password that it prints once: `docker compose logs api`. To choose your own, set `SENTINEL_ADMIN_EMAIL` and `SENTINEL_ADMIN_PASSWORD` (at least 12 characters) before the first start.
+
+Without a `JWT_SECRET` the API makes a random one at every start, which is fine for development. To keep one, set the output of `openssl rand -hex 32` in `.env`. A short, placeholder or published value is replaced by a random one here, and production refuses to start with it.
+
+Locked out? `docker compose exec api node packages/api/dist/scripts/resetPassword.js --email <email>` prints a new password.
 
 ## Local development
 
-Requirements: Node 20+, Postgres 16 and Redis 7 (or just `docker compose up postgres redis`).
+Requirements: Node 24, Postgres 16 and Redis 7 (or just `docker compose up postgres redis`).
 
 ```bash
 npm install
-npm run build            # builds @sentinel/shared first, then every package
+npm run build            # builds @sentinel/shared and @sentinel/platform first, then the rest
 npm run dev:api          # :3000
 npm run dev:collector
 npm run dev:worker
@@ -86,12 +91,14 @@ The middleware passes the error on to your own handlers first, then reports it i
 
 ## API
 
-All routes are under `/v1`. Operator routes use `Authorization: Bearer <jwt>`. Error ingestion uses `X-Sentinel-Key`.
+All routes are under `/v1`. Operator routes use `Authorization: Bearer <jwt>`: viewers can read, admins can change things. Error ingestion uses `X-Sentinel-Key`.
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/auth/login`, `/auth/refresh` · GET `/auth/me` | Operator auth |
-| POST / GET | `/services`, `/services/:id` | Register and list monitored services |
+| POST | `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/password` · GET `/auth/me` | Sessions. The refresh token is an `HttpOnly` cookie |
+| GET / POST / PATCH | `/users`, `/users/:id` | Accounts, for admins |
+| GET / POST | `/services` | List and register monitored services |
+| GET / PATCH / DELETE | `/services/:id` | Read, change or delete one |
 | GET | `/services/:serviceId/checks` | Recent check results |
 | POST | `/errors` | Ingest an error event (API key) |
 | GET | `/services/:serviceId/errors` | Errors for a service |
@@ -100,12 +107,28 @@ All routes are under `/v1`. Operator routes use `Authorization: Bearer <jwt>`. E
 
 ## Tests
 
+Tests use a real Postgres 16 and Redis 7, so Docker must be running.
+
 ```bash
-npm test --workspace @sentinel/worker   # rule logic, no database needed
-npm test --workspace @sentinel/api      # integration tests: need Postgres + Redis
+npm run build:packages
+npm run test:infra:up                    # throwaway servers on 127.0.0.1:55432 and :56379
+npm test                                 # every package
+npm test --workspace @sentinel/worker    # one package
+npm run test:infra:down
 ```
 
-CI (`.github/workflows/ci.yml`) runs both against Postgres and Redis service containers.
+The tests empty the databases they use, so they refuse any server that `test:infra:up` didn't start. They ignore `DATABASE_URL` and `REDIS_URL`. CI runs the same commands.
+
+The production stack has tests of its own. They build and start everything in containers with throwaway secrets:
+
+```bash
+npx playwright install chromium
+npm run test:stack     # through nginx with HTTPS, in a real browser
+npm run test:deploy    # upgrade and going back, on a throwaway server
+npm run test:backup    # backup, total loss, restore
+```
+
+`test.failing` marks a known bug that a later task fixes. It fails once the bug is gone.
 
 ## Limitations
 
@@ -117,4 +140,5 @@ CI (`.github/workflows/ci.yml`) runs both against Postgres and Redis service con
 
 - `scripts/verify/`: end-to-end verification scripts used during development (run from the repo root).
 - `docs/process/`: build log and development notes.
-- `deploy/`: production compose file and deployment guide.
+- `compose.production.yml` and `deploy/`: production stack, [deployment guide](deploy/DEPLOYMENT_GUIDE.md), deploy and backup scripts.
+- `docs/UPGRADE_NOTES.md`: read this before upgrading an existing installation.

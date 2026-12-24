@@ -1,4 +1,5 @@
 import { pool } from "../config/db";
+import { Queryable } from "../db/transaction";
 import { CreateAlertRuleInput, UpdateAlertRuleInput } from "@sentinel/shared";
 
 export interface AlertRuleRow {
@@ -11,22 +12,26 @@ export interface AlertRuleRow {
   updated_at: string;
 }
 
+/** Returns null when the service doesn't exist. */
 export async function createAlertRule(
+  db: Queryable,
   serviceId: string,
   input: CreateAlertRuleInput
-): Promise<AlertRuleRow> {
+): Promise<AlertRuleRow | null> {
+  // Selecting from services gives no row for a missing service. The share lock keeps one that exists
+  // from being deleted before the insert.
   const query = `
     INSERT INTO alert_rules (service_id, type, config, enabled)
-    VALUES ($1, $2, $3, $4)
+    SELECT id, $2, $3, $4 FROM services WHERE id = $1 FOR KEY SHARE
     RETURNING id, service_id, type, config, enabled, created_at, updated_at
   `;
-  const result = await pool.query<AlertRuleRow>(query, [
+  const result = await db.query<AlertRuleRow>(query, [
     serviceId,
     input.type,
     JSON.stringify(input.config),
     input.enabled ?? true,
   ]);
-  return result.rows[0];
+  return result.rows[0] || null;
 }
 
 export async function getAlertRulesForService(serviceId: string): Promise<AlertRuleRow[]> {
@@ -51,6 +56,7 @@ export async function getAlertRuleById(id: string): Promise<AlertRuleRow | null>
 }
 
 export async function updateAlertRule(
+  db: Queryable,
   id: string,
   input: UpdateAlertRuleInput
 ): Promise<AlertRuleRow | null> {
@@ -85,12 +91,25 @@ export async function updateAlertRule(
     RETURNING id, service_id, type, config, enabled, created_at, updated_at
   `;
 
-  const result = await pool.query<AlertRuleRow>(query, values);
+  const result = await db.query<AlertRuleRow>(query, values);
   return result.rows[0] || null;
 }
 
-export async function deleteAlertRule(id: string): Promise<boolean> {
-  const query = `DELETE FROM alert_rules WHERE id = $1`;
-  const result = await pool.query(query, [id]);
-  return (result.rowCount ?? 0) > 0;
+/** Returns the deleted rule, or null when there was none. */
+export async function deleteAlertRule(db: Queryable, id: string): Promise<AlertRuleRow | null> {
+  const query = `
+    DELETE FROM alert_rules WHERE id = $1
+    RETURNING id, service_id, type, config, enabled, created_at, updated_at
+  `;
+  const result = await db.query<AlertRuleRow>(query, [id]);
+  return result.rows[0] || null;
+}
+
+export async function listAlertRulesWithServiceName(): Promise<Array<AlertRuleRow & { service_name: string }>> {
+  const result = await pool.query<AlertRuleRow & { service_name: string }>(
+    `SELECT r.id, r.service_id, r.type, r.config, r.enabled, r.created_at, r.updated_at, s.name AS service_name
+     FROM alert_rules r JOIN services s ON s.id = r.service_id
+     ORDER BY s.name, r.created_at`
+  );
+  return result.rows;
 }

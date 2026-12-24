@@ -1,104 +1,79 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { setAuthTokenGetter, setRefreshTokenGetter, loginApi, refreshApi, setOnUnauthorizedCallback } from "../lib/api";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { fetchCurrentUser, loginApi, logoutApi } from "../lib/api";
+import { SessionEndedError, SessionUser, onSessionEnded, refreshSession, replaceSession } from "../lib/session";
 
-interface User {
-  id: string;
-  email: string;
-}
+const RETRY_MS = 3000;
 
 interface AuthContextType {
-  user: User | null;
-  accessToken: string | null;
+  user: SessionUser | null;
   isAuthenticated: boolean;
-  isLoading: boolean;
-  login: (email: string, pass: string) => Promise<void>;
-  logout: () => void;
-  refreshAccessToken: () => Promise<string | null>;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
-  const [refreshToken, setRefreshToken] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-
+  // Undefined until the server has said whether the refresh cookie still belongs to a session.
+  const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
+  /** Signing in or out settles who the user is, so a restore that is still running has nothing to add. */
+  const settled = useRef(false);
   const router = useRouter();
   const pathname = usePathname();
-
-  // Register token getters with API helper
-  useEffect(() => {
-    setAuthTokenGetter(() => accessToken);
-    setRefreshTokenGetter(() => refreshToken);
-  }, [accessToken, refreshToken]);
-
-  const logout = useCallback(() => {
-    setUser(null);
-    setAccessToken(null);
-    setRefreshToken(null);
-    if (pathname !== "/login") {
-      router.push("/login");
-    }
-  }, [pathname, router]);
+  const onLoginPage = pathname === "/login";
 
   useEffect(() => {
-    setOnUnauthorizedCallback(() => {
-      logout();
-    });
-  }, [logout]);
+    let retry: ReturnType<typeof setTimeout>;
+    let stopped = false;
+    onSessionEnded(() => setUser(null));
 
-  const login = async (email: string, pass: string) => {
-    setIsLoading(true);
+    const restore = async () => {
+      try {
+        await refreshSession();
+        const current = await fetchCurrentUser();
+        if (!stopped && !settled.current) setUser(current);
+      } catch (error) {
+        // An outage is no reason to sign anyone out.
+        if (!stopped && !settled.current && !(error instanceof SessionEndedError)) retry = setTimeout(restore, RETRY_MS);
+      }
+    };
+    void restore();
+    return () => {
+      stopped = true;
+      clearTimeout(retry);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (user === null && !onLoginPage) router.replace("/login");
+    if (user && onLoginPage) router.replace("/");
+  }, [user, onLoginPage, router]);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const { accessToken, user: signedIn } = await loginApi(email, password);
+    settled.current = true;
+    replaceSession(accessToken);
+    setUser(signedIn);
+  }, []);
+
+  const logout = useCallback(async () => {
     try {
-      const data = await loginApi(email, pass);
-      setAccessToken(data.accessToken);
-      setRefreshToken(data.refreshToken);
-      setUser(data.user);
-      router.push("/");
-    } finally {
-      setIsLoading(false);
+      await logoutApi();
+      settled.current = true;
+      replaceSession(null);
+      setUser(null);
+    } catch {
+      // The cookie would still be there, so a reload would sign in again.
+      alert("Signing out failed. Check the connection and try again.");
     }
-  };
-
-  const refreshAccessToken = useCallback(async (): Promise<string | null> => {
-    if (!refreshToken) {
-      logout();
-      return null;
-    }
-    try {
-      const data = await refreshApi(refreshToken);
-      setAccessToken(data.accessToken);
-      return data.accessToken;
-    } catch (err) {
-      logout();
-      return null;
-    }
-  }, [refreshToken, logout]);
-
-  // Route protection
-  useEffect(() => {
-    if (!accessToken && pathname !== "/login") {
-      router.push("/login");
-    }
-  }, [accessToken, pathname, router]);
+  }, []);
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        accessToken,
-        isAuthenticated: !!accessToken,
-        isLoading,
-        login,
-        logout,
-        refreshAccessToken,
-      }}
-    >
-      {children}
+    <AuthContext.Provider value={{ user: user ?? null, isAuthenticated: !!user, login, logout }}>
+      {user || onLoginPage ? children : null}
     </AuthContext.Provider>
   );
 }

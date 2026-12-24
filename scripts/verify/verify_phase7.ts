@@ -1,7 +1,12 @@
 import { spawn, ChildProcess } from "child_process";
+import { randomBytes } from "crypto";
 
 const API_PORT = 3000;
 const API_URL = `http://localhost:${API_PORT}`;
+
+// Used for the first account of an empty database. Set both to an existing account otherwise.
+const OPERATOR_EMAIL = process.env.SENTINEL_ADMIN_EMAIL || "verify@sentinel.test";
+const OPERATOR_PASSWORD = process.env.SENTINEL_ADMIN_PASSWORD || randomBytes(16).toString("hex");
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -15,7 +20,7 @@ async function main() {
   const apiProc: ChildProcess = spawn("npx", ["ts-node", "packages/api/src/server.ts"], {
     cwd: require("path").resolve(__dirname, "../.."),
     shell: true,
-    env: { ...process.env, PORT: String(API_PORT) },
+    env: { ...process.env, PORT: String(API_PORT), SENTINEL_ADMIN_EMAIL: OPERATOR_EMAIL, SENTINEL_ADMIN_PASSWORD: OPERATOR_PASSWORD },
     stdio: "pipe",
   });
 
@@ -77,17 +82,18 @@ async function main() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: "admin@sentinel.local",
-        password: "sentinelpass123",
+        email: OPERATOR_EMAIL,
+        password: OPERATOR_PASSWORD,
       }),
     });
     console.log(`Login Response Status: ${loginRes.status}`);
     const loginData: any = await loginRes.json();
     console.log("Login User Payload:", JSON.stringify(loginData.user, null, 2));
     console.log("Access Token Received:", loginData.accessToken ? "YES (JWT)" : "NO");
-    console.log("Refresh Token Received:", loginData.refreshToken ? "YES (JWT)" : "NO");
+    const refreshCookie = loginRes.headers.getSetCookie()[0]?.split(";")[0];
+    console.log("Refresh Cookie Received:", refreshCookie ? "YES" : "NO");
 
-    if (!loginData.accessToken || !loginData.refreshToken) {
+    if (!loginData.accessToken || !refreshCookie) {
       throw new Error("Login response missing access or refresh token");
     }
 
@@ -111,8 +117,7 @@ async function main() {
     console.log("\nTesting Silent Refresh Flow via POST /v1/auth/refresh...");
     const refreshRes = await fetch(`${API_URL}/v1/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken: loginData.refreshToken }),
+      headers: { Cookie: refreshCookie, Origin: "http://localhost:3001" },
     });
     console.log(`Refresh Response Status: ${refreshRes.status}`);
     const refreshData: any = await refreshRes.json();
@@ -152,7 +157,7 @@ async function main() {
       }),
     });
     const createdService: any = await createServiceRes.json();
-    console.log("Created test service with API Key:", createdService.apiKey);
+    console.log("Created test service with API Key:", createdService.apiKey ? "YES" : "NO");
 
     if (!createdService.apiKey) {
       throw new Error("Failed to receive API key for created test service");

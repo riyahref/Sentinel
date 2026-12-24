@@ -1,77 +1,139 @@
-import { CreateServiceInput } from "@sentinel/shared";
+import { CreateServiceInput, TIMEOUT_NOT_BELOW_INTERVAL, UpdateServiceInput, UserRole, isTimeoutBelowInterval } from "@sentinel/shared";
+import { TargetNotAllowedError, withoutQuery } from "@sentinel/platform";
+import { targetClient } from "../config/targets";
+import { withTransaction } from "../db/transaction";
+import { recordAudit } from "../repositories/auditRepository";
 import * as servicesRepository from "../repositories/servicesRepository";
-import * as checksRepository from "../repositories/checksRepository";
-import * as incidentsRepository from "../repositories/incidentsRepository";
+import { ServiceHealth } from "../repositories/servicesRepository";
+import { AppError, NotFoundError, ValidationError } from "../utils/errors";
 import { generateApiKey, hashApiKey } from "../utils/crypto";
-import { calculateUptimePercentage, calculateLatencyPercentiles } from "./metricsCalculator";
+import { calculateCoverage, calculateUptimePercentage, determineStatus } from "./metricsCalculator";
 
-export async function createService(input: CreateServiceInput) {
+const DAY_SECONDS = 86_400;
+
+async function assertTargetAllowed(url: string): Promise<void> {
+  try {
+    await targetClient.checkUrl(url);
+  } catch (error) {
+    if (error instanceof TargetNotAllowedError) {
+      throw new AppError(error.message, 400, error.code);
+    }
+    throw error;
+  }
+}
+
+export async function createService(userId: string, input: CreateServiceInput) {
+  await assertTargetAllowed(input.url);
   const apiKey = generateApiKey();
   const apiKeyHash = hashApiKey(apiKey);
-  const service = await servicesRepository.createService(input, apiKeyHash);
-  
+  const service = await withTransaction(async (db) => {
+    const created = await servicesRepository.createService(db, input, apiKeyHash);
+    await recordAudit(db, {
+      userId,
+      action: "service.created",
+      targetType: "service",
+      targetId: created.id,
+      detail: { name: created.name, url: withoutQuery(created.url) },
+    });
+    return created;
+  });
+
   return {
     ...service,
     apiKey,
   };
 }
 
-export async function getServiceDetails(serviceId: string) {
-  const service = await servicesRepository.getServiceById(serviceId);
-  if (!service) return null;
-
-  const checks24h = await checksRepository.getChecksForService(serviceId, "24 hours", 500);
-  const checks7d = await checksRepository.getChecksForService(serviceId, "7 days", 1000);
-  const checks30d = await checksRepository.getChecksForService(serviceId, "30 days", 2000);
-
-  const incidents = await incidentsRepository.getIncidentsForService(serviceId);
-  const openIncidents = incidents.filter((inc) => inc.resolved_at === null);
-
-  const latestCheck = checks24h[0] || await checksRepository.getLatestCheckForService(serviceId);
-
-  let status: "UP" | "DOWN" | "DEGRADED" = "UP";
-  if (latestCheck) {
-    if (!latestCheck.success) {
-      status = "DOWN";
-    } else if (openIncidents.length > 0 || (latestCheck.latency_ms && latestCheck.latency_ms > 1000)) {
-      status = "DEGRADED";
-    }
+export async function updateService(userId: string, serviceId: string, change: UpdateServiceInput) {
+  if (change.url !== undefined) {
+    // Before the transaction, because it may wait for DNS.
+    await assertTargetAllowed(change.url);
   }
+  return withTransaction(async (db) => {
+    const current = await servicesRepository.lockService(db, serviceId);
+    if (!current) {
+      throw new NotFoundError("Service not found");
+    }
+    // A service from before the limits can still be renamed. They apply once either value is touched.
+    if (change.timeoutMs !== undefined || change.checkIntervalSeconds !== undefined) {
+      const timeout = change.timeoutMs ?? current.timeout_ms;
+      const interval = change.checkIntervalSeconds ?? current.check_interval_seconds;
+      if (!isTimeoutBelowInterval(timeout, interval)) {
+        throw new ValidationError("Invalid request body", {
+          formErrors: [],
+          fieldErrors: { timeoutMs: [TIMEOUT_NOT_BELOW_INTERVAL] },
+        });
+      }
+    }
+    const updated = await servicesRepository.updateService(db, serviceId, change);
+    await recordAudit(db, {
+      userId,
+      action: "service.updated",
+      targetType: "service",
+      targetId: serviceId,
+      detail: { ...change, ...(change.url !== undefined && { url: withoutQuery(change.url) }) },
+    });
+    return updated;
+  });
+}
 
-  const uptime24h = calculateUptimePercentage(checks24h);
-  const uptime7d = calculateUptimePercentage(checks7d);
-  const uptime30d = calculateUptimePercentage(checks30d);
-  const latencies = calculateLatencyPercentiles(checks24h);
+export async function deleteService(userId: string, serviceId: string): Promise<void> {
+  await withTransaction(async (db) => {
+    const deleted = await servicesRepository.deleteService(db, serviceId);
+    if (!deleted) {
+      throw new NotFoundError("Service not found");
+    }
+    await recordAudit(db, {
+      userId,
+      action: "service.deleted",
+      targetType: "service",
+      targetId: serviceId,
+      detail: { name: deleted.name, url: withoutQuery(deleted.url) },
+    });
+  });
+}
+
+function presentService(health: ServiceHealth, role: UserRole) {
+  const { service, latestCheck, counts, ageSeconds } = health;
+  const coverage = (total: number, days: number) =>
+    calculateCoverage({
+      total,
+      intervalSeconds: service.check_interval_seconds,
+      windowSeconds: days * DAY_SECONDS,
+      ageSeconds,
+    });
+  // 0 means no data here, as before. Only uptime may be null in the API contract.
+  const [p50, p95, p99] = health.percentiles ?? [0, 0, 0];
 
   return {
     ...service,
-    status,
+    // The query string can hold a token.
+    url: role === "admin" ? service.url : withoutQuery(service.url),
+    status: determineStatus(health),
     lastCheckAt: latestCheck ? latestCheck.checked_at : null,
     latestCheck,
     uptime: {
-      "24h": uptime24h,
-      "7d": uptime7d,
-      "30d": uptime30d,
+      "24h": calculateUptimePercentage(counts["24h"]),
+      "7d": calculateUptimePercentage(counts["7d"]),
+      "30d": calculateUptimePercentage(counts["30d"]),
     },
-    latency: latencies,
+    coverage: {
+      "24h": coverage(counts["24h"].total, 1),
+      "7d": coverage(counts["7d"].total, 7),
+      "30d": coverage(counts["30d"].total, 30),
+    },
+    latency: { p50, p95, p99 },
   };
 }
 
-export async function listServices() {
-  const services = await servicesRepository.listServices();
+export async function getServiceDetails(serviceId: string, role: UserRole) {
+  const health = await servicesRepository.getServiceWithHealth(serviceId);
+  if (!health) {
+    throw new NotFoundError("Service not found");
+  }
+  return presentService(health, role);
+}
 
-  const enrichedServices = await Promise.all(
-    services.map(async (service) => {
-      const details = await getServiceDetails(service.id);
-      return details || {
-        ...service,
-        status: "UP",
-        lastCheckAt: null,
-        uptime: { "24h": 100, "7d": 100, "30d": 100 },
-        latency: { p50: 0, p95: 0, p99: 0 },
-      };
-    })
-  );
-
-  return enrichedServices;
+export async function listServices(role: UserRole) {
+  return (await servicesRepository.listServicesWithHealth()).map((health) => presentService(health, role));
 }

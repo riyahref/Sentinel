@@ -1,22 +1,26 @@
-import { Request, Response } from "express";
+import { Response } from "express";
+import { AuthenticatedUserRequest } from "../middlewares/requireAuth";
 import * as servicesService from "../services/servicesService";
 
-export async function createService(req: Request, res: Response): Promise<void> {
-  const service = await servicesService.createService(req.body);
+export async function createService(req: AuthenticatedUserRequest, res: Response): Promise<void> {
+  const service = await servicesService.createService(req.user!.userId, req.body);
   res.status(201).json(service);
 }
 
-export async function listServices(_req: Request, res: Response): Promise<void> {
-  const services = await servicesService.listServices();
+export async function listServices(req: AuthenticatedUserRequest, res: Response): Promise<void> {
+  const services = await servicesService.listServices(req.user!.role);
   res.status(200).json(services);
 }
 
-export async function getServiceDetails(req: Request, res: Response): Promise<void> {
-  const { id } = req.params;
-  const service = await servicesService.getServiceDetails(id);
-  if (!service) {
-    res.status(404).json({ error: "Service not found" });
-    return;
-  }
-  res.status(200).json(service);
+export async function getServiceDetails(req: AuthenticatedUserRequest, res: Response): Promise<void> {
+  res.status(200).json(await servicesService.getServiceDetails(req.params.id, req.user!.role));
+}
+
+export async function updateService(req: AuthenticatedUserRequest, res: Response): Promise<void> {
+  res.status(200).json(await servicesService.updateService(req.user!.userId, req.params.id, req.body));
+}
+
+export async function deleteService(req: AuthenticatedUserRequest, res: Response): Promise<void> {
+  await servicesService.deleteService(req.user!.userId, req.params.id);
+  res.status(204).send();
 }

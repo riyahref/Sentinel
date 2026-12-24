@@ -3,6 +3,9 @@ import React from "react";
 import { AuthProvider } from "../context/AuthContext";
 import { Header } from "../components/Header";
 
+// Rendered per request, because each page carries its own nonce. See middleware.ts.
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Sentinel — Service Reliability & Operations Dashboard",
   description: "Real-time service monitoring, alerting, error tracking, and incident lifecycle management.",

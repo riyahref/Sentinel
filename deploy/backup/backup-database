@@ -1,0 +1,34 @@
+#!/bin/sh
+# Dumps the database, encrypts it and copies it to the remote. Started by deploy/backup.sh.
+set -eu
+umask 077
+
+: "${BACKUP_AGE_RECIPIENT:?Set BACKUP_AGE_RECIPIENT in .env.backup}"
+: "${BACKUP_REMOTE:?Set BACKUP_REMOTE in .env.backup}"
+
+WORK=$(mktemp -d)
+export WORK
+trap 'rm -rf "$WORK"' EXIT
+
+# Both see the same moment, although Sentinel keeps writing.
+psql -X -q -At -v ON_ERROR_STOP=1 >"$WORK/counts" <<'SQL'
+BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+SELECT pg_export_snapshot() AS snapshot \gset
+\setenv SNAPSHOT :snapshot
+\! pg_dump -Fc --snapshot="$SNAPSHOT" -f "$WORK/database.dump" && touch "$WORK/dumped"
+\i /usr/local/share/sentinel/counts.sql
+COMMIT;
+SQL
+[ -f "$WORK/dumped" ] || { echo "backup: pg_dump failed" >&2; exit 1; }
+pg_restore --list "$WORK/database.dump" >/dev/null
+
+name="sentinel-$(date -u +%Y%m%dT%H%M%SZ).tar.age"
+tar -C "$WORK" -cf "$WORK/backup.tar" database.dump counts
+age -r "$BACKUP_AGE_RECIPIENT" -o "$WORK/$name" "$WORK/backup.tar"
+
+# The bucket deletes old files itself: daily/ after 7 days, weekly/ after 28. This server must not be able to.
+rclone copyto "$WORK/$name" "$BACKUP_REMOTE/daily/$name"
+if [ "$(date -u +%u)" = 7 ]; then
+  rclone copyto "$WORK/$name" "$BACKUP_REMOTE/weekly/$name"
+fi
+echo "backup: stored $name ($(wc -c <"$WORK/$name") bytes)"

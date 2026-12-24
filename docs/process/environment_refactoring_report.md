@@ -100,7 +100,7 @@ This logs a clear error specifying all failed parameters and halts the startup i
 
 Checking the local PostgreSQL instance tables:
 ```powershell
-$env:PGPASSWORD='Riya@123'; psql -U postgres -d sentinel -c "\dt"
+$env:PGPASSWORD='<your-local-password>'; psql -U postgres -d sentinel -c "\dt"
 ```
 
 **Output:**

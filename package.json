@@ -12,9 +12,25 @@
     "dev:worker": "npm run dev --workspace @sentinel/worker",
     "dev:notifier": "npm run dev --workspace @sentinel/notifier",
     "dev:dashboard": "npm run dev --workspace @sentinel/dashboard",
-    "build": "npm run build:shared && npm run build --workspaces --if-present",
+    "build": "npm run build:packages && npm run build --workspaces --if-present",
+    "build:packages": "npm run build:shared && npm run build:platform",
     "build:shared": "npm run build --workspace @sentinel/shared",
+    "build:platform": "npm run build --workspace @sentinel/platform",
     "lint": "npm run lint --workspaces --if-present",
-    "test": "npm test --workspaces --if-present"
+    "test": "npm run test:support && npm test --workspaces --if-present",
+    "test:support": "jest -c test-support/jest.config.js",
+    "test:stack": "node scripts/stack-test.js",
+    "test:infra:up": "node scripts/test-infra.js up",
+    "test:infra:down": "node scripts/test-infra.js down",
+    "test:deploy": "node scripts/deploy-test.js",
+    "test:backup": "node scripts/backup-test.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.24"
+    }
   }
 }

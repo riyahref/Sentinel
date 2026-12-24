@@ -6,8 +6,8 @@ import { Shield, Lock, Mail, ArrowRight, AlertCircle, CheckCircle2 } from "lucid
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const [email, setEmail] = useState("admin@sentinel.local");
-  const [password, setPassword] = useState("sentinelpass123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -69,7 +69,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="block w-full pl-11 pr-4 py-3 bg-slate-900/80 border border-slate-700/60 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
-                  placeholder="admin@sentinel.local"
+                  placeholder="you@example.com"
                 />
               </div>
             </div>

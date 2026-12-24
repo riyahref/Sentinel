@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { io } from "socket.io-client";
-import { fetchServices, createService, Service } from "@/lib/api";
+import { fetchServices, createService, formatUptime, Service } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { connectLiveUpdates } from "@/lib/liveUpdates";
 import {
   Activity,
   Plus,
@@ -17,9 +18,8 @@ import {
   Globe,
 } from "lucide-react";
 
-const API_WS_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
-
 export default function ServicesPage() {
+  const { user } = useAuth();
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -47,54 +47,22 @@ export default function ServicesPage() {
   useEffect(() => {
     loadData();
 
-    // Establish Socket.io WebSocket connection for live updates
-    const socket = io(API_WS_URL);
-
-    socket.on("connect", () => {
-      console.log("[Dashboard] Socket.io connected to live stream engine");
+    // Changes the badge and the last check in place, without a reload.
+    return connectLiveUpdates({
+      onReconnect: loadData,
+      onStatusChange: (change) =>
+        setServices((previous) =>
+          previous.map((service) =>
+            service.id === change.serviceId
+              ? {
+                  ...service,
+                  status: !change.success ? "DOWN" : change.latencyMs > 1000 ? "DEGRADED" : "UP",
+                  lastCheckAt: change.checkedAt,
+                }
+              : service
+          )
+        ),
     });
-
-    /**
-     * LIVE UPDATES SOCKET.IO LISTENER
-     * Updates service status, last check timestamp, and check metrics live in state
-     * without triggering a full page refresh!
-     */
-    socket.on("service:status_changed", (payload: any) => {
-      console.log("[Dashboard] Live status change received over Socket.io:", payload);
-
-      setServices((prevServices) =>
-        prevServices.map((service) => {
-          if (service.id === payload.serviceId) {
-            const isSuccess = payload.success;
-            const newStatus: "UP" | "DOWN" | "DEGRADED" = isSuccess
-              ? payload.latencyMs > 1000
-                ? "DEGRADED"
-                : "UP"
-              : "DOWN";
-
-            return {
-              ...service,
-              status: newStatus,
-              lastCheckAt: payload.checkedAt || payload.timestamp,
-              latestCheck: {
-                id: Math.random().toString(),
-                service_id: payload.serviceId,
-                checked_at: payload.checkedAt || payload.timestamp,
-                status_code: payload.statusCode,
-                latency_ms: payload.latencyMs,
-                success: payload.success,
-                error_message: payload.errorMessage || null,
-              },
-            };
-          }
-          return service;
-        })
-      );
-    });
-
-    return () => {
-      socket.disconnect();
-    };
   }, []);
 
   const handleCreateService = async (e: React.FormEvent) => {
@@ -106,7 +74,6 @@ export default function ServicesPage() {
         url,
         checkIntervalSeconds: Number(checkInterval),
         expectedStatusCode: Number(expectedStatusCode),
-        timeoutMs: 5000,
       });
 
       if (newSvc.apiKey) {
@@ -117,7 +84,7 @@ export default function ServicesPage() {
       }
       loadData();
     } catch (err) {
-      alert("Failed to create service");
+      alert(err instanceof Error ? err.message : "Failed to create service");
     } finally {
       setCreating(false);
     }
@@ -153,16 +120,18 @@ export default function ServicesPage() {
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-blue-400" : ""}`} />
           </button>
 
-          <button
-            onClick={() => {
-              resetForm();
-              setIsModalOpen(true);
-            }}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-blue-600/20 transition-all hover:scale-[1.02]"
-          >
-            <Plus className="w-4 h-4" />
-            Add Monitored Service
-          </button>
+          {user?.role === "admin" && (
+            <button
+              onClick={() => {
+                resetForm();
+                setIsModalOpen(true);
+              }}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-blue-600/20 transition-all hover:scale-[1.02]"
+            >
+              <Plus className="w-4 h-4" />
+              Add Monitored Service
+            </button>
+          )}
         </div>
       </div>
 
@@ -192,6 +161,7 @@ export default function ServicesPage() {
           {services.map((svc) => {
             const isUp = svc.status === "UP";
             const isDown = svc.status === "DOWN";
+            const isUnknown = svc.status === "UNKNOWN";
 
             return (
               <div
@@ -221,12 +191,14 @@ export default function ServicesPage() {
                           ? "badge-up"
                           : isDown
                           ? "badge-down"
+                          : isUnknown
+                          ? "badge-unknown"
                           : "badge-degraded"
                       }`}
                     >
                       <span
                         className={`w-2 h-2 rounded-full ${
-                          isUp ? "bg-emerald-400" : isDown ? "bg-red-500 animate-ping" : "bg-amber-400"
+                          isUp ? "bg-emerald-400" : isDown ? "bg-red-500 animate-ping" : isUnknown ? "bg-slate-400" : "bg-amber-400"
                         }`}
                       />
                       {svc.status}
@@ -256,19 +228,19 @@ export default function ServicesPage() {
                     <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800/60">
                       <div className="text-[10px] text-slate-500 font-bold uppercase">24h</div>
                       <div className="text-sm font-extrabold text-white">
-                        {svc.uptime?.["24h"] ?? 100}%
+                        {formatUptime(svc.uptime?.["24h"])}
                       </div>
                     </div>
                     <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800/60">
                       <div className="text-[10px] text-slate-500 font-bold uppercase">7d</div>
                       <div className="text-sm font-extrabold text-white">
-                        {svc.uptime?.["7d"] ?? 100}%
+                        {formatUptime(svc.uptime?.["7d"])}
                       </div>
                     </div>
                     <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800/60">
                       <div className="text-[10px] text-slate-500 font-bold uppercase">30d</div>
                       <div className="text-sm font-extrabold text-white">
-                        {svc.uptime?.["30d"] ?? 100}%
+                        {formatUptime(svc.uptime?.["30d"])}
                       </div>
                     </div>
                   </div>
@@ -350,7 +322,8 @@ export default function ServicesPage() {
                     <input
                       type="number"
                       required
-                      min={1}
+                      min={5}
+                      max={86400}
                       value={checkInterval}
                       onChange={(e) => setCheckInterval(Number(e.target.value))}
                       className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500"
@@ -361,6 +334,8 @@ export default function ServicesPage() {
                     <input
                       type="number"
                       required
+                      min={100}
+                      max={599}
                       value={expectedStatusCode}
                       onChange={(e) => setExpectedStatusCode(Number(e.target.value))}
                       className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500"

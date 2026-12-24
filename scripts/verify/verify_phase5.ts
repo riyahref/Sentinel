@@ -48,7 +48,7 @@ async function main() {
       body: JSON.stringify({
         name: "E2E Test Target Service",
         url: "http://localhost:5055/health",
-        checkIntervalSeconds: 2,
+        checkIntervalSeconds: 5,
         expectedStatusCode: 200,
         timeoutMs: 1000,
       }),
@@ -72,8 +72,8 @@ async function main() {
     // Step 2: Trigger failure
     console.log("\n--- STEP 2: Setting Target Server state to UNHEALTHY (500 Internal Error) ---");
     targetHealthy = false;
-    console.log("Waiting 9 seconds for collector checks to run and breach alert threshold (3 failures)...");
-    await new Promise((r) => setTimeout(r, 9000));
+    console.log("Waiting 25 seconds for collector checks to run and breach alert threshold (3 failures)...");
+    await new Promise((r) => setTimeout(r, 25000));
 
     // Check DB incidents
     const incRes1 = await pool.query("SELECT * FROM incidents WHERE service_id = $1 ORDER BY opened_at DESC", [service.id]);
