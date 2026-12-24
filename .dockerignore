@@ -12,3 +12,4 @@ test.log
 verify_*.ts
 test-results
 playwright-report
+backups

@@ -21,7 +21,8 @@
     "test:support": "jest -c test-support/jest.config.js",
     "test:stack": "node scripts/stack-test.js",
     "test:infra:up": "node scripts/test-infra.js up",
-    "test:infra:down": "node scripts/test-infra.js down"
+    "test:infra:down": "node scripts/test-infra.js down",
+    "test:deploy": "node scripts/deploy-test.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"

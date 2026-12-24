@@ -16,3 +16,6 @@ tmp*
 *.tsbuildinfo
 test-results
 playwright-report
+
+# Dumps made by deploy/deploy.sh
+backups
