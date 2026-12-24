@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { io } from "socket.io-client";
 import {
   fetchServiceDetails,
   fetchServiceChecks,
@@ -15,6 +14,7 @@ import {
   ErrorEvent,
   Incident,
 } from "@/lib/api";
+import { connectLiveUpdates } from "@/lib/liveUpdates";
 import {
   ArrowLeft,
   Activity,
@@ -40,8 +40,6 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-
-const API_WS_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
 
 export default function ServiceDetailPage() {
   const params = useParams();
@@ -80,7 +78,7 @@ export default function ServiceDetailPage() {
     loadAllData();
 
     // Attach Socket.io client for live updates on this service
-    const socket = io(API_WS_URL);
+    const socket = connectLiveUpdates();
 
     socket.on("service:status_changed", (payload: any) => {
       if (payload.serviceId === id) {

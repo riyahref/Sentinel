@@ -1,8 +1,3 @@
-const API_BASE_URL =
-  typeof window !== "undefined"
-    ? ""
-    : process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
-
 let getAuthToken: () => string | null = () => null;
 let getRefreshToken: () => string | null = () => null;
 let onUnauthorizedCallback: (() => void) | null = null;
@@ -100,7 +95,7 @@ async function readError(res: Response, fallback: string): Promise<string> {
 }
 
 export async function loginApi(email: string, password: string): Promise<LoginResponse> {
-  const res = await fetch(`${API_BASE_URL}/v1/auth/login`, {
+  const res = await fetch("/v1/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
@@ -113,7 +108,7 @@ export async function loginApi(email: string, password: string): Promise<LoginRe
 }
 
 export async function refreshApi(refreshToken: string): Promise<{ accessToken: string }> {
-  const res = await fetch(`${API_BASE_URL}/v1/auth/refresh`, {
+  const res = await fetch("/v1/auth/refresh", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ refreshToken }),
@@ -162,31 +157,31 @@ async function authenticatedFetch(url: string, init: RequestInit = {}): Promise<
 }
 
 export async function fetchServices(): Promise<Service[]> {
-  const res = await authenticatedFetch(`${API_BASE_URL}/v1/services`, { cache: "no-store" });
+  const res = await authenticatedFetch("/v1/services", { cache: "no-store" });
   if (!res.ok) throw new Error("Failed to fetch services");
   return res.json();
 }
 
 export async function fetchServiceDetails(id: string): Promise<Service> {
-  const res = await authenticatedFetch(`${API_BASE_URL}/v1/services/${id}`, { cache: "no-store" });
+  const res = await authenticatedFetch(`/v1/services/${id}`, { cache: "no-store" });
   if (!res.ok) throw new Error("Failed to fetch service details");
   return res.json();
 }
 
 export async function fetchServiceChecks(id: string, range: string = "24h"): Promise<Check[]> {
-  const res = await authenticatedFetch(`${API_BASE_URL}/v1/services/${id}/checks?range=${range}`, { cache: "no-store" });
+  const res = await authenticatedFetch(`/v1/services/${id}/checks?range=${range}`, { cache: "no-store" });
   if (!res.ok) throw new Error("Failed to fetch service checks");
   return res.json();
 }
 
 export async function fetchServiceErrors(id: string, range: string = "24h"): Promise<ErrorEvent[]> {
-  const res = await authenticatedFetch(`${API_BASE_URL}/v1/services/${id}/errors?range=${range}`, { cache: "no-store" });
+  const res = await authenticatedFetch(`/v1/services/${id}/errors?range=${range}`, { cache: "no-store" });
   if (!res.ok) throw new Error("Failed to fetch service errors");
   return res.json();
 }
 
 export async function fetchServiceIncidents(id: string): Promise<Incident[]> {
-  const res = await authenticatedFetch(`${API_BASE_URL}/v1/services/${id}/incidents`, { cache: "no-store" });
+  const res = await authenticatedFetch(`/v1/services/${id}/incidents`, { cache: "no-store" });
   if (!res.ok) throw new Error("Failed to fetch service incidents");
   return res.json();
 }
@@ -198,7 +193,7 @@ export async function createService(data: {
   expectedStatusCode: number;
   timeoutMs?: number;
 }): Promise<Service> {
-  const res = await authenticatedFetch(`${API_BASE_URL}/v1/services`, {
+  const res = await authenticatedFetch("/v1/services", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),

@@ -39,7 +39,6 @@ services:
     restart: always
     environment:
       NODE_ENV: production
-      API_INTERNAL_URL: http://api:3000
     env_file:
       - .env.production
 

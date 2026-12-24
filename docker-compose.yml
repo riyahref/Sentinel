@@ -110,9 +110,6 @@ services:
       context: .
       dockerfile: apps/dashboard/Dockerfile
     container_name: sentinel-dashboard
-    environment:
-      API_INTERNAL_URL: http://api:3000
-      NEXT_PUBLIC_API_URL: http://localhost:3000
     ports:
       - "3001:3001"
     depends_on:

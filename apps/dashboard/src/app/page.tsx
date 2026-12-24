@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { io } from "socket.io-client";
 import { fetchServices, createService, formatUptime, Service } from "@/lib/api";
+import { connectLiveUpdates } from "@/lib/liveUpdates";
 import {
   Activity,
   Plus,
@@ -16,8 +16,6 @@ import {
   RefreshCw,
   Globe,
 } from "lucide-react";
-
-const API_WS_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
 
 export default function ServicesPage() {
   const [services, setServices] = useState<Service[]>([]);
@@ -48,7 +46,7 @@ export default function ServicesPage() {
     loadData();
 
     // Establish Socket.io WebSocket connection for live updates
-    const socket = io(API_WS_URL);
+    const socket = connectLiveUpdates();
 
     socket.on("connect", () => {
       console.log("[Dashboard] Socket.io connected to live stream engine");

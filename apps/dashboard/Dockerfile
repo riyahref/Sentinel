@@ -14,6 +14,10 @@ COPY apps/dashboard/package.json ./apps/dashboard/
 
 RUN npm ci
 
+# The API as seen from this container. Fixed at build time; see next.config.js.
+ARG API_INTERNAL_URL=http://api:3000
+ENV API_INTERNAL_URL=$API_INTERNAL_URL
+
 COPY packages/shared ./packages/shared
 COPY apps/dashboard ./apps/dashboard
 
