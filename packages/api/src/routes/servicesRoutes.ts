@@ -3,12 +3,14 @@ import * as servicesController from "../controllers/servicesController";
 import { requireAdmin } from "../middlewares/requireAuth";
 import { asyncHandler } from "../utils/asyncHandler";
 import { validateId } from "../validators/requestValidator";
-import { validateCreateService } from "../validators/servicesValidator";
+import { validateCreateService, validateUpdateService } from "../validators/servicesValidator";
 
 const servicesRouter = Router();
 
 servicesRouter.post("/", requireAdmin, validateCreateService, asyncHandler(servicesController.createService));
 servicesRouter.get("/", asyncHandler(servicesController.listServices));
 servicesRouter.get("/:id", validateId("id"), asyncHandler(servicesController.getServiceDetails));
+servicesRouter.patch("/:id", requireAdmin, validateId("id"), validateUpdateService, asyncHandler(servicesController.updateService));
+servicesRouter.delete("/:id", requireAdmin, validateId("id"), asyncHandler(servicesController.deleteService));
 
 export { servicesRouter };

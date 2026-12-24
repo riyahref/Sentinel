@@ -219,25 +219,40 @@ function checkIsolation() {
   assert.doesNotMatch(compose("logs", "--no-log-prefix", "api"), /Applied migration/);
 }
 
+const listServices = async () => {
+  const list = await call("GET", site("/v1/services"), { headers: await signIn() });
+  assert.equal(list.status, 200, list.text);
+  return JSON.parse(list.text).map(({ id }) => id);
+};
+
 async function checkRedeploy(serviceId) {
+  const before = await listServices();
+  assert.ok(before.includes(serviceId));
   for (const [name, redeploy] of [
     ["replacing every container", () => start("--force-recreate")],
     ["removing the stack and starting it again", () => (compose("down"), start())],
   ]) {
     step(`HTTPS, accounts and data survive ${name}`);
     redeploy();
-    const list = await call("GET", site("/v1/services"), { headers: await signIn() });
-    assert.equal(list.status, 200, list.text);
-    assert.deepEqual(JSON.parse(list.text).map(({ id }) => id), [serviceId]);
+    assert.deepEqual(await listServices(), before);
   }
 }
 
-function runBrowserTests() {
+async function runBrowserTests(headers) {
   step("browser tests");
+  const accounts = [...Array(10).fill("admin"), ...Array(2).fill("viewer")].map((role, n) => ({
+    email: `browser-${n}@sentinel.test`,
+    password: secret(),
+    role,
+  }));
+  for (const account of accounts) {
+    const created = await call("POST", site("/v1/users"), { headers, body: account });
+    assert.equal(created.status, 201, created.text);
+  }
   execFileSync(process.execPath, [require.resolve("@playwright/test/cli"), "test", "-c", path.join(ROOT, "e2e")], {
     cwd: ROOT,
     stdio: "inherit",
-    env: { ...process.env, E2E_BASE_URL: settings.ALLOWED_ORIGINS, E2E_EMAIL: admin.email, E2E_PASSWORD: admin.password },
+    env: { ...process.env, E2E_BASE_URL: settings.ALLOWED_ORIGINS, E2E_ACCOUNTS: JSON.stringify(accounts) },
   });
 }
 
@@ -263,7 +278,7 @@ async function main() {
 
     const serviceId = await checkLiveUpdates(headers);
     checkIsolation();
-    runBrowserTests();
+    await runBrowserTests(headers);
     await checkRedeploy(serviceId);
     console.log("Stack test passed.");
   } catch (error) {

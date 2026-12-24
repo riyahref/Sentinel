@@ -144,3 +144,26 @@ export async function createService(data: {
   if (!res.ok) throw new Error(await readError(res, "Failed to create service"));
   return res.json();
 }
+
+export interface ServiceSettings {
+  name: string;
+  url: string;
+  checkIntervalSeconds: number;
+  expectedStatusCode: number;
+  timeoutMs: number;
+}
+
+export async function updateService(id: string, change: Partial<ServiceSettings>): Promise<void> {
+  const res = await authenticatedFetch(`/v1/services/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(change),
+  });
+  if (!res.ok) throw new Error(await readError(res, "Failed to save the service"));
+}
+
+export async function deleteService(id: string): Promise<void> {
+  const res = await authenticatedFetch(`/v1/services/${id}`, { method: "DELETE" });
+  // 404 means somebody else deleted it a moment ago.
+  if (!res.ok && res.status !== 404) throw new Error(await readError(res, "Failed to delete the service"));
+}

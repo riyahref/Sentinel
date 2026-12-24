@@ -24,6 +24,7 @@ Read this before upgrading an existing installation. The order matters.
 - **The refresh token is only a cookie now,** `HttpOnly`, `Secure` and `SameSite=Strict`. The login response has no `refreshToken`, and `/v1/auth/refresh` ignores its body. Without HTTPS, browsers keep the cookie only for `localhost`.
 - **`ALLOWED_ORIGINS` is required in production:** the dashboard's address, for example `https://sentinel.example.com`. `compose.production.yml` sets it. `JWT_REFRESH_SECRET` is no longer read; keep it for one release in case you roll back.
 - **Live updates need a login.** Socket.IO clients send the access token as `auth.token`, are disconnected when it expires, and get `UNAUTHORIZED` without one. REST and sockets accept browsers from `ALLOWED_ORIGINS` only.
+- **Services can be edited and deleted** by admins, in the dashboard and through `PATCH` and `DELETE /v1/services/:id`. Deleting removes all checks, errors, rules and incidents of the service.
 
 ## Before upgrading
 

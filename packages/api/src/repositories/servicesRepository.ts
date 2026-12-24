@@ -1,4 +1,4 @@
-import { CreateServiceInput } from "@sentinel/shared";
+import { CreateServiceInput, UpdateServiceInput } from "@sentinel/shared";
 import { pool } from "../config/db";
 import { Queryable } from "../db/transaction";
 import { CheckRow } from "./checksRepository";
@@ -32,6 +32,35 @@ export async function createService(db: Queryable, input: CreateServiceInput, ap
   ]);
 
   return result.rows[0];
+}
+
+const SERVICE_COLUMNS =
+  "id, name, url, check_interval_seconds, expected_status_code, timeout_ms, created_at, updated_at";
+
+/** Reads the service and keeps the row locked until the transaction ends. */
+export async function lockService(db: Queryable, id: string): Promise<ServiceRow | null> {
+  const result = await db.query<ServiceRow>(`SELECT ${SERVICE_COLUMNS} FROM services WHERE id = $1 FOR UPDATE`, [id]);
+  return result.rows[0] || null;
+}
+
+/** Fields that are undefined keep their value. */
+export async function updateService(db: Queryable, id: string, change: UpdateServiceInput): Promise<ServiceRow> {
+  const result = await db.query<ServiceRow>(
+    `UPDATE services
+     SET name = coalesce($2, name), url = coalesce($3, url),
+         check_interval_seconds = coalesce($4, check_interval_seconds),
+         expected_status_code = coalesce($5, expected_status_code),
+         timeout_ms = coalesce($6, timeout_ms), updated_at = clock_timestamp()
+     WHERE id = $1 RETURNING ${SERVICE_COLUMNS}`,
+    [id, change.name, change.url, change.checkIntervalSeconds, change.expectedStatusCode, change.timeoutMs]
+  );
+  return result.rows[0];
+}
+
+/** Its checks, errors, rules and incidents go with it. */
+export async function deleteService(db: Queryable, id: string): Promise<ServiceRow | null> {
+  const result = await db.query<ServiceRow>(`DELETE FROM services WHERE id = $1 RETURNING ${SERVICE_COLUMNS}`, [id]);
+  return result.rows[0] || null;
 }
 
 /**

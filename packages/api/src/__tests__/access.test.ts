@@ -20,6 +20,8 @@ const RULES: Record<string, Rule> = {
   "GET /v1/services": "viewer",
   "POST /v1/services": "admin",
   "GET /v1/services/:id": "viewer",
+  "PATCH /v1/services/:id": "admin",
+  "DELETE /v1/services/:id": "admin",
   "GET /v1/services/:serviceId/alert-rules": "viewer",
   "POST /v1/services/:serviceId/alert-rules": "admin",
   "GET /v1/services/:serviceId/incidents": "viewer",

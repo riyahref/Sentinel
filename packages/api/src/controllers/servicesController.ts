@@ -15,3 +15,12 @@ export async function listServices(req: AuthenticatedUserRequest, res: Response)
 export async function getServiceDetails(req: AuthenticatedUserRequest, res: Response): Promise<void> {
   res.status(200).json(await servicesService.getServiceDetails(req.params.id, req.user!.role));
 }
+
+export async function updateService(req: AuthenticatedUserRequest, res: Response): Promise<void> {
+  res.status(200).json(await servicesService.updateService(req.user!.userId, req.params.id, req.body));
+}
+
+export async function deleteService(req: AuthenticatedUserRequest, res: Response): Promise<void> {
+  await servicesService.deleteService(req.user!.userId, req.params.id);
+  res.status(204).send();
+}

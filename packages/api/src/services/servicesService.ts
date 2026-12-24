@@ -1,11 +1,11 @@
-import { CreateServiceInput, UserRole } from "@sentinel/shared";
+import { CreateServiceInput, TIMEOUT_NOT_BELOW_INTERVAL, UpdateServiceInput, UserRole, isTimeoutBelowInterval } from "@sentinel/shared";
 import { TargetNotAllowedError, withoutQuery } from "@sentinel/platform";
 import { targetClient } from "../config/targets";
 import { withTransaction } from "../db/transaction";
 import { recordAudit } from "../repositories/auditRepository";
 import * as servicesRepository from "../repositories/servicesRepository";
 import { ServiceHealth } from "../repositories/servicesRepository";
-import { AppError, NotFoundError } from "../utils/errors";
+import { AppError, NotFoundError, ValidationError } from "../utils/errors";
 import { generateApiKey, hashApiKey } from "../utils/crypto";
 import { calculateCoverage, calculateUptimePercentage, determineStatus } from "./metricsCalculator";
 
@@ -42,6 +42,55 @@ export async function createService(userId: string, input: CreateServiceInput) {
     ...service,
     apiKey,
   };
+}
+
+export async function updateService(userId: string, serviceId: string, change: UpdateServiceInput) {
+  if (change.url !== undefined) {
+    // Before the transaction, because it may wait for DNS.
+    await assertTargetAllowed(change.url);
+  }
+  return withTransaction(async (db) => {
+    const current = await servicesRepository.lockService(db, serviceId);
+    if (!current) {
+      throw new NotFoundError("Service not found");
+    }
+    // A service from before the limits can still be renamed. They apply once either value is touched.
+    if (change.timeoutMs !== undefined || change.checkIntervalSeconds !== undefined) {
+      const timeout = change.timeoutMs ?? current.timeout_ms;
+      const interval = change.checkIntervalSeconds ?? current.check_interval_seconds;
+      if (!isTimeoutBelowInterval(timeout, interval)) {
+        throw new ValidationError("Invalid request body", {
+          formErrors: [],
+          fieldErrors: { timeoutMs: [TIMEOUT_NOT_BELOW_INTERVAL] },
+        });
+      }
+    }
+    const updated = await servicesRepository.updateService(db, serviceId, change);
+    await recordAudit(db, {
+      userId,
+      action: "service.updated",
+      targetType: "service",
+      targetId: serviceId,
+      detail: { ...change, ...(change.url !== undefined && { url: withoutQuery(change.url) }) },
+    });
+    return updated;
+  });
+}
+
+export async function deleteService(userId: string, serviceId: string): Promise<void> {
+  await withTransaction(async (db) => {
+    const deleted = await servicesRepository.deleteService(db, serviceId);
+    if (!deleted) {
+      throw new NotFoundError("Service not found");
+    }
+    await recordAudit(db, {
+      userId,
+      action: "service.deleted",
+      targetType: "service",
+      targetId: serviceId,
+      detail: { name: deleted.name, url: withoutQuery(deleted.url) },
+    });
+  });
 }
 
 function presentService(health: ServiceHealth, role: UserRole) {

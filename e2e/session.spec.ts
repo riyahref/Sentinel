@@ -59,7 +59,7 @@ test("signs in, stays signed in after a reload, and signs out for good", async (
 
 test("parallel 401s cause one refresh, and every request succeeds afterwards", async ({ page }) => {
   await signIn(page);
-  const link = page.locator('a[href^="/services/"]').first();
+  const link = page.getByRole("link", { name: "Unreachable" });
   await expect(link).toBeVisible();
   await expireToken(page);
   const refreshes = countRefreshes(page);
@@ -120,7 +120,11 @@ test("live updates change the page, and return with a new token after the server
   await signIn(page);
 
   // The stack test's service is checked every 5 seconds.
-  const card = page.getByText(/^Last check:/).first().locator("..");
+  const card = page
+    .locator(".glass-card")
+    .filter({ has: page.getByRole("link", { name: "Unreachable" }) })
+    .getByText(/^Last check:/)
+    .locator("..");
   await expect(card).toHaveText(/\d/);
   const waitForLiveChange = async () => {
     let loads = 0;

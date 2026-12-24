@@ -14,6 +14,8 @@ import {
   ErrorEvent,
   Incident,
 } from "@/lib/api";
+import { ServiceActions } from "@/components/ServiceActions";
+import { useAuth } from "@/context/AuthContext";
 import { connectLiveUpdates } from "@/lib/liveUpdates";
 import {
   ArrowLeft,
@@ -42,6 +44,7 @@ import {
 } from "recharts";
 
 export default function ServiceDetailPage() {
+  const { user } = useAuth();
   const params = useParams();
   const id = params?.id as string;
 
@@ -179,6 +182,8 @@ export default function ServiceDetailPage() {
             >
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-blue-400" : ""}`} />
             </button>
+
+            {user?.role === "admin" && <ServiceActions service={service} onSaved={loadAllData} />}
           </div>
         </div>
       </div>

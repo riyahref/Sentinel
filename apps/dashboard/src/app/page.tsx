@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchServices, createService, formatUptime, Service } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { connectLiveUpdates } from "@/lib/liveUpdates";
 import {
   Activity,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 
 export default function ServicesPage() {
+  const { user } = useAuth();
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -118,16 +120,18 @@ export default function ServicesPage() {
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-blue-400" : ""}`} />
           </button>
 
-          <button
-            onClick={() => {
-              resetForm();
-              setIsModalOpen(true);
-            }}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-blue-600/20 transition-all hover:scale-[1.02]"
-          >
-            <Plus className="w-4 h-4" />
-            Add Monitored Service
-          </button>
+          {user?.role === "admin" && (
+            <button
+              onClick={() => {
+                resetForm();
+                setIsModalOpen(true);
+              }}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-blue-600/20 transition-all hover:scale-[1.02]"
+            >
+              <Plus className="w-4 h-4" />
+              Add Monitored Service
+            </button>
+          )}
         </div>
       </div>
 
