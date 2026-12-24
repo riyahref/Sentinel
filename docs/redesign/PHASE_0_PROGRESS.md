@@ -8,7 +8,14 @@ Read this first when resuming. Approved documents: commit `bbd0ca0`. Gate A answ
 | 0.1 Test setup | Done | `3bbbff4` | `npm run test:infra:up && npm test` | Guard and workflow 14, API 28, worker 16, notifier 3, collector 1, SDK 1: all pass | E5, E10 and E11 use `test.failing`. Each was run once as a normal test and failed for the documented reason: E5 returned 100, E10 had duplicates in 19 of 20 rounds, E11 never delivered |
 | 0.2 Migration runner | Done | `d8a04e6` | `npx jest src/db` in `packages/api` | 14 pass after the review fixes; 11 of the first 12 failed on the old runner | A file marked `-- sentinel:no-transaction` must hold one repeatable statement. API startup still runs migrations everywhere until 0.16 adds the production step |
 | 0.3 Migration 007 | Done | `f2998d7` | `npx jest` in `packages/api` and `packages/worker` | API 49 and worker 18 pass after the review fixes. E10: 20 rounds, 40 incidents and 40 notifications each, 0 duplicates. The original API at `db6ba4f` passes its 27 tests on the new schema | SQL is identical to the approved document. The first account is created as `admin` here, because the new column defaults to `viewer`. If the original API is rolled back onto an empty database, its first account is a `viewer`; the reset script in 0.8 must be able to restore an admin |
-| 0.4 Uptime in SQL | Done | `feat(api): compute uptime... (0.4)` | `npx jest uptime metricsCalculator` in `packages/api`; `scripts/verify/measure_service_list.ts` | 37 pass, 11 failed first. E5 returns 17.37. Service list with 20 services and 1,728,000 checks: p50 796 ms, **p95 962 ms**, max 1,114 ms over 60 requests on Postgres 16 with default settings (owner's limit: 3 s) | One query, no new index, cache or rollup. The old in-memory percentile function and its tests moved to SQL and `uptime.test.ts` |
+| 0.4 Uptime in SQL | Done | `d5c3e47` | `npx jest uptime metricsCalculator` in `packages/api`; `scripts/verify/measure_service_list.ts` | 37 pass, 11 failed first. E5 returns 17.37. Service list with 20 services and 1,728,000 checks: p50 796 ms, **p95 962 ms**, max 1,114 ms over 60 requests on Postgres 16 with default settings (owner's limit: 3 s) | One query, no new index, cache or rollup. The old in-memory percentile function and its tests moved to SQL and `uptime.test.ts` |
+| 0.5 Input and errors | Done | `feat(api): validate input... (0.5)` | `npx jest validation databaseOutage checkAlertRules` in `packages/api`; `npx jest alertService` in `packages/worker` | 57 of 66 validation tests and 7 of 13 worker tests failed first, all pass now. The outage test runs the real API process against its own Postgres container: before, the process exited; now it returns 503 `UNAVAILABLE` and recovers with the same process | Out-of-range values return 400, which closes the batch 1 warning about releasing 0.3 without 0.5 |
+
+## Recorded for Phase 1
+
+- The worker's and collector's `pg` pools have no `error` listener either (`packages/worker/src/config/db.ts`, `packages/collector/src/config/db.ts`), so both processes exit when Postgres stops. Compose restarts them. Not changed, by the owner's decision.
+- Several workers can each send "resolved" for one incident, because `resolveIncident` doesn't check that it is still open.
+- `scripts/verify/verify_phase5.ts` and `verify_phase6.ts` have not worked since login was added, because they send no token. Only their intervals were updated.
 
 ## Process since batch 2
 
@@ -27,7 +34,7 @@ Open, to handle in later tasks:
 
 | Item | Where |
 |---|---|
-| Out-of-range intervals and timeouts return 500 since migration 007, until the API validates them. Don't release 0.3 without 0.5. The original API keeps returning 500 for them after a rollback | 0.5, upgrade notes |
+| Closed by 0.5: out-of-range intervals and timeouts returned 500 after migration 007. The original API keeps returning 500 for them after a rollback | 0.5, upgrade notes |
 | The reset script must be able to make an account an admin | 0.8 |
 | Two API starts on an empty database race to create the first account, and one exits | 0.8 |
 | Deleting a service while a migration holds locks on `incidents` and `services` can deadlock. Later migrations should lock `services` first | 0.13 |

@@ -12,11 +12,5 @@ export async function listServices(_req: Request, res: Response): Promise<void> 
 }
 
 export async function getServiceDetails(req: Request, res: Response): Promise<void> {
-  const { id } = req.params;
-  const service = await servicesService.getServiceDetails(id);
-  if (!service) {
-    res.status(404).json({ error: "Service not found" });
-    return;
-  }
-  res.status(200).json(service);
+  res.status(200).json(await servicesService.getServiceDetails(req.params.id));
 }

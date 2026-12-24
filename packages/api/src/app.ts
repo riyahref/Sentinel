@@ -7,11 +7,13 @@ import { alertRulesRouter, singleAlertRuleRouter } from "./routes/alertRulesRout
 import { incidentsRouter } from "./routes/incidentsRoutes";
 import { checksRouter } from "./routes/checksRoutes";
 import { authRouter } from "./routes/authRoutes";
+import { requestId } from "./middlewares/requestId";
 import { requireAuth } from "./middlewares/requireAuth";
 import { NotFoundError } from "./utils/errors";
 
 const app = express();
 
+app.use(requestId);
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 

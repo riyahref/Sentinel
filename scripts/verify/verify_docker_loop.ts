@@ -49,7 +49,7 @@ async function main() {
     body: JSON.stringify({
       name: "Docker Internal Target Service",
       url: "http://api:3000/healthz",
-      checkIntervalSeconds: 2,
+      checkIntervalSeconds: 5,
       expectedStatusCode: 200,
       timeoutMs: 3000,
     }),
@@ -63,8 +63,8 @@ async function main() {
   });
 
   // 4. Wait for Collector container to perform checks
-  console.log("\nWaiting 7 seconds for Dockerized Collector service to execute health check...");
-  await sleep(7000);
+  console.log("\nWaiting 12 seconds for Dockerized Collector service to execute health check...");
+  await sleep(12000);
 
   // 5. Verify checks recorded by Collector
   console.log("\nFetching recorded health checks from API...");

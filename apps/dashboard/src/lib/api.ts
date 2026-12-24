@@ -92,6 +92,13 @@ export interface Incident {
   summary: string;
 }
 
+/** The API's message plus the first field it complained about. */
+async function readError(res: Response, fallback: string): Promise<string> {
+  const { error } = await res.json().catch(() => ({ error: undefined }));
+  const [field] = Object.entries<string[]>(error?.details?.fieldErrors ?? {});
+  return field ? `${field[0]}: ${field[1][0]}` : error?.message || fallback;
+}
+
 export async function loginApi(email: string, password: string): Promise<LoginResponse> {
   const res = await fetch(`${API_BASE_URL}/v1/auth/login`, {
     method: "POST",
@@ -189,13 +196,13 @@ export async function createService(data: {
   url: string;
   checkIntervalSeconds: number;
   expectedStatusCode: number;
-  timeoutMs: number;
+  timeoutMs?: number;
 }): Promise<Service> {
   const res = await authenticatedFetch(`${API_BASE_URL}/v1/services`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error("Failed to create service");
+  if (!res.ok) throw new Error(await readError(res, "Failed to create service"));
   return res.json();
 }

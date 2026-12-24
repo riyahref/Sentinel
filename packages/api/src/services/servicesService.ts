@@ -1,6 +1,7 @@
 import { CreateServiceInput } from "@sentinel/shared";
 import * as servicesRepository from "../repositories/servicesRepository";
 import { ServiceHealth } from "../repositories/servicesRepository";
+import { NotFoundError } from "../utils/errors";
 import { generateApiKey, hashApiKey } from "../utils/crypto";
 import { calculateCoverage, calculateUptimePercentage, determineStatus } from "./metricsCalculator";
 
@@ -50,7 +51,10 @@ function presentService(health: ServiceHealth) {
 
 export async function getServiceDetails(serviceId: string) {
   const health = await servicesRepository.getServiceWithHealth(serviceId);
-  return health ? presentService(health) : null;
+  if (!health) {
+    throw new NotFoundError("Service not found");
+  }
+  return presentService(health);
 }
 
 export async function listServices() {

@@ -33,3 +33,15 @@ export class ForbiddenError extends AppError {
     super(message, 403, "FORBIDDEN", details);
   }
 }
+
+export class PayloadTooLargeError extends AppError {
+  constructor(message: string) {
+    super(message, 413, "PAYLOAD_TOO_LARGE");
+  }
+}
+
+export class UnavailableError extends AppError {
+  constructor(message: string) {
+    super(message, 503, "UNAVAILABLE");
+  }
+}

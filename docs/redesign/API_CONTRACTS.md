@@ -79,6 +79,12 @@ These apply to every endpoint, so sections below list only special cases.
 { "type": "error_rate_threshold", "config": { "maxErrors": 5, "windowSeconds": 300 } }
 ```
 
+Limits (added 2026-12-24, task 0.5): `count` 1-20; `thresholdMs` 1-60000; `sampleWindow` 5-200, default 10; `maxErrors` 1-100000; `windowSeconds` 60-3600, default 300. `count`, `thresholdMs` and `maxErrors` are required. `PATCH` checks `config` only when it is sent, and changing `type` needs a new `config`.
+
+`timeoutMs` may be omitted on `POST /v1/services`. The default is 5000, or one second below the interval when that is lower. A value that is sent is never changed: it is accepted or rejected.
+
+`?range=` on checks and errors accepts `1h`, `24h`, `7d` and `30d`. Other values return 400; they used to mean `24h`.
+
 `recoveryCount` (1-20) is added in phase 1 and `slo_burn_rate` in phase 2. Creating a rule for a missing service returns 404, not 500. Writes require admin.
 
 **Socket.IO (changed):** connect with `auth: { token }`. Without a valid access token, the connection is refused.

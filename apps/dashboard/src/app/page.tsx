@@ -106,7 +106,6 @@ export default function ServicesPage() {
         url,
         checkIntervalSeconds: Number(checkInterval),
         expectedStatusCode: Number(expectedStatusCode),
-        timeoutMs: 5000,
       });
 
       if (newSvc.apiKey) {
@@ -117,7 +116,7 @@ export default function ServicesPage() {
       }
       loadData();
     } catch (err) {
-      alert("Failed to create service");
+      alert(err instanceof Error ? err.message : "Failed to create service");
     } finally {
       setCreating(false);
     }
@@ -353,7 +352,8 @@ export default function ServicesPage() {
                     <input
                       type="number"
                       required
-                      min={1}
+                      min={5}
+                      max={86400}
                       value={checkInterval}
                       onChange={(e) => setCheckInterval(Number(e.target.value))}
                       className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500"
@@ -364,6 +364,8 @@ export default function ServicesPage() {
                     <input
                       type="number"
                       required
+                      min={100}
+                      max={599}
                       value={expectedStatusCode}
                       onChange={(e) => setExpectedStatusCode(Number(e.target.value))}
                       className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500"

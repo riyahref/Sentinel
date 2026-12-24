@@ -1,9 +1,11 @@
 import { Router } from "express";
 import * as alertRulesController from "../controllers/alertRulesController";
 import { validateCreateAlertRule, validateUpdateAlertRule } from "../validators/alertRulesValidator";
+import { validateId } from "../validators/requestValidator";
 import { asyncHandler } from "../utils/asyncHandler";
 
 const alertRulesRouter = Router({ mergeParams: true });
+alertRulesRouter.use(validateId("serviceId"));
 
 // Mounted under /v1/services/:serviceId/alert-rules or /v1/alert-rules
 alertRulesRouter.post("/", validateCreateAlertRule, asyncHandler(alertRulesController.createAlertRule));
@@ -12,8 +14,8 @@ alertRulesRouter.get("/", asyncHandler(alertRulesController.getAlertRulesForServ
 export { alertRulesRouter };
 
 const singleAlertRuleRouter = Router();
-singleAlertRuleRouter.get("/:id", asyncHandler(alertRulesController.getAlertRuleById));
-singleAlertRuleRouter.patch("/:id", validateUpdateAlertRule, asyncHandler(alertRulesController.updateAlertRule));
-singleAlertRuleRouter.delete("/:id", asyncHandler(alertRulesController.deleteAlertRule));
+singleAlertRuleRouter.get("/:id", validateId("id"), asyncHandler(alertRulesController.getAlertRuleById));
+singleAlertRuleRouter.patch("/:id", validateId("id"), validateUpdateAlertRule, asyncHandler(alertRulesController.updateAlertRule));
+singleAlertRuleRouter.delete("/:id", validateId("id"), asyncHandler(alertRulesController.deleteAlertRule));
 
 export { singleAlertRuleRouter };
