@@ -1,15 +1,16 @@
 import { firstHeldOut } from "./errorPairs/firstHeldOut";
 import { heldOut } from "./errorPairs/heldOut";
+import { secondHeldOut } from "./errorPairs/secondHeldOut";
 import { tuning } from "./errorPairs/tuning";
 
 describe("Labelled error pairs", () => {
-  const learned = [...tuning, ...firstHeldOut];
+  const learned = [...tuning, ...firstHeldOut, ...secondHeldOut];
   const all = [...learned, ...heldOut];
 
   it("are at least 100, with at least 75 held out and both labels in every set", () => {
     expect(all.length).toBeGreaterThanOrEqual(100);
     expect(heldOut.length).toBeGreaterThanOrEqual(75);
-    for (const set of [tuning, firstHeldOut, heldOut]) {
+    for (const set of [tuning, firstHeldOut, secondHeldOut, heldOut]) {
       expect(set.filter(({ same }) => same).length).toBeGreaterThanOrEqual(20);
       expect(set.filter(({ same }) => !same).length).toBeGreaterThanOrEqual(20);
     }
