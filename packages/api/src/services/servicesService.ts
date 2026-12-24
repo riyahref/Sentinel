@@ -1,6 +1,8 @@
-import { CreateServiceInput } from "@sentinel/shared";
-import { TargetNotAllowedError } from "@sentinel/platform";
+import { CreateServiceInput, UserRole } from "@sentinel/shared";
+import { TargetNotAllowedError, withoutQuery } from "@sentinel/platform";
 import { targetClient } from "../config/targets";
+import { withTransaction } from "../db/transaction";
+import { recordAudit } from "../repositories/auditRepository";
 import * as servicesRepository from "../repositories/servicesRepository";
 import { ServiceHealth } from "../repositories/servicesRepository";
 import { AppError, NotFoundError } from "../utils/errors";
@@ -20,19 +22,29 @@ async function assertTargetAllowed(url: string): Promise<void> {
   }
 }
 
-export async function createService(input: CreateServiceInput) {
+export async function createService(userId: string, input: CreateServiceInput) {
   await assertTargetAllowed(input.url);
   const apiKey = generateApiKey();
   const apiKeyHash = hashApiKey(apiKey);
-  const service = await servicesRepository.createService(input, apiKeyHash);
-  
+  const service = await withTransaction(async (db) => {
+    const created = await servicesRepository.createService(db, input, apiKeyHash);
+    await recordAudit(db, {
+      userId,
+      action: "service.created",
+      targetType: "service",
+      targetId: created.id,
+      detail: { name: created.name, url: withoutQuery(created.url) },
+    });
+    return created;
+  });
+
   return {
     ...service,
     apiKey,
   };
 }
 
-function presentService(health: ServiceHealth) {
+function presentService(health: ServiceHealth, role: UserRole) {
   const { service, latestCheck, counts, ageSeconds } = health;
   const coverage = (total: number, days: number) =>
     calculateCoverage({
@@ -46,6 +58,8 @@ function presentService(health: ServiceHealth) {
 
   return {
     ...service,
+    // The query string can hold a token.
+    url: role === "admin" ? service.url : withoutQuery(service.url),
     status: determineStatus(health),
     lastCheckAt: latestCheck ? latestCheck.checked_at : null,
     latestCheck,
@@ -63,14 +77,14 @@ function presentService(health: ServiceHealth) {
   };
 }
 
-export async function getServiceDetails(serviceId: string) {
+export async function getServiceDetails(serviceId: string, role: UserRole) {
   const health = await servicesRepository.getServiceWithHealth(serviceId);
   if (!health) {
     throw new NotFoundError("Service not found");
   }
-  return presentService(health);
+  return presentService(health, role);
 }
 
-export async function listServices() {
-  return (await servicesRepository.listServicesWithHealth()).map(presentService);
+export async function listServices(role: UserRole) {
+  return (await servicesRepository.listServicesWithHealth()).map((health) => presentService(health, role));
 }

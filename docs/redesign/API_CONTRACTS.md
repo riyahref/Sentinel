@@ -60,7 +60,8 @@ These apply to every endpoint, so sections below list only special cases.
 | `POST /v1/auth/refresh` (changed) | refresh cookie | Rotates the cookie and returns an access token. Within 30s, a token already rotated returns an access token **only**, never a new refresh token. After that, reuse ends the whole session family. Sessions last at most 30 days. `Origin` is checked |
 | `POST /v1/auth/password` | viewer | `{ currentPassword, newPassword (min 12) }` → 204; ends other sessions |
 | `POST /v1/auth/logout` | refresh cookie | 204, safe to repeat |
-| `GET /v1/users` | admin | List without hashes |
+| `GET /v1/auth/me` (changed) | viewer | `{ user: { id, email, role } }`, read from the database |
+| `GET /v1/users` | admin | List of `{ id, email, role, disabled_at, created_at }`; the two calls below return the same shape |
 | `POST /v1/users` | admin | `{ email, password (min 12), role }` → 201; 409 if the email exists |
 | `PATCH /v1/users/:id` | admin | `{ role?, disabled? }`. Disabling ends sessions. 409 for the last active admin |
 

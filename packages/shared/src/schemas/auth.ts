@@ -21,6 +21,24 @@ export const changePasswordSchema = z.object({
 
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
+export const userRoleSchema = z.enum(["admin", "viewer"]);
+
+export type UserRole = z.infer<typeof userRoleSchema>;
+
+export const createUserSchema = z.object({
+  email: z.string().trim().max(255).email("Invalid email address"),
+  password: newPasswordSchema,
+  role: userRoleSchema,
+});
+
+export type CreateUserInput = z.infer<typeof createUserSchema>;
+
+export const updateUserSchema = z
+  .object({ role: userRoleSchema.optional(), disabled: z.boolean().optional() })
+  .refine((change) => change.role !== undefined || change.disabled !== undefined, "Send role, disabled or both");
+
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+
 export const refreshSchema = z.object({
   refreshToken: z.string().min(1, "Refresh token is required"),
 });

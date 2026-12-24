@@ -1,5 +1,6 @@
 import { CreateServiceInput } from "@sentinel/shared";
 import { pool } from "../config/db";
+import { Queryable } from "../db/transaction";
 import { CheckRow } from "./checksRepository";
 
 export type ServiceRow = {
@@ -20,9 +21,8 @@ const createServiceQuery = `
   RETURNING id, name, url, check_interval_seconds, expected_status_code, timeout_ms, created_at, updated_at
 `;
 
-
-export async function createService(input: CreateServiceInput, apiKeyHash: string) {
-  const result = await pool.query<ServiceRow>(createServiceQuery, [
+export async function createService(db: Queryable, input: CreateServiceInput, apiKeyHash: string) {
+  const result = await db.query<ServiceRow>(createServiceQuery, [
     input.name,
     input.url,
     input.checkIntervalSeconds,

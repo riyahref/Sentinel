@@ -13,6 +13,19 @@ export function validateId(name: string) {
   };
 }
 
+/** Replaces the body by the parsed one, so unknown fields never reach a service. */
+export function validateBody(schema: z.ZodType) {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    const result = schema.safeParse(req.body);
+    if (!result.success) {
+      next(new ValidationError("Invalid request body", z.flattenError(result.error)));
+      return;
+    }
+    req.body = result.data;
+    next();
+  };
+}
+
 export function validateRange(req: Request, _res: Response, next: NextFunction): void {
   next(
     rangeSchema.safeParse(req.query.range).success

@@ -40,7 +40,7 @@ export async function findProblemRules(): Promise<RuleProblem[]> {
 export async function disableUnusableRules(problems: RuleProblem[]): Promise<RuleProblem[]> {
   const targets = problems.filter((rule) => !rule.usable && rule.enabled);
   for (const { id } of targets) {
-    await alertRulesRepository.updateAlertRule(id, { enabled: false });
+    await alertRulesRepository.updateAlertRule(pool, id, { enabled: false });
   }
   return targets;
 }

@@ -1,10 +1,10 @@
-import { ChangePasswordInput, newPasswordSchema } from "@sentinel/shared";
+import { ChangePasswordInput, CreateUserInput, UpdateUserInput, newPasswordSchema } from "@sentinel/shared";
 import { logger } from "../config/logger";
 import { isPlaceholder } from "../config/secrets";
 import { withTransaction } from "../db/transaction";
 import { recordAudit } from "../repositories/auditRepository";
 import * as usersRepository from "../repositories/usersRepository";
-import { UnauthorizedError, ValidationError } from "../utils/errors";
+import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from "../utils/errors";
 import { PUBLISHED_DEFAULT_PASSWORD, generatePassword, hashPassword, verifyPassword } from "../utils/passwords";
 
 const DEFAULT_ADMIN_EMAIL = "admin@sentinel.local";
@@ -53,6 +53,53 @@ export async function assertNoPublishedPassword({ production }: { production: bo
   logger.warn(message);
 }
 
+function refusePublishedPassword(password: string): void {
+  if (password === PUBLISHED_DEFAULT_PASSWORD) {
+    throw new ValidationError("This password has been published. Choose another one");
+  }
+}
+
+export function listAccounts() {
+  return usersRepository.listAccounts();
+}
+
+export async function createAccount(actorId: string, input: CreateUserInput) {
+  refusePublishedPassword(input.password);
+  const passwordHash = await hashPassword(input.password);
+  return withTransaction(async (db) => {
+    const account = await usersRepository.createAccount(db, input, passwordHash);
+    if (!account) {
+      throw new ConflictError("An account with this email exists already");
+    }
+    await recordAudit(db, {
+      userId: actorId,
+      action: "user.created",
+      targetType: "user",
+      targetId: account.id,
+      detail: { role: account.role },
+    });
+    return account;
+  });
+}
+
+export function updateAccount(actorId: string, id: string, input: UpdateUserInput) {
+  return withTransaction(async (db) => {
+    const removesAdmin = input.role === "viewer" || input.disabled === true;
+    if (removesAdmin) {
+      const activeAdmins = await usersRepository.lockActiveAdminIds(db);
+      if (activeAdmins.length === 1 && activeAdmins[0] === id) {
+        throw new ConflictError("This is the last active admin");
+      }
+    }
+    const account = await usersRepository.updateAccount(db, id, input);
+    if (!account) {
+      throw new NotFoundError("User not found");
+    }
+    await recordAudit(db, { userId: actorId, action: "user.updated", targetType: "user", targetId: id, detail: { ...input } });
+    return account;
+  });
+}
+
 export async function changePassword(userId: string, input: ChangePasswordInput): Promise<void> {
   const user = await usersRepository.findUserById(userId);
   if (!user) {
@@ -62,9 +109,7 @@ export async function changePassword(userId: string, input: ChangePasswordInput)
   if (!(await verifyPassword(input.currentPassword, user.password_hash))) {
     throw new ValidationError("The current password is not correct");
   }
-  if (input.newPassword === PUBLISHED_DEFAULT_PASSWORD) {
-    throw new ValidationError("This password has been published. Choose another one");
-  }
+  refusePublishedPassword(input.newPassword);
   const passwordHash = await hashPassword(input.newPassword);
   await withTransaction(async (db) => {
     await usersRepository.updatePassword(db, userId, passwordHash);

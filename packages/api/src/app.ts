@@ -7,6 +7,7 @@ import { alertRulesRouter, singleAlertRuleRouter } from "./routes/alertRulesRout
 import { incidentsRouter } from "./routes/incidentsRoutes";
 import { checksRouter } from "./routes/checksRoutes";
 import { authRouter } from "./routes/authRoutes";
+import { usersRouter } from "./routes/usersRoutes";
 import { requestId } from "./middlewares/requestId";
 import { requireAuth } from "./middlewares/requireAuth";
 import { NotFoundError } from "./utils/errors";
@@ -26,6 +27,7 @@ app.get("/healthz", (_req, res) => {
 });
 
 app.use("/v1/auth", authRouter);
+app.use("/v1/users", requireAuth as any, usersRouter);
 app.use("/v1/services", requireAuth as any, servicesRouter);
 app.use("/v1/services/:serviceId/alert-rules", requireAuth as any, alertRulesRouter);
 app.use("/v1/services/:serviceId/incidents", requireAuth as any, incidentsRouter);

@@ -16,6 +16,7 @@ Read this before upgrading an existing installation. The order matters.
 - **Failure messages changed.** Network errors now read `Request failed (ECONNREFUSED)` instead of `fetch failed`.
 - **Production refuses to start with an unsafe secret:** missing, shorter than 32 characters, published in this repository, or a `CHANGE_THIS` placeholder. It also refuses while any account still has the published default password.
 - **There is no default password any more.** An empty database gets one admin with `SENTINEL_ADMIN_PASSWORD`, or with a generated password that is printed once. New passwords need 12 to 72 characters.
+- **Accounts have a role.** Every existing account becomes an admin. Viewers can read everything except query strings in service URLs, and change only their own password. Admins manage accounts through `/v1/users`.
 
 ## Before upgrading
 

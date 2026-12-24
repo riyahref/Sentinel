@@ -34,6 +34,12 @@ export class ForbiddenError extends AppError {
   }
 }
 
+export class ConflictError extends AppError {
+  constructor(message: string) {
+    super(message, 409, "CONFLICT");
+  }
+}
+
 export class PayloadTooLargeError extends AppError {
   constructor(message: string) {
     super(message, 413, "PAYLOAD_TOO_LARGE");

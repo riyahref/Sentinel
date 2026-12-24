@@ -19,5 +19,5 @@ export async function changePassword(req: AuthenticatedUserRequest, res: Respons
 }
 
 export async function me(req: AuthenticatedUserRequest, res: Response): Promise<void> {
-  res.status(200).json({ user: req.user });
+  res.status(200).json({ user: await authService.getCurrentUser(req.user!.userId) });
 }
