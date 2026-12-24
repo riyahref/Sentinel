@@ -24,7 +24,8 @@ export interface LabelledPair {
 export function err(type: string, message: string, ...frames: string[]): SampleError {
   const lines = frames.map((frame) => {
     const at = frame.lastIndexOf(" ");
-    return at === -1 ? `    at ${frame}` : `    at ${frame.slice(0, at)} (${frame.slice(at + 1)})`;
+    // V8 writes "at async file:1:2" for code without a name.
+    return at === -1 || frame.slice(0, at) === "async" ? `    at ${frame}` : `    at ${frame.slice(0, at)} (${frame.slice(at + 1)})`;
   });
   return { message, stackTrace: [`${type}: ${message}`, ...lines].join("\n") };
 }
