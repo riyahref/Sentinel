@@ -1,4 +1,5 @@
 import { pool } from "../config/db";
+import { Queryable } from "../db/transaction";
 
 export type UserRow = {
   id: string;
@@ -21,14 +22,27 @@ export async function findUserById(id: string): Promise<UserRow | null> {
   return result.rows[0] || null;
 }
 
-export async function createUser(email: string, passwordHash: string, role: "admin" | "viewer"): Promise<UserRow> {
-  const query = `
-    INSERT INTO users (email, password_hash, role)
-    VALUES (LOWER($1), $2, $3)
-    RETURNING id, email, password_hash, refresh_token_hash, created_at, updated_at
-  `;
-  const result = await pool.query<UserRow>(query, [email.trim(), passwordHash, role]);
-  return result.rows[0];
+/** Returns false when an account exists by now, or another process created this one first. */
+export async function createFirstAdmin(email: string, passwordHash: string): Promise<boolean> {
+  const result = await pool.query(
+    `INSERT INTO users (email, password_hash, role)
+     SELECT LOWER($1), $2, 'admin' WHERE NOT EXISTS (SELECT 1 FROM users)
+     ON CONFLICT DO NOTHING`,
+    [email.trim(), passwordHash]
+  );
+  return result.rowCount === 1;
+}
+
+export async function listPasswordHashes(): Promise<Array<Pick<UserRow, "email" | "password_hash">>> {
+  return (await pool.query("SELECT email, password_hash FROM users ORDER BY email")).rows;
+}
+
+/** Also ends the sessions that were started with the old password. */
+export async function updatePassword(db: Queryable, userId: string, passwordHash: string): Promise<void> {
+  await db.query("UPDATE users SET password_hash = $2, refresh_token_hash = NULL, updated_at = now() WHERE id = $1", [
+    userId,
+    passwordHash,
+  ]);
 }
 
 export async function updateRefreshTokenHash(userId: string, refreshTokenHash: string | null): Promise<void> {

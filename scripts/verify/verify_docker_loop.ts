@@ -3,6 +3,12 @@ import { execSync } from "child_process";
 const API_URL = "http://localhost:3000";
 const DASHBOARD_URL = "http://localhost:3001";
 
+const OPERATOR_EMAIL = process.env.SENTINEL_ADMIN_EMAIL;
+const OPERATOR_PASSWORD = process.env.SENTINEL_ADMIN_PASSWORD;
+if (!OPERATOR_EMAIL || !OPERATOR_PASSWORD) {
+  throw new Error("Set SENTINEL_ADMIN_EMAIL and SENTINEL_ADMIN_PASSWORD to an account of the running stack");
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -24,8 +30,8 @@ async function main() {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      email: "admin@sentinel.local",
-      password: "sentinelpass123",
+      email: OPERATOR_EMAIL,
+      password: OPERATOR_PASSWORD,
     }),
   });
   const loginData: any = await loginRes.json();

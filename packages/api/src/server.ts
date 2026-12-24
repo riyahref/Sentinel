@@ -7,13 +7,13 @@ import { Server as SocketIOServer } from "socket.io";
 dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 
 import app from "./app";
-import { env } from "./config/env";
+import { env, isProduction } from "./config/env";
 import { logger } from "./config/logger";
 import { pool } from "./config/db";
 import { redis } from "./config/redis";
 import { warnIfPrivateTargetsAreOpen } from "./config/targets";
 import { runMigrations } from "./db/migrate";
-import * as authService from "./services/authService";
+import { assertNoPublishedPassword, ensureFirstAdmin } from "./services/accountsService";
 
 async function verifyConnections(): Promise<void> {
   // Test PostgreSQL connection
@@ -34,7 +34,8 @@ async function start() {
     await runMigrations(pool);
     logger.info("Database migrations completed successfully.");
 
-    await authService.ensureDefaultUser();
+    await ensureFirstAdmin();
+    await assertNoPublishedPassword({ production: isProduction });
 
     const server = http.createServer(app);
 

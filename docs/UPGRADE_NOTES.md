@@ -10,15 +10,18 @@ Read this before upgrading an existing installation. The order matters.
 - **Every error has one shape:** `{ "error": { "code", "message", "details"?, "requestId" } }`. Alert-rule and "not found" errors used `{ "error": "text" }` before.
 - **The API answers 503 while Postgres is down** and recovers by itself. It used to exit.
 - **`coverage` is new.** It says how much of each window the checks account for, from 0 to 1.
-
 - **Some monitoring targets are refused.** Cloud metadata, link-local and reserved addresses are always blocked, as are Sentinel's own Postgres and Redis, URLs with a user name or password, and more than 3 redirects. A check that was allowed before then fails with "Target is not allowed".
 - **Private networks stay allowed for one release** while `MONITOR_ALLOWED_PRIVATE_CIDRS` isn't set, and the API and collector log a warning. List the ranges you need now. The production template sets it to empty, which blocks them all.
 - **A slow service is never checked twice at once.** The skipped check shows as missing coverage. At most 50 checks run at a time, 5 per host.
 - **Failure messages changed.** Network errors now read `Request failed (ECONNREFUSED)` instead of `fetch failed`.
+- **Production refuses to start with an unsafe secret:** missing, shorter than 32 characters, published in this repository, or a `CHANGE_THIS` placeholder. It also refuses while any account still has the published default password.
+- **There is no default password any more.** An empty database gets one admin with `SENTINEL_ADMIN_PASSWORD`, or with a generated password that is printed once. New passwords need 12 to 72 characters.
 
 ## Before upgrading
 
 1. **Check your alert rules.** From the new version's directory, with `DATABASE_URL` set: `npm run rules:check -w @sentinel/api`. It lists rules outside the new limits and changes nothing. The worker skips rules it can't evaluate and logs a warning. `-- --apply` disables those, but an incident that is open at that moment stays open until Phase 1.
+2. **Replace a default password.** With `DATABASE_URL` set: `npm run user:reset-password -w @sentinel/api -- --email <email>`. It works before the migration and prints the new password once. Set `SENTINEL_NEW_PASSWORD` to choose it yourself.
+3. **Create a new `JWT_SECRET`** with `openssl rand -hex 32` if yours is short or came from an example. Everyone has to sign in again.
 
 ## Rolling back
 

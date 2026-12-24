@@ -1,0 +1,120 @@
+import bcrypt from "bcryptjs";
+import request from "supertest";
+import app from "../app";
+import { pool } from "../config/db";
+import { assertNoPublishedPassword, ensureFirstAdmin } from "../services/accountsService";
+import { PUBLISHED_DEFAULT_PASSWORD } from "../utils/passwords";
+import { operator } from "./credentials";
+
+const NEW_PASSWORD = "a-new-long-password";
+const signIn = (password: string, email = operator.email) => request(app).post("/v1/auth/login").send({ email, password });
+const storedUsers = async () => (await pool.query("SELECT email, role, password_hash FROM users ORDER BY email")).rows;
+
+describe("First account", () => {
+  const { SENTINEL_ADMIN_EMAIL, SENTINEL_ADMIN_PASSWORD } = process.env;
+  let printed: string[];
+
+  beforeEach(async () => {
+    await pool.query("TRUNCATE users CASCADE");
+    printed = [];
+    jest.spyOn(process.stdout, "write").mockImplementation((text) => printed.push(String(text)) > 0);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    Object.assign(process.env, { SENTINEL_ADMIN_EMAIL, SENTINEL_ADMIN_PASSWORD });
+  });
+
+  it("is an admin with the configured password, which is not printed", async () => {
+    await ensureFirstAdmin();
+    const [user, ...others] = await storedUsers();
+    expect(others).toEqual([]);
+    expect(user).toMatchObject({ email: operator.email, role: "admin" });
+    expect(await bcrypt.compare(operator.password, user.password_hash)).toBe(true);
+    expect(printed.join("")).not.toContain(operator.password);
+  });
+
+  it("gets a random password, printed once, when none is configured", async () => {
+    delete process.env.SENTINEL_ADMIN_PASSWORD;
+    await ensureFirstAdmin();
+    await ensureFirstAdmin();
+    const passwords = [...printed.join("").matchAll(/password: (\S+)/g)].map((match) => match[1]);
+    expect(passwords).toHaveLength(1);
+    expect(passwords[0].length).toBeGreaterThanOrEqual(20);
+    const [user] = await storedUsers();
+    expect(await bcrypt.compare(passwords[0], user.password_hash)).toBe(true);
+  });
+
+  it.each([["short", "too-short"], ["the published default", PUBLISHED_DEFAULT_PASSWORD], ["a placeholder", "change-me-please"]])(
+    "is refused with a password that is %s",
+    async (_name, password) => {
+      process.env.SENTINEL_ADMIN_PASSWORD = password;
+      await expect(ensureFirstAdmin()).rejects.toThrow("SENTINEL_ADMIN_PASSWORD");
+      expect(await storedUsers()).toEqual([]);
+    }
+  );
+
+  it("is created once when several APIs start together", async () => {
+    await Promise.all(Array.from({ length: 5 }, () => ensureFirstAdmin()));
+    expect(await storedUsers()).toHaveLength(1);
+  });
+
+  it("is not created when any account exists", async () => {
+    await pool.query("INSERT INTO users (email, password_hash) VALUES ('someone@sentinel.test', 'x')");
+    await ensureFirstAdmin();
+    expect(await storedUsers()).toHaveLength(1);
+  });
+});
+
+describe("Published default password", () => {
+  const useDefaultPassword = async () =>
+    pool.query("UPDATE users SET password_hash = $1", [await bcrypt.hash(PUBLISHED_DEFAULT_PASSWORD, 10)]);
+
+  it("stops a production start while any account still uses it", async () => {
+    await assertNoPublishedPassword({ production: true });
+    await useDefaultPassword();
+    await expect(assertNoPublishedPassword({ production: true })).rejects.toThrow(operator.email);
+  });
+
+  it("only warns in development", async () => {
+    await useDefaultPassword();
+    await assertNoPublishedPassword({ production: false });
+  });
+});
+
+describe("POST /v1/auth/password", () => {
+  let token: string;
+  beforeEach(async () => {
+    token = (await signIn(operator.password)).body.accessToken;
+  });
+  const change = (body: object, authorization = `Bearer ${token}`) =>
+    request(app).post("/v1/auth/password").set("Authorization", authorization).send(body);
+
+  it("changes the password and records it without the password", async () => {
+    const response = await change({ currentPassword: operator.password, newPassword: NEW_PASSWORD });
+    expect(response.status).toBe(204);
+    expect((await signIn(operator.password)).status).toBe(401);
+    expect((await signIn(NEW_PASSWORD)).status).toBe(200);
+    const { rows } = await pool.query("SELECT actor_type, actor_id, action, target_type, target_id, detail FROM audit_log");
+    const { rows: users } = await pool.query("SELECT id FROM users");
+    expect(rows).toEqual([
+      { actor_type: "user", actor_id: users[0].id, action: "user.password_changed", target_type: "user", target_id: users[0].id, detail: {} },
+    ]);
+  });
+
+  it.each([
+    ["a wrong current password", { currentPassword: "wrong", newPassword: NEW_PASSWORD }],
+    ["a new password under 12 characters", { currentPassword: operator.password, newPassword: "short-pass1" }],
+    ["a new password bcrypt would cut off", { currentPassword: operator.password, newPassword: "é".repeat(37) }],
+    ["the published default", { currentPassword: operator.password, newPassword: PUBLISHED_DEFAULT_PASSWORD }],
+    ["a missing field", { newPassword: NEW_PASSWORD }],
+  ])("refuses %s with 400 and keeps the old one", async (_name, body) => {
+    const response = await change(body);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(response.status).toBe(400);
+    expect((await signIn(operator.password)).status).toBe(200);
+  });
+
+  it("needs a login", async () => {
+    expect((await change({ currentPassword: operator.password, newPassword: NEW_PASSWORD }, "")).status).toBe(401);
+  });
+});

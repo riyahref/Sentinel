@@ -53,7 +53,9 @@ docker compose up --build
 - Dashboard: http://localhost:3001
 - API: http://localhost:3000
 
-On first start the API runs migrations and creates an operator account (`admin@sentinel.local`) if none exists. Set `SENTINEL_ADMIN_EMAIL` and `SENTINEL_ADMIN_PASSWORD` before the first start to choose your own credentials.
+On first start the API runs migrations and creates an admin account, `admin@sentinel.local`, with a generated password that it prints once: `docker compose logs api`. To choose your own, set `SENTINEL_ADMIN_EMAIL` and `SENTINEL_ADMIN_PASSWORD` (at least 12 characters) before the first start.
+
+Locked out? `docker compose exec api node packages/api/dist/scripts/resetPassword.js --email <email>` prints a new password.
 
 ## Local development
 

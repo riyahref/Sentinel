@@ -43,11 +43,11 @@ async function main() {
   const app = require("../../packages/api/src/app").default;
   const { pool } = require("../../packages/api/src/config/db");
   const { runMigrations } = require("../../packages/api/src/db/migrate");
-  const { ensureDefaultUser } = require("../../packages/api/src/services/authService");
+  const { ensureFirstAdmin } = require("../../packages/api/src/services/accountsService");
 
   await runMigrations(pool);
   await client.query("TRUNCATE services, users CASCADE");
-  await ensureDefaultUser();
+  await ensureFirstAdmin();
   await client.query("SET synchronous_commit = off");
   await client.query(
     `INSERT INTO services (name, url, created_at)

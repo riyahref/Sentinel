@@ -1,7 +1,7 @@
 import { runMigrations } from "../db/migrate";
 import { pool } from "../config/db";
 import { redis } from "../config/redis";
-import { ensureDefaultUser } from "../services/authService";
+import { ensureFirstAdmin } from "../services/accountsService";
 
 // test-support/globalSetup.js has already checked that both servers are disposable.
 
@@ -10,9 +10,9 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE services, error_events, users, alert_rules, incidents CASCADE;");
+  await pool.query("TRUNCATE services, error_events, users, alert_rules, incidents, audit_log CASCADE;");
   await redis.flushdb();
-  await ensureDefaultUser();
+  await ensureFirstAdmin();
 });
 
 afterAll(async () => {

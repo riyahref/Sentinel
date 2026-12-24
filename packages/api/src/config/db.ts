@@ -1,11 +1,11 @@
 import { Pool } from "pg";
-import { env } from "./env";
+import { requireDatabaseUrl } from "./databaseUrl";
 import { logger } from "./logger";
 
 const CONNECT_TIMEOUT_MS = 5000;
 
 export const pool = new Pool({
-  connectionString: env.DATABASE_URL,
+  connectionString: requireDatabaseUrl(),
   // Without a limit, requests hang for as long as an unreachable host takes to answer.
   connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
 });

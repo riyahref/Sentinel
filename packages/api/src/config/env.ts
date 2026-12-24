@@ -1,11 +1,20 @@
+import { randomBytes } from "crypto";
 import { z } from "zod";
+import { logger } from "./logger";
+import { describeUnsafeSecret } from "./secrets";
+
+function fail(problem: string): never {
+  console.error(`FATAL: Environment validation failed - ${problem}`);
+  process.exit(1);
+}
 
 const envSchema = z.object({
+  NODE_ENV: z.string().default("development"),
   PORT: z.coerce.number().int().positive("PORT must be a positive integer"),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   REDIS_URL: z.string().min(1, "REDIS_URL is required"),
-  JWT_SECRET: z.string().min(1, "JWT_SECRET is required").default("sentinel-jwt-access-secret-key-2026"),
-  JWT_REFRESH_SECRET: z.string().min(1, "JWT_REFRESH_SECRET is required").default("sentinel-jwt-refresh-secret-key-2026"),
+  JWT_SECRET: z.string().optional(),
+  JWT_REFRESH_SECRET: z.string().optional(),
   JWT_EXPIRES_IN: z.string().default("15m"),
   JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
   // Not set and empty differ: see createAddressPolicy.
@@ -15,15 +24,30 @@ const envSchema = z.object({
 const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
-  const missingOrInvalid = parsed.error.issues
-    .map((issue) => {
-      const field = issue.path.join(".");
-      return `${field}: ${issue.message}`;
-    })
-    .join("; ");
-
-  console.error(`FATAL: Environment validation failed - ${missingOrInvalid}`);
-  process.exit(1);
+  fail(parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; "));
 }
 
-export const env = parsed.data;
+export const isProduction = parsed.data.NODE_ENV === "production";
+
+/** Production refuses an unsafe secret. Elsewhere it is used with a warning, and a missing one is generated. */
+function signingSecret(name: "JWT_SECRET" | "JWT_REFRESH_SECRET", value: string | undefined): string {
+  const problem = describeUnsafeSecret(value);
+  if (value && !problem) {
+    return value;
+  }
+  if (isProduction) {
+    fail(`${name} ${problem}. Create one with: openssl rand -hex 32`);
+  }
+  if (value) {
+    logger.warn(`${name} ${problem}. This is allowed in development only.`);
+    return value;
+  }
+  logger.warn(`${name} ${problem}. Using a random one, so everyone has to sign in again after a restart.`);
+  return randomBytes(32).toString("hex");
+}
+
+export const env = {
+  ...parsed.data,
+  JWT_SECRET: signingSecret("JWT_SECRET", parsed.data.JWT_SECRET),
+  JWT_REFRESH_SECRET: signingSecret("JWT_REFRESH_SECRET", parsed.data.JWT_REFRESH_SECRET),
+};

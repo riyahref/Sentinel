@@ -4,7 +4,6 @@ import { env } from "../config/env";
 import { UnauthorizedError } from "../utils/errors";
 import * as usersRepository from "../repositories/usersRepository";
 import { LoginInput, RefreshInput } from "@sentinel/shared";
-import { logger } from "../config/logger";
 
 export interface JwtPayload {
   userId: string;
@@ -96,16 +95,5 @@ export function verifyAccessToken(token: string): JwtPayload {
     return payload;
   } catch (err) {
     throw new UnauthorizedError("Invalid or expired access token");
-  }
-}
-
-export async function ensureDefaultUser(): Promise<void> {
-  const count = await usersRepository.countUsers();
-  if (count === 0) {
-    const defaultEmail = process.env.SENTINEL_ADMIN_EMAIL || "admin@sentinel.local";
-    const defaultPassword = process.env.SENTINEL_ADMIN_PASSWORD || "sentinelpass123";
-    const hash = await bcrypt.hash(defaultPassword, 10);
-    await usersRepository.createUser(defaultEmail, hash, "admin");
-    logger.info({ email: defaultEmail }, "Created default operator user account");
   }
 }
