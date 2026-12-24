@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { env } from "../config/env";
+import { slowDownFailedLogin } from "./limits";
 import { UnauthorizedError } from "../utils/errors";
 import * as usersRepository from "../repositories/usersRepository";
 import { UserRow } from "../repositories/usersRepository";
@@ -37,6 +38,7 @@ export async function login(input: LoginInput): Promise<AuthTokens> {
   const user = await usersRepository.findUserByEmail(input.email);
   const isPasswordValid = await verifyPassword(input.password, user?.password_hash ?? NO_ACCOUNT_HASH);
   if (!user || user.disabled_at || !isPasswordValid) {
+    await slowDownFailedLogin(input.email);
     throw new UnauthorizedError("Invalid email or password");
   }
 

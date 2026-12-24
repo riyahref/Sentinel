@@ -42,6 +42,8 @@ These apply to every endpoint, so sections below list only special cases.
 | Deploy events | 30 a minute per key |
 | Manual investigation | 5 an hour per user |
 
+Limits are token buckets: the full number may arrive at once and refills evenly. An IPv6 /64 counts as one address. Changing a password allows 5 attempts a minute per user. While Redis is down, each API process counts for itself. (Clarified 2026-12-24, task 0.11.)
+
 **Paging:** `?limit=` (default 50, maximum 200) and `?before=<cursor>`. The `X-Next-Cursor` header is present when more rows exist.
 
 **Unknown fields** in request bodies are ignored, as they are today.

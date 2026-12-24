@@ -17,6 +17,7 @@ Read this before upgrading an existing installation. The order matters.
 - **Production refuses to start with an unsafe secret:** missing, shorter than 32 characters, published in this repository, or a `CHANGE_THIS` placeholder. It also refuses while any account still has the published default password.
 - **There is no default password any more.** An empty database gets one admin with `SENTINEL_ADMIN_PASSWORD`, or with a generated password that is printed once. New passwords need 12 to 72 characters.
 - **Accounts have a role.** Every existing account becomes an admin. Viewers can read everything except query strings in service URLs, and change only their own password. Admins manage accounts through `/v1/users`.
+- **Requests are limited.** Login: 5 a minute per account and address together, 20 per address. Refresh: 30 per address. Signed-in users: 300 reads and 60 writes a minute. Error reports: 600 a minute per service key, 100 at once. Above that the API answers 429 with `Retry-After`. Set `TRUST_PROXY_HOPS=1` behind a reverse proxy, or all users share the proxy's address.
 
 ## Before upgrading
 

@@ -54,6 +54,15 @@ export function parseAddress(address: string): Address | null {
   return net.isIP(address) !== 0 && !address.includes("%") ? destination(ipaddr.parse(address)) : null;
 }
 
+/** One client usually owns a whole /64 of IPv6 addresses, so limits count that as one caller. */
+export function networkOf(address: string): string {
+  const parsed = parseAddress(address);
+  if (!(parsed instanceof ipaddr.IPv6)) {
+    return parsed?.toString() ?? address;
+  }
+  return `${parsed.parts.slice(0, 4).map((part) => part.toString(16)).join(":")}::/64`;
+}
+
 function parseCidrs(value: string): Cidr[] {
   return value
     .split(",")

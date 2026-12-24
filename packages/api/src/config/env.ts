@@ -17,6 +17,8 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().optional(),
   JWT_EXPIRES_IN: z.string().default("15m"),
   JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
+  // Without a proxy in front, X-Forwarded-For is whatever the client sends, so it is ignored by default.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(1).default(0),
   // Not set and empty differ: see createAddressPolicy.
   MONITOR_ALLOWED_PRIVATE_CIDRS: z.string().optional(),
 });

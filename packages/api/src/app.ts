@@ -1,4 +1,4 @@
-import express from "express";
+import express, { RequestHandler } from "express";
 import cors from "cors";
 import { errorHandler } from "./middlewares/errorHandler";
 import { servicesRouter } from "./routes/servicesRoutes";
@@ -9,10 +9,15 @@ import { checksRouter } from "./routes/checksRoutes";
 import { authRouter } from "./routes/authRoutes";
 import { usersRouter } from "./routes/usersRoutes";
 import { requestId } from "./middlewares/requestId";
+import { limitUser } from "./middlewares/rateLimit";
 import { requireAuth } from "./middlewares/requireAuth";
+import { env } from "./config/env";
 import { NotFoundError } from "./utils/errors";
 
 const app = express();
+const signedIn = [requireAuth as RequestHandler, limitUser];
+
+app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
 app.use(requestId);
 app.use(cors({ origin: true, credentials: true }));
@@ -27,13 +32,13 @@ app.get("/healthz", (_req, res) => {
 });
 
 app.use("/v1/auth", authRouter);
-app.use("/v1/users", requireAuth as any, usersRouter);
-app.use("/v1/services", requireAuth as any, servicesRouter);
-app.use("/v1/services/:serviceId/alert-rules", requireAuth as any, alertRulesRouter);
-app.use("/v1/services/:serviceId/incidents", requireAuth as any, incidentsRouter);
-app.use("/v1/services/:serviceId/checks", requireAuth as any, checksRouter);
-app.use("/v1/services/:serviceId/errors", requireAuth as any, serviceErrorsRouter);
-app.use("/v1/alert-rules", requireAuth as any, singleAlertRuleRouter);
+app.use("/v1/users", signedIn, usersRouter);
+app.use("/v1/services", signedIn, servicesRouter);
+app.use("/v1/services/:serviceId/alert-rules", signedIn, alertRulesRouter);
+app.use("/v1/services/:serviceId/incidents", signedIn, incidentsRouter);
+app.use("/v1/services/:serviceId/checks", signedIn, checksRouter);
+app.use("/v1/services/:serviceId/errors", signedIn, serviceErrorsRouter);
+app.use("/v1/alert-rules", signedIn, singleAlertRuleRouter);
 app.use("/v1/errors", errorsRouter);
 
 app.use((_req, _res, next) => {

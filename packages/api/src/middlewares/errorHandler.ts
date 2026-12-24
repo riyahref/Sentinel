@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { isDatabaseUnavailable } from "../config/db";
 import { logger } from "../config/logger";
-import { AppError, PayloadTooLargeError, UnavailableError, ValidationError } from "../utils/errors";
+import { AppError, PayloadTooLargeError, RateLimitedError, UnavailableError, ValidationError } from "../utils/errors";
 
 /** Postgres rejected the value itself: a zero byte in text or JSON, or a date it can't represent. */
 const UNSTORABLE_VALUE_CODES = new Set(["22021", "22P05", "22007", "22008"]);
@@ -44,6 +44,10 @@ export function errorHandler(
     logger.error({ err: error, requestId }, "Unhandled error");
   } else if (known.statusCode >= 500) {
     logger.error({ code: known.code, reason: error instanceof Error ? error.message : undefined, requestId }, known.message);
+  }
+
+  if (known instanceof RateLimitedError) {
+    res.setHeader("Retry-After", known.retryAfterSeconds);
   }
 
   return res.status(known?.statusCode ?? 500).json({

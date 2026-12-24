@@ -59,7 +59,7 @@ describe("Uptime", () => {
     await insertChecks(serviceId, { total: 31 * 2880, successful: 10 * 2880, newest: "1s" });
     const { uptime } = await details(serviceId);
     expect(uptime).toEqual({ "24h": 100, "7d": 100, "30d": 33.33 });
-  });
+  }, 20_000); // Inserts 89,280 rows, which takes 2 s alone and longer next to other suites.
 
   it("E5b: a service with no checks is UNKNOWN with null uptime", async () => {
     const serviceId = await insertService();

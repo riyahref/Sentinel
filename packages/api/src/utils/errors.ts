@@ -40,6 +40,12 @@ export class ConflictError extends AppError {
   }
 }
 
+export class RateLimitedError extends AppError {
+  constructor(public readonly retryAfterSeconds: number) {
+    super("Too many requests. Try again later", 429, "RATE_LIMITED");
+  }
+}
+
 export class PayloadTooLargeError extends AppError {
   constructor(message: string) {
     super(message, 413, "PAYLOAD_TOO_LARGE");

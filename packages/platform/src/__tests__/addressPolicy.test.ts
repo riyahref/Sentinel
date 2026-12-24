@@ -1,4 +1,4 @@
-import { createAddressPolicy } from "../addressPolicy";
+import { networkOf, createAddressPolicy } from "../addressPolicy";
 
 const closed = createAddressPolicy({ allowedPrivateCidrs: "" });
 const unset = createAddressPolicy({ allowedPrivateCidrs: undefined });
@@ -73,4 +73,14 @@ describe("MONITOR_ALLOWED_PRIVATE_CIDRS", () => {
   it("reports whether private targets are open", () => {
     expect([unset.allowsAllPrivate, closed.allowsAllPrivate, listed.allowsAllPrivate]).toEqual([true, false, false]);
   });
+});
+
+it.each([
+  ["203.0.113.7", "203.0.113.7"],
+  ["::ffff:203.0.113.7", "203.0.113.7"],
+  ["2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"],
+  ["2001:db8::9", "2001:db8:0:0::/64"],
+  ["unknown", "unknown"],
+])("networkOf(%s) is %s", (address, network) => {
+  expect(networkOf(address)).toBe(network);
 });
