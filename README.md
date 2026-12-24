@@ -85,10 +85,11 @@ const app = express();
 app.use(createSentinelMiddleware({
   sentinelUrl: "http://localhost:3000",
   apiKey: process.env.SENTINEL_API_KEY, // from the dashboard, per service
+  release: "1.4.2", // optional, or set SENTINEL_RELEASE
 }));
 ```
 
-The middleware passes the error on to your own handlers first, then reports it in the background.
+The middleware passes the error on to your own handlers first, then reports it in the background. Sentinel groups the same error into one issue.
 
 ## API
 
@@ -103,6 +104,8 @@ All routes are under `/v1`. Operator routes use `Authorization: Bearer <jwt>`: v
 | GET | `/services/:serviceId/checks` | Recent check results |
 | POST | `/errors` | Ingest an error event (API key) |
 | GET | `/services/:serviceId/errors` | Errors for a service |
+| GET | `/services/:serviceId/issues` | Issues of a service, by last seen or by priority |
+| GET / PATCH | `/issues/:id` · GET `/issues/:id/events` | One issue and its errors. Admins resolve, ignore or reopen it |
 | CRUD | `/services/:serviceId/alert-rules`, `/alert-rules/:id` | Alert rules |
 | GET | `/services/:serviceId/incidents` | Incidents of a service |
 | GET | `/incidents`, `/incidents/:id` | All incidents, and one with its timeline and notifications |

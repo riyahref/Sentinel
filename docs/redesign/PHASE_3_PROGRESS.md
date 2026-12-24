@@ -9,6 +9,8 @@ Read this first when resuming. Branch `feat/phase-3-error-issues`, started from 
 | 3.1 Labelled pairs | Done, before 3.2 | `npm test -w @sentinel/api -- errorPairs` | 270 pairs. Tuning: 25 same, 20 different. Three held-out sets of 40 same and 35 different, each committed before the design it measured and run once | Invented by the author of the grouping, not collected from production |
 | 3.2 Fingerprint | **Done, target missed.** The owner accepted design 3 on 2026-12-25 | `npm test -w @sentinel/api -- fingerprint` | See the table below. `fingerprintQuality.test.ts` guards what design 3 measured: 90% and 75% on the held-out set | Precision 90.9% and recall 75.0% instead of 95% and 80%, so the verdict is CONDITIONAL PASS at best |
 | 3.3 Migration 010, ingest, backfill | Done | `npm test -w @sentinel/api -- issueIngest migration010` | 50 parallel first events: one issue, `event_count` 50. A later 009 still runs after 010 | The Phase 1 API on the new schema and the rollback rehearsal come with the final verification |
+| 3.4 Issue endpoints, priority, regression | Done | `npm test -w @sentinel/api -- issues.test access` | Roles, paging, bad input, audit and priority | None |
+| 3.5 SDK fields | Done | `npm test -w @sentinel/sdk` and `npm test -w @sentinel/api -- issueIngest` | The SDK against the real API; the body of older SDKs still works | None |
 
 **Fingerprint measurements.** Target: 95% precision, 80% recall. No label was changed. After its run, each held-out set joined the known pairs.
 

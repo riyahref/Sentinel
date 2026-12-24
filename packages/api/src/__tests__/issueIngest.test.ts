@@ -1,3 +1,5 @@
+import { once } from "events";
+import { AddressInfo } from "net";
 import request from "supertest";
 import app from "../app";
 import { pool } from "../config/db";
@@ -145,6 +147,22 @@ describe("Limits", () => {
     expect((await send({ message: "'\"<?>/a1@".repeat(220), stackTrace: hostile })).status).toBe(201);
     expect(Date.now() - started).toBeLessThan(1500);
   });
+});
+
+it("stores what the SDK reports", async () => {
+  const { createSentinelMiddleware } = require("../../../sentinel-sdk/src") as { createSentinelMiddleware: (config: object) => (...args: unknown[]) => void };
+  const server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const report = createSentinelMiddleware({ sentinelUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, apiKey: "key-1", release: "3.1.4" });
+  report(new RangeError("Out of stock"), { originalUrl: "/buy" }, {}, () => {});
+  let rows: unknown[] = [];
+  for (let n = 0; n < 100 && rows.length === 0; n++) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    rows = (await pool.query("SELECT message, route, release, error_type, issue_id FROM error_events")).rows;
+  }
+  server.closeAllConnections();
+  server.close();
+  expect(rows).toEqual([{ message: "Out of stock", route: "/buy", release: "3.1.4", error_type: "RangeError", issue_id: expect.any(String) }]);
 });
 
 describe("The backfill", () => {
