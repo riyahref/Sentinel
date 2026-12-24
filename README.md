@@ -14,7 +14,7 @@ flowchart LR
     OP[Operator]
   end
   APP -- "POST /v1/errors (X-Sentinel-Key)" --> API
-  OP -- JWT --> DASH[Dashboard - Next.js]
+  OP --> DASH[Dashboard - Next.js]
   DASH -- REST + Socket.IO --> API[API - Express]
   COL[Collector] -- HTTP checks --> TARGETS[(Your services)]
   COL -- check results --> RS[(Redis Streams)]
@@ -27,7 +27,7 @@ flowchart LR
 
 | Package | Role |
 |---|---|
-| `packages/api` | REST API: auth (JWT + refresh), services, checks, errors, alert rules and incidents. Runs migrations on start and pushes live updates over Socket.IO. |
+| `packages/api` | REST API: sessions, accounts with roles, services, checks, errors, alert rules and incidents. Runs migrations on start in development and pushes live updates over Socket.IO. |
 | `packages/collector` | Polls each service on its interval and writes results to a Redis Stream. |
 | `packages/worker` | Consumer-group reader that evaluates rules: **consecutive failures**, **error rate** and **p95 latency**. Opens or resolves incidents. |
 | `packages/notifier` | Reads the notifications stream and posts incident opened/resolved messages to Slack. |
@@ -89,12 +89,14 @@ The middleware passes the error on to your own handlers first, then reports it i
 
 ## API
 
-All routes are under `/v1`. Operator routes use `Authorization: Bearer <jwt>`. Error ingestion uses `X-Sentinel-Key`.
+All routes are under `/v1`. Operator routes use `Authorization: Bearer <jwt>`: viewers can read, admins can change things. Error ingestion uses `X-Sentinel-Key`.
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/auth/login`, `/auth/refresh` · GET `/auth/me` | Operator auth |
-| POST / GET | `/services`, `/services/:id` | Register and list monitored services |
+| POST | `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/password` · GET `/auth/me` | Sessions. The refresh token is an `HttpOnly` cookie |
+| GET / POST / PATCH | `/users`, `/users/:id` | Accounts, for admins |
+| GET / POST | `/services` | List and register monitored services |
+| GET / PATCH / DELETE | `/services/:id` | Read, change or delete one |
 | GET | `/services/:serviceId/checks` | Recent check results |
 | POST | `/errors` | Ingest an error event (API key) |
 | GET | `/services/:serviceId/errors` | Errors for a service |
@@ -115,6 +117,15 @@ npm run test:infra:down
 
 The tests empty the databases they use, so they refuse any server that `test:infra:up` didn't start. They ignore `DATABASE_URL` and `REDIS_URL`. CI runs the same commands.
 
+The production stack has tests of its own. They build and start everything in containers with throwaway secrets:
+
+```bash
+npx playwright install chromium
+npm run test:stack     # through nginx with HTTPS, in a real browser
+npm run test:deploy    # upgrade and going back, on a throwaway server
+npm run test:backup    # backup, total loss, restore
+```
+
 `test.failing` marks a known bug that a later task fixes. It fails once the bug is gone.
 
 ## Limitations
@@ -127,4 +138,5 @@ The tests empty the databases they use, so they refuse any server that `test:inf
 
 - `scripts/verify/`: end-to-end verification scripts used during development (run from the repo root).
 - `docs/process/`: build log and development notes.
-- `deploy/`: production compose file and deployment guide.
+- `compose.production.yml` and `deploy/`: production stack, [deployment guide](deploy/DEPLOYMENT_GUIDE.md), deploy and backup scripts.
+- `docs/UPGRADE_NOTES.md`: read this before upgrading an existing installation.

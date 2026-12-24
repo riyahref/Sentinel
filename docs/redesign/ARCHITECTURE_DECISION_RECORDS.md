@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Status of all records: **proposed**, waiting for the owner's approval.
+Status: ADR-001 and ADR-011 to ADR-015 are **accepted** by the owner and implemented in Phase 0. ADR-002 to ADR-010 are **proposed**.
 
 ## ADR-001: Improve the existing system instead of rewriting it
 **Context.** The service split, layered API, pure rule functions and unique check key work. The faults are in how messages, sessions and queries are handled.

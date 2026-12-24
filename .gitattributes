@@ -1,3 +1,4 @@
 # Shell scripts and migrations must not change with the platform that checks them out.
 *.sh text eol=lf
 *.sql text eol=lf
+/deploy/backup/* text eol=lf
