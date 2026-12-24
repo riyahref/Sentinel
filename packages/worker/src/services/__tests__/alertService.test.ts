@@ -129,3 +129,26 @@ describe("Opening an incident another worker already opened", () => {
     expect(JSON.parse(fields[1])).toMatchObject({ event: "incident_opened", ruleId: ruleIds[1] });
   });
 });
+
+describe("Recovery", () => {
+  it("resolves an error-rate incident once the errors are out of the window, and announces both", async () => {
+    await pool.query("DELETE FROM alert_rules");
+    const rule = await addRule("error_rate_threshold", { maxErrors: 1, windowSeconds: 60 });
+    await pool.query(
+      "INSERT INTO error_events (service_id, message, occurred_at) SELECT $1, 'failed', now() FROM generate_series(1, 3)",
+      [serviceId]
+    );
+    await evaluateRulesForService(serviceId);
+    expect(await rulesWithOpenIncident()).toEqual([rule]);
+
+    await pool.query("UPDATE error_events SET occurred_at = now() - interval '2 minutes'");
+    await evaluateRulesForService(serviceId);
+    expect(await rulesWithOpenIncident()).toEqual([]);
+
+    const sent = await redis.xrange(NOTIFICATIONS_STREAM_NAME, "-", "+");
+    expect(sent.map(([, [, payload]]) => JSON.parse(payload))).toEqual([
+      expect.objectContaining({ event: "incident_opened", ruleId: rule, serviceId, serviceName: "s" }),
+      expect.objectContaining({ event: "incident_resolved", ruleId: rule, serviceId, serviceName: "s" }),
+    ]);
+  });
+});
