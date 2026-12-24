@@ -156,7 +156,9 @@ Files are read from the source folder on, without their extension, so builds and
 
 The first design used up to 5 frames, and the message only without frames. It missed the target on held-out pairs, so the owner approved using the message and fewer frames. The price: a changing name without quotes, as in "Dr. Weber is not available", makes an issue for each name. The measurements are in the phase 3 report.
 
-A new event on a resolved issue marks it regressed. Priority is a formula using regression, new in the last 24h, and event rate. It uses no model.
+A new event on a resolved issue opens it again and marks it regressed, unless the event happened more than 5 minutes before the resolution and only arrived late. An ignored issue stays ignored.
+
+Priority goes from 0 to 100: 40 for a regressed issue, 20 for one first seen in the last 24 hours, and up to 40 for the events of the last hour (`10 * log10(1 + events)`). Issues that aren't open get 0. It uses no model.
 
 ## 10. API design
 
