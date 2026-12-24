@@ -1,7 +1,7 @@
 import path from "path";
 import Redis from "ioredis";
 import { Pool } from "pg";
-import { CHECKS_STREAM_NAME, NOTIFICATIONS_STREAM_NAME } from "@sentinel/shared";
+import { CHECKS_STREAM_NAME } from "@sentinel/shared";
 import { runMigrations } from "../../../../api/src/db/migrate";
 
 const WORKERS = 3;
@@ -55,8 +55,7 @@ function waitForEvaluations(count: number): Promise<void> {
 }
 
 async function runOutage(): Promise<{ open: number; servicesWithDuplicates: number; notified: number }> {
-  await pool.query("TRUNCATE services CASCADE");
-  await redis.del(NOTIFICATIONS_STREAM_NAME);
+  await pool.query("TRUNCATE services, jobs CASCADE");
   evaluated = 0;
 
   const { rows: services } = await pool.query<{ id: string }>(
@@ -97,10 +96,11 @@ async function runOutage(): Promise<{ open: number; servicesWithDuplicates: numb
     `SELECT coalesce(sum(n), 0)::int AS open, count(*) FILTER (WHERE n > 1)::int AS duplicated
      FROM (SELECT count(*) AS n FROM incidents WHERE resolved_at IS NULL GROUP BY rule_id) AS per_rule`
   );
+  const jobs = await pool.query("SELECT count(*)::int AS n FROM jobs WHERE payload->>'event' = 'opened'");
   return {
     open: rows[0].open,
     servicesWithDuplicates: rows[0].duplicated,
-    notified: await redis.xlen(NOTIFICATIONS_STREAM_NAME),
+    notified: jobs.rows[0].n,
   };
 }
 

@@ -1,5 +1,5 @@
 import path from "path";
-import { NOTIFICATIONS_STREAM_NAME } from "@sentinel/shared";
+import { openIncident } from "@sentinel/platform";
 import { runMigrations } from "../../../../api/src/db/migrate";
 import { pool } from "../../config/db";
 import { logger } from "../../config/logger";
@@ -16,8 +16,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE services CASCADE");
-  await redis.flushdb();
+  await pool.query("TRUNCATE services, jobs CASCADE");
   const service = await pool.query("INSERT INTO services (name, url) VALUES ('s', 'http://localhost/') RETURNING id");
   serviceId = service.rows[0].id;
   const rules = await pool.query(
@@ -44,6 +43,18 @@ async function addRule(type: string, config: unknown): Promise<string> {
     [serviceId, type, JSON.stringify(config)]
   );
   return rows[0].id;
+}
+
+const open = (ruleId: string, summary: string) =>
+  openIncident(pool, { serviceId, ruleId, summary, rule: { type: "consecutive_failures", config: {}, recoveryCount: 1 }, evaluatedAt: null });
+
+/** Incident events that were queued for sending, with the rule they belong to. */
+async function announced(): Promise<Array<{ event: string; rule: string }>> {
+  const { rows } = await pool.query(
+    `SELECT payload->>'event' AS event, rule_id AS rule FROM jobs JOIN incidents i ON i.id = (payload->>'incidentId')::uuid
+     WHERE queue = 'notifications' ORDER BY jobs.created_at, event`
+  );
+  return rows;
 }
 
 async function rulesWithOpenIncident(): Promise<string[]> {
@@ -74,7 +85,7 @@ describe("Stored rules with a bad config (E6)", () => {
   it("leaves the open incident of a skipped rule alone", async () => {
     await pool.query("DELETE FROM alert_rules");
     const bad = await addRule("consecutive_failures", { count: "abc" });
-    await repo.createIncident(serviceId, bad, "opened earlier");
+    await open(bad, "opened earlier");
     await evaluateRulesForService(serviceId);
     expect(await rulesWithOpenIncident()).toEqual([bad]);
   });
@@ -109,12 +120,14 @@ describe("Stored rules that break the new limits but still make sense", () => {
 
 describe("Opening an incident another worker already opened", () => {
   it("returns null instead of failing", async () => {
-    expect(await repo.createIncident(serviceId, ruleIds[0], "first")).toMatchObject({ rule_id: ruleIds[0] });
-    expect(await repo.createIncident(serviceId, ruleIds[0], "second")).toBeNull();
+    expect(await open(ruleIds[0], "first")).toEqual(expect.any(String));
+    expect(await open(ruleIds[0], "second")).toBeNull();
+    expect(await announced()).toEqual([{ event: "opened", rule: ruleIds[0] }]);
   });
 
   it("sends no notification for it and still evaluates the other rules", async () => {
-    await repo.createIncident(serviceId, ruleIds[0], "opened by another worker");
+    await open(ruleIds[0], "opened by another worker");
+    await pool.query("TRUNCATE jobs");
     // The other worker's insert lands after this worker's read, so the read finds nothing.
     jest.spyOn(repo, "getOpenIncident").mockResolvedValue(null);
     const errors = jest.spyOn(logger, "error");
@@ -124,9 +137,7 @@ describe("Opening an incident another worker already opened", () => {
     expect(errors).not.toHaveBeenCalled();
     const { rows } = await pool.query("SELECT rule_id FROM incidents WHERE resolved_at IS NULL");
     expect(rows.map((row) => row.rule_id).sort()).toEqual([...ruleIds].sort());
-    const [[, fields], ...others] = await redis.xrange(NOTIFICATIONS_STREAM_NAME, "-", "+");
-    expect(others).toHaveLength(0);
-    expect(JSON.parse(fields[1])).toMatchObject({ event: "incident_opened", ruleId: ruleIds[1] });
+    expect(await announced()).toEqual([{ event: "opened", rule: ruleIds[1] }]);
   });
 });
 
@@ -145,10 +156,9 @@ describe("Recovery", () => {
     await evaluateRulesForService(serviceId);
     expect(await rulesWithOpenIncident()).toEqual([]);
 
-    const sent = await redis.xrange(NOTIFICATIONS_STREAM_NAME, "-", "+");
-    expect(sent.map(([, [, payload]]) => JSON.parse(payload))).toEqual([
-      expect.objectContaining({ event: "incident_opened", ruleId: rule, serviceId, serviceName: "s" }),
-      expect.objectContaining({ event: "incident_resolved", ruleId: rule, serviceId, serviceName: "s" }),
+    expect(await announced()).toEqual([
+      { event: "opened", rule },
+      { event: "resolved", rule },
     ]);
   });
 });

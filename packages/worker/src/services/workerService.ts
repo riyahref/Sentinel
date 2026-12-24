@@ -6,8 +6,8 @@ import { z } from "zod";
 import { pool } from "../config/db";
 import { redis } from "../config/redis";
 import { logger } from "../config/logger";
-import * as checksRepository from "../repositories/checksRepository";
 import { evaluateRulesForService } from "./alertService";
+import { ingestCheck } from "./ingestionService";
 
 const GROUP_NAME = "worker-group";
 const STATUS_CHANNEL = "service:status_changed";
@@ -42,9 +42,10 @@ async function handle({ stream, payload }: StreamMessage): Promise<void> {
     return;
   }
   const check = parse(checkResultSchema, payload);
-  await checksRepository.insertCheck(check);
-  await evaluateRulesForService(check.serviceId);
-  await publishStatus(check);
+  const { stored } = await ingestCheck(check);
+  if (stored) {
+    await publishStatus(check);
+  }
 }
 
 /** Many errors of one service in a row need only one evaluation. */

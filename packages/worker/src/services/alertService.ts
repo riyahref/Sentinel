@@ -1,5 +1,8 @@
-import { NOTIFICATIONS_STREAM_NAME, StoredRuleCondition, readStoredRuleCondition } from "@sentinel/shared";
-import { redis } from "../config/redis";
+import { StoredRuleCondition, readStoredRuleCondition } from "@sentinel/shared";
+import {
+  Queryable, describeError, isTransientDatabaseError, openIncident, resolveIncident, withTransaction,
+} from "@sentinel/platform";
+import { pool } from "../config/db";
 import { logger } from "../config/logger";
 import * as repo from "../repositories/alertRulesRepository";
 import {
@@ -8,108 +11,80 @@ import {
   evaluateErrorRateThreshold,
 } from "../rules";
 
-async function isRuleBreached(serviceId: string, condition: StoredRuleCondition): Promise<boolean> {
+export interface IncidentChange {
+  incidentId: string;
+  serviceId: string;
+  status: "open" | "resolved";
+}
+
+async function isRuleBreached(db: Queryable, serviceId: string, condition: StoredRuleCondition): Promise<boolean> {
   switch (condition.type) {
     case "consecutive_failures": {
-      const checks = await repo.getRecentChecksForService(serviceId, Math.max(condition.count, 20));
+      const checks = await repo.getRecentChecksForService(db, serviceId, condition.count);
       return evaluateConsecutiveFailures(checks, condition);
     }
     case "latency_p95_threshold": {
-      const checks = await repo.getRecentChecksForService(serviceId, condition.sampleWindow);
+      const checks = await repo.getRecentChecksForService(db, serviceId, condition.sampleWindow);
       return evaluateLatencyP95Threshold(checks, condition);
     }
     case "error_rate_threshold": {
-      const errors = await repo.getRecentErrorsForService(serviceId, condition.windowSeconds);
-      return evaluateErrorRateThreshold(errors, condition);
+      const { windowSeconds, maxErrors } = condition;
+      return evaluateErrorRateThreshold(await repo.getRecentErrorsForService(db, serviceId, windowSeconds, maxErrors + 1), condition);
     }
   }
 }
 
-async function evaluateRule(rule: repo.AlertRuleRow, serviceId: string, serviceName: string): Promise<void> {
+async function evaluateRule(db: Queryable, rule: repo.AlertRuleRow, service: repo.ServiceRow): Promise<IncidentChange | null> {
   const condition = readStoredRuleCondition(rule.type, rule.config);
   if (!condition) {
-    logger.warn({ ruleId: rule.id, serviceId, type: rule.type }, "Skipping alert rule with an unusable type or config");
-    return;
+    logger.warn({ ruleId: rule.id, serviceId: service.id, type: rule.type }, "Skipping alert rule with an unusable type or config");
+    return null;
   }
-  const isBreaching = await isRuleBreached(serviceId, condition);
-  const openIncident = await repo.getOpenIncident(serviceId, rule.id);
+  const isBreaching = await isRuleBreached(db, service.id, condition);
+  const open = await repo.getOpenIncident(db, rule.id);
 
-  if (isBreaching) {
-    // Rule is breaching. If no incident open, open one & notify
-    if (!openIncident) {
-      const summary = `Service '${serviceName}' breached rule '${rule.type}' (${JSON.stringify(rule.config)})`;
-      const incident = await repo.createIncident(serviceId, rule.id, summary);
-      if (!incident) {
-        // Another worker opened it between our read and insert, and sends the notification.
-        return;
-      }
-      logger.info({ incidentId: incident.id, serviceId, ruleId: rule.id }, "Incident opened due to rule breach");
-
-      // Enqueue notification job to Redis stream
-      const notificationPayload = {
-        event: "incident_opened",
-        incidentId: incident.id,
-        serviceId,
-        serviceName,
-        ruleId: rule.id,
-        summary,
-        timestamp: new Date().toISOString(),
-      };
-
-      await redis.xadd(
-        NOTIFICATIONS_STREAM_NAME,
-        "*",
-        "payload",
-        JSON.stringify(notificationPayload)
-      );
-      logger.info({ stream: NOTIFICATIONS_STREAM_NAME, incidentId: incident.id }, "Enqueued incident_opened notification");
-    }
-  } else {
-    // Rule is passing. If incident is open, auto-resolve & notify recovery
-    if (openIncident) {
-      const resolved = await repo.resolveIncident(openIncident.id);
-      const summary = `Service '${serviceName}' rule '${rule.type}' recovered to normal`;
-      logger.info({ incidentId: resolved.id, serviceId, ruleId: rule.id }, "Incident auto-resolved");
-
-      const notificationPayload = {
-        event: "incident_resolved",
-        incidentId: resolved.id,
-        serviceId,
-        serviceName,
-        ruleId: rule.id,
-        summary,
-        timestamp: new Date().toISOString(),
-      };
-
-      await redis.xadd(
-        NOTIFICATIONS_STREAM_NAME,
-        "*",
-        "payload",
-        JSON.stringify(notificationPayload)
-      );
-      logger.info({ stream: NOTIFICATIONS_STREAM_NAME, incidentId: resolved.id }, "Enqueued incident_resolved notification");
-    }
+  if (isBreaching && !open) {
+    const incidentId = await openIncident(db, {
+      serviceId: service.id,
+      ruleId: rule.id,
+      summary: `Service '${service.name}' breached rule '${rule.type}' (${JSON.stringify(rule.config)})`,
+      rule: { type: rule.type, config: rule.config, recoveryCount: rule.recovery_count },
+      evaluatedAt: null,
+    });
+    return incidentId ? { incidentId, serviceId: service.id, status: "open" } : null;
   }
+  if (!isBreaching && open && (await resolveIncident(db, open.id, "recovered"))) {
+    return { incidentId: open.id, serviceId: service.id, status: "resolved" };
+  }
+  return null;
 }
 
-export async function evaluateRulesForService(serviceId: string): Promise<void> {
-  try {
-    const rules = await repo.getEnabledAlertRulesForService(serviceId);
-    if (!rules || rules.length === 0) {
-      return;
-    }
-
-    const serviceName = await repo.getServiceName(serviceId);
-
-    for (const rule of rules) {
-      try {
-        await evaluateRule(rule, serviceId, serviceName);
-      } catch (error: any) {
-        // One failing rule must not keep the service's other rules from alerting.
-        logger.error({ error: error.message || error, serviceId, ruleId: rule.id }, "Error while evaluating an alert rule");
+/** Expects the lock on the service. A failing rule is undone alone, so the others still alert. */
+export async function evaluateRules(db: Queryable, service: repo.ServiceRow): Promise<IncidentChange[]> {
+  const changes: IncidentChange[] = [];
+  for (const rule of await repo.getEnabledAlertRulesForService(db, service.id)) {
+    await db.query("SAVEPOINT rule");
+    try {
+      const change = await evaluateRule(db, rule, service);
+      await db.query("RELEASE SAVEPOINT rule");
+      if (change) {
+        changes.push(change);
+        logger.info({ ...change, ruleId: rule.id }, "Incident changed");
       }
+    } catch (error) {
+      // The whole transaction has to be repeated.
+      if (isTransientDatabaseError(error)) throw error;
+      await db.query("ROLLBACK TO SAVEPOINT rule");
+      logger.error({ error: describeError(error), serviceId: service.id, ruleId: rule.id }, "Error while evaluating an alert rule");
     }
-  } catch (error: any) {
-    logger.error({ error: error.message || error, serviceId }, "Error during rule evaluation for service");
   }
+  return changes;
+}
+
+/** For triggers other than a check. */
+export async function evaluateRulesForService(serviceId: string): Promise<IncidentChange[]> {
+  return withTransaction(pool, async (db) => {
+    const service = await repo.lockService(db, serviceId);
+    return service ? evaluateRules(db, service) : [];
+  });
 }
