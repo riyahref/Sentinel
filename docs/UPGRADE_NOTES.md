@@ -9,6 +9,7 @@ Phase 3 follows Phase 1 directly. Phase 2 comes later.
 ## What you will notice
 
 - **An error dated more than 5 minutes in the future gets the server's time.** The answer is still 201, and its `occurred_at` shows the stored time. Before, such an error kept its incident open until that date. Rows that are stored already stay, but alert rules ignore them.
+- **The limit of 20 messages a minute holds for each notifier process,** as before. Two notifiers can send 40 a minute together, so run one unless you need a second for availability.
 
 # Phase 1, "Reliable pipeline"
 

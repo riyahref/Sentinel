@@ -103,6 +103,8 @@ FROM j WHERE jobs.id = j.id RETURNING jobs.*;
 
 A delivery row is unique per incident, channel and event. The notifier marks it sent only after a 2xx response. `429` honours `Retry-After`; other `4xx` codes fail at once; `5xx` and network errors retry.
 
+**Rate.** At most 20 messages a minute for each channel in each notifier process; the rest become one summary. Several notifiers don't share this limit, so two can send 40. It exists to keep an alert storm from getting the webhook blocked, and one notifier is enough for that.
+
 This is **at-least-once**. A crash after Slack accepts and before the update can repeat a message. Incoming webhooks have no idempotency key, so the message shows the incident ID to make a repeat recognisable. **Order.** The "resolved" job waits while "opened" for the same incident and channel is unsettled. The "opened" job re-reads the incident just before sending; if it has already resolved, one combined message goes out and the "resolved" job finishes without sending.
 
 **A channel with no configuration is a failure**, not a success. Today a missing webhook URL only logs a warning.
