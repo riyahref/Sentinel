@@ -119,7 +119,11 @@ describe("Signed-in users", () => {
 
 it("error ingest allows a burst of 100 per key", async () => {
   for (const name of ["a", "b"]) {
-    await pool.query("INSERT INTO services (name, url, api_key_hash) VALUES ($1, 'http://not-registered.invalid', $2)", [name, hashApiKey(`sen_${name}`)]);
+    await pool.query(
+      `WITH s AS (INSERT INTO services (name, url) VALUES ($1, 'http://not-registered.invalid') RETURNING id)
+       INSERT INTO service_api_keys (service_id, name, key_hash, scopes) SELECT id, 'default', $2, '{errors:write}' FROM s`,
+      [name, hashApiKey(`sen_${name}`)]
+    );
   }
   const report = (key: string) => request(app).post("/v1/errors").set("X-Sentinel-Key", key).send({ message: "failed" });
   const { allowed, refused } = await countAllowed(() => report("sen_a"), 160);

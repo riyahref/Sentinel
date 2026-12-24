@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { AppError } from "../utils/errors";
-import { findServiceByApiKeyHash, ServiceRow } from "../repositories/servicesRepository";
+import { findServiceByApiKey } from "../repositories/apiKeysRepository";
+import { ServiceRow } from "../repositories/servicesRepository";
 import { hashApiKey } from "../utils/crypto";
 
 export interface AuthenticatedRequest extends Request {
@@ -20,7 +21,7 @@ export async function apiKeyAuth(
     }
 
     const hashed = hashApiKey(apiKey);
-    const service = await findServiceByApiKeyHash(hashed);
+    const service = await findServiceByApiKey(hashed, "errors:write");
 
     if (!service) {
       throw new AppError("Invalid API key", 401, "UNAUTHORIZED");

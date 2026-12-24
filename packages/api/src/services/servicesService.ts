@@ -2,6 +2,7 @@ import { CreateServiceInput, TIMEOUT_NOT_BELOW_INTERVAL, UpdateServiceInput, Use
 import { TargetNotAllowedError, withoutQuery } from "@sentinel/platform";
 import { targetClient } from "../config/targets";
 import { withTransaction } from "../db/transaction";
+import { createApiKey } from "../repositories/apiKeysRepository";
 import { recordAudit } from "../repositories/auditRepository";
 import * as servicesRepository from "../repositories/servicesRepository";
 import { ServiceHealth } from "../repositories/servicesRepository";
@@ -28,6 +29,7 @@ export async function createService(userId: string, input: CreateServiceInput) {
   const apiKeyHash = hashApiKey(apiKey);
   const service = await withTransaction(async (db) => {
     const created = await servicesRepository.createService(db, input, apiKeyHash);
+    await createApiKey(db, created.id, { name: "default", scopes: ["errors:write"] }, apiKeyHash);
     await servicesRepository.scheduleCheck(db, created.id, 0);
     await recordAudit(db, {
       userId,

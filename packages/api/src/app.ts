@@ -6,6 +6,7 @@ import { servicesRouter } from "./routes/servicesRoutes";
 import { errorsRouter, serviceErrorsRouter } from "./routes/errorsRoutes";
 import { alertRulesRouter, singleAlertRuleRouter } from "./routes/alertRulesRoutes";
 import { incidentsRouter } from "./routes/incidentsRoutes";
+import { apiKeysRouter, serviceApiKeysRouter } from "./routes/apiKeysRoutes";
 import { checksRouter } from "./routes/checksRoutes";
 import { authRouter } from "./routes/authRoutes";
 import { usersRouter } from "./routes/usersRoutes";
@@ -41,6 +42,8 @@ app.use("/v1/services/:serviceId/alert-rules", signedIn, alertRulesRouter);
 app.use("/v1/services/:serviceId/incidents", signedIn, incidentsRouter);
 app.use("/v1/services/:serviceId/checks", signedIn, checksRouter);
 app.use("/v1/services/:serviceId/errors", signedIn, serviceErrorsRouter);
+app.use("/v1/services/:serviceId/api-keys", signedIn, serviceApiKeysRouter);
+app.use("/v1/api-keys", signedIn, apiKeysRouter);
 app.use("/v1/alert-rules", signedIn, singleAlertRuleRouter);
 app.use("/v1/errors", errorsRouter);
 

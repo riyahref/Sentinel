@@ -21,6 +21,7 @@ const createServiceQuery = `
   RETURNING id, name, url, check_interval_seconds, expected_status_code, timeout_ms, created_at, updated_at
 `;
 
+/** `api_key_hash` is only a copy for the previous release. Keys are looked up in service_api_keys. */
 export async function createService(db: Queryable, input: CreateServiceInput, apiKeyHash: string) {
   const result = await db.query<ServiceRow>(createServiceQuery, [
     input.name,
@@ -197,8 +198,6 @@ export async function getServiceWithHealth(id: string): Promise<ServiceHealth | 
   return result.rows[0] ? toServiceHealth(result.rows[0]) : null;
 }
 
-export async function findServiceByApiKeyHash(apiKeyHash: string): Promise<ServiceRow | null> {
-  const query = "SELECT id, name, url, check_interval_seconds, expected_status_code, timeout_ms, created_at, updated_at FROM services WHERE api_key_hash = $1";
-  const result = await pool.query<ServiceRow>(query, [apiKeyHash]);
-  return result.rows[0] || null;
+export async function serviceExists(id: string): Promise<boolean> {
+  return ((await pool.query("SELECT 1 FROM services WHERE id = $1", [id])).rowCount ?? 0) > 0;
 }
