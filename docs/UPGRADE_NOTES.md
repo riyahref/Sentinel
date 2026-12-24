@@ -1,6 +1,61 @@
-# Upgrade notes: Phase 0, "Correct and safe"
+# Upgrade notes
 
-Read this before upgrading an existing installation. The order matters.
+Read this before upgrading an existing installation. The newest phase comes first. From a version before Phase 0, read both parts and do the steps of Phase 0 first.
+
+# Phase 1, "Reliable pipeline"
+
+## Old history is deleted
+
+**The worker deletes old rows from its first minute on.** Export what you want to keep before you upgrade, or soon enough after it:
+
+| Rows | Kept |
+|---|---|
+| Checks | 35 days |
+| Error events | 30 days |
+| Finished jobs | 7 days, failed ones 30 days |
+| Sessions | 7 days after they expire |
+| Incidents, their timelines and the audit log | For good |
+
+To export before upgrading, stop the old worker, run the migration and then the export with the new image, before you start the new worker:
+
+```bash
+sentinel stop worker
+sentinel run --rm migrate
+sentinel run --rm -T worker node packages/worker/dist/scripts/exportHistory.js checks > checks.ndjson
+sentinel run --rm -T worker node packages/worker/dist/scripts/exportHistory.js errors > errors.ndjson
+```
+
+Each line is one row as JSON. `--before 2026-12-01` limits it to older rows. `deploy.sh` also saves the whole database before every upgrade.
+
+## What you will notice
+
+- **The notifier needs `DATABASE_URL`.** `compose.production.yml` and `docker-compose.yml` set it. Without it the notifier refuses to start.
+- **Notifications are retried** up to 8 times over 31 to 63 minutes. After that they are marked failed, on the incident page and in `sentinel exec notifier node packages/notifier/dist/scripts/notifications.js failed`. `retry <incident-id>` or `retry --all` sends them again, `test` sends a test message. Above 20 messages a minute the rest arrive as one summary.
+- **Slack gets one test message a week,** so a deleted webhook is noticed before an incident. `WEEKLY_TEST_MESSAGE=false` stops it.
+- **Sentinel reports its own problems** to the same channel: late checks, waiting or failed messages, slow notifications, API errors and overdue backups. The last one starts with the first backup made by the new version.
+- **`HEARTBEAT_URL` is new and optional.** The worker calls it every minute while everything works. Give it the address of a monitoring service elsewhere, because a server that is down can't report itself.
+- **Incidents end when their rule is disabled or deleted,** and after `recoveryCount` good checks in a row, 1 to 20. Each sends one "resolved" message.
+- **A check result that is older than 10 minutes opens no incident,** for example after a long outage. It still counts for uptime.
+- **A latency rule waits for a full window** of successful checks before its first alert.
+- **Messages that can't be handled** go to a dead-letter stream instead of blocking the others: `sentinel exec worker node packages/worker/dist/scripts/deadLetters.js list`, then `replay <stream> <id>`. Checks older than 35 days are refused.
+- **Services can have several API keys.** Existing keys keep working. Create a new one, move your app to it, then revoke the old one.
+- **Several collectors, workers and notifiers can run at once.** The limit of 5 checks at a time per host now counts addresses, for each collector.
+- **The worker, collector and notifier survive a Postgres outage** and continue by themselves.
+- **Metrics:** `/metrics` and `/readyz` answer on ports 9101 (API), 9102 (collector), 9103 (worker) and 9104 (notifier), only inside the Compose network. nginx answers 404 for both.
+
+## Upgrading
+
+Follow section 7 of [the deployment guide](../deploy/DEPLOYMENT_GUIDE.md). Migration 008 only adds tables and columns. It locks the services table for a moment and gives up after 5 seconds if something else holds it; then run it again.
+
+## Rolling back to Phase 0
+
+Deploy the earlier commit. It works on the migrated database, with these differences until you go forward again:
+
+- Notifications that wait in the job queue are not sent, because the old notifier doesn't read it. They are sent after going forward, unless the incident has ended by then.
+- The old version has no key page. Keys made by Phase 1 don't work in it, except the first key of each service.
+- After going forward, services that the old version created get their schedule and key within a minute.
+
+# Phase 0, "Correct and safe"
 
 ## What you will notice
 
