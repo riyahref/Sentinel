@@ -57,6 +57,8 @@ export async function startOpsServer({ port, checks, logger, timeoutMs = 2000 }:
     });
     server.listen(chosen, host, () => {
       server.on("error", () => {});
+      // A process that is done otherwise must not stay alive for its metrics.
+      server.unref();
       resolve(server);
     });
   });
