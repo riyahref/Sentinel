@@ -9,6 +9,7 @@
     "test": "jest"
   },
   "dependencies": {
+    "@sentinel/platform": "0.1.0",
     "@sentinel/shared": "0.1.0",
     "dotenv": "^16.4.5",
     "ioredis": "^5.4.1",

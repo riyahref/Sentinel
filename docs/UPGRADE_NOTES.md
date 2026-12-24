@@ -11,6 +11,11 @@ Read this before upgrading an existing installation. The order matters.
 - **The API answers 503 while Postgres is down** and recovers by itself. It used to exit.
 - **`coverage` is new.** It says how much of each window the checks account for, from 0 to 1.
 
+- **Some monitoring targets are refused.** Cloud metadata, link-local and reserved addresses are always blocked, as are Sentinel's own Postgres and Redis, URLs with a user name or password, and more than 3 redirects. A check that was allowed before then fails with "Target is not allowed".
+- **Private networks stay allowed for one release** while `MONITOR_ALLOWED_PRIVATE_CIDRS` isn't set, and the API and collector log a warning. List the ranges you need now. The production template sets it to empty, which blocks them all.
+- **A slow service is never checked twice at once.** The skipped check shows as missing coverage. At most 50 checks run at a time, 5 per host.
+- **Failure messages changed.** Network errors now read `Request failed (ECONNREFUSED)` instead of `fetch failed`.
+
 ## Before upgrading
 
 1. **Check your alert rules.** From the new version's directory, with `DATABASE_URL` set: `npm run rules:check -w @sentinel/api`. It lists rules outside the new limits and changes nothing. The worker skips rules it can't evaluate and logs a warning. `-- --apply` disables those, but an incident that is open at that moment stays open until Phase 1.

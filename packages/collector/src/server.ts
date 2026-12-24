@@ -7,6 +7,7 @@ dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 import { pool } from "./config/db";
 import { redis } from "./config/redis";
 import { logger } from "./config/logger";
+import { warnIfPrivateTargetsAreOpen } from "./config/targets";
 import { reloadSchedules, cleanupAll } from "./services/collectorService";
 
 async function verifyConnections(): Promise<void> {
@@ -22,6 +23,8 @@ async function verifyConnections(): Promise<void> {
 
 async function start() {
   await verifyConnections();
+
+  warnIfPrivateTargetsAreOpen();
 
   await reloadSchedules();
 

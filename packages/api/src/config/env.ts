@@ -8,6 +8,8 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(1, "JWT_REFRESH_SECRET is required").default("sentinel-jwt-refresh-secret-key-2026"),
   JWT_EXPIRES_IN: z.string().default("15m"),
   JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
+  // Not set and empty differ: see createAddressPolicy.
+  MONITOR_ALLOWED_PRIVATE_CIDRS: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

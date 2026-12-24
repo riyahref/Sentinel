@@ -1,13 +1,27 @@
 import { CreateServiceInput } from "@sentinel/shared";
+import { TargetNotAllowedError } from "@sentinel/platform";
+import { targetClient } from "../config/targets";
 import * as servicesRepository from "../repositories/servicesRepository";
 import { ServiceHealth } from "../repositories/servicesRepository";
-import { NotFoundError } from "../utils/errors";
+import { AppError, NotFoundError } from "../utils/errors";
 import { generateApiKey, hashApiKey } from "../utils/crypto";
 import { calculateCoverage, calculateUptimePercentage, determineStatus } from "./metricsCalculator";
 
 const DAY_SECONDS = 86_400;
 
+async function assertTargetAllowed(url: string): Promise<void> {
+  try {
+    await targetClient.checkUrl(url);
+  } catch (error) {
+    if (error instanceof TargetNotAllowedError) {
+      throw new AppError(error.message, 400, error.code);
+    }
+    throw error;
+  }
+}
+
 export async function createService(input: CreateServiceInput) {
+  await assertTargetAllowed(input.url);
   const apiKey = generateApiKey();
   const apiKeyHash = hashApiKey(apiKey);
   const service = await servicesRepository.createService(input, apiKeyHash);

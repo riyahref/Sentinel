@@ -64,6 +64,8 @@ These apply to every endpoint, so sections below list only special cases.
 | `POST /v1/users` | admin | `{ email, password (min 12), role }` → 201; 409 if the email exists |
 | `PATCH /v1/users/:id` | admin | `{ role?, disabled? }`. Disabling ends sessions. 409 for the last active admin |
 
+**Monitoring targets** (added 2026-12-24, task 0.7). A name that doesn't resolve is accepted, since the service may be down. The collector checks the address again for every connection.
+
 **Uptime, coverage and status** (added 2026-12-24, task 0.4)
 
 - `uptime` is a percentage over every check in the window, or `null` without checks.

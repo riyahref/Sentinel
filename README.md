@@ -31,7 +31,8 @@ flowchart LR
 | `packages/collector` | Polls each service on its interval and writes results to a Redis Stream. |
 | `packages/worker` | Consumer-group reader that evaluates rules: **consecutive failures**, **error rate** and **p95 latency**. Opens or resolves incidents. |
 | `packages/notifier` | Reads the notifications stream and posts incident opened/resolved messages to Slack. |
-| `packages/shared` | Shared types, stream names and config. |
+| `packages/shared` | Shared types, schemas and stream names. |
+| `packages/platform` | HTTP client that refuses internal addresses, and the shared logger. |
 | `packages/sentinel-sdk` | Express error middleware that reports errors to Sentinel. |
 | `apps/dashboard` | Next.js dashboard: service health, latency, errors and incidents. |
 

@@ -10,6 +10,7 @@
     "rules:check": "node dist/scripts/checkAlertRules.js"
   },
   "dependencies": {
+    "@sentinel/platform": "0.1.0",
     "@sentinel/shared": "0.1.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",

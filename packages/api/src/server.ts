@@ -11,6 +11,7 @@ import { env } from "./config/env";
 import { logger } from "./config/logger";
 import { pool } from "./config/db";
 import { redis } from "./config/redis";
+import { warnIfPrivateTargetsAreOpen } from "./config/targets";
 import { runMigrations } from "./db/migrate";
 import * as authService from "./services/authService";
 
@@ -26,6 +27,8 @@ async function start() {
   try {
     await verifyConnections();
     logger.info("started successfully, connected to Redis and Postgres");
+
+    warnIfPrivateTargetsAreOpen();
 
     logger.info("Running database migrations...");
     await runMigrations(pool);
