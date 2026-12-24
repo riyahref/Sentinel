@@ -14,9 +14,9 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   REDIS_URL: z.string().min(1, "REDIS_URL is required"),
   JWT_SECRET: z.string().optional(),
-  JWT_REFRESH_SECRET: z.string().optional(),
   JWT_EXPIRES_IN: z.string().default("15m"),
-  JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
+  // Comma-separated. See origins.ts.
+  ALLOWED_ORIGINS: z.string().optional(),
   // Without a proxy in front, X-Forwarded-For is whatever the client sends, so it is ignored by default.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(1).default(0),
   // Not set and empty differ: see createAddressPolicy.
@@ -32,7 +32,7 @@ if (!parsed.success) {
 export const isProduction = parsed.data.NODE_ENV === "production";
 
 /** Production refuses an unsafe secret. Elsewhere it is used with a warning, and a missing one is generated. */
-function signingSecret(name: "JWT_SECRET" | "JWT_REFRESH_SECRET", value: string | undefined): string {
+function signingSecret(name: string, value: string | undefined): string {
   const problem = describeUnsafeSecret(value);
   if (value && !problem) {
     return value;
@@ -48,8 +48,11 @@ function signingSecret(name: "JWT_SECRET" | "JWT_REFRESH_SECRET", value: string 
   return randomBytes(32).toString("hex");
 }
 
+if (isProduction && !parsed.data.ALLOWED_ORIGINS) {
+  fail("ALLOWED_ORIGINS: set it to the dashboard's address, such as https://sentinel.example.com");
+}
+
 export const env = {
   ...parsed.data,
   JWT_SECRET: signingSecret("JWT_SECRET", parsed.data.JWT_SECRET),
-  JWT_REFRESH_SECRET: signingSecret("JWT_REFRESH_SECRET", parsed.data.JWT_REFRESH_SECRET),
 };

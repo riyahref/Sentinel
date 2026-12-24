@@ -90,9 +90,10 @@ async function main() {
     const loginData: any = await loginRes.json();
     console.log("Login User Payload:", JSON.stringify(loginData.user, null, 2));
     console.log("Access Token Received:", loginData.accessToken ? "YES (JWT)" : "NO");
-    console.log("Refresh Token Received:", loginData.refreshToken ? "YES (JWT)" : "NO");
+    const refreshCookie = loginRes.headers.getSetCookie()[0]?.split(";")[0];
+    console.log("Refresh Cookie Received:", refreshCookie ? "YES" : "NO");
 
-    if (!loginData.accessToken || !loginData.refreshToken) {
+    if (!loginData.accessToken || !refreshCookie) {
       throw new Error("Login response missing access or refresh token");
     }
 
@@ -116,8 +117,7 @@ async function main() {
     console.log("\nTesting Silent Refresh Flow via POST /v1/auth/refresh...");
     const refreshRes = await fetch(`${API_URL}/v1/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken: loginData.refreshToken }),
+      headers: { Cookie: refreshCookie, Origin: "http://localhost:3001" },
     });
     console.log(`Refresh Response Status: ${refreshRes.status}`);
     const refreshData: any = await refreshRes.json();

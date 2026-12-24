@@ -37,9 +37,9 @@ describe("Login", () => {
   });
 
   it("allows 20 attempts a minute from one address, over all accounts", async () => {
-    const statuses = [];
-    for (let n = 0; n < 21; n++) statuses.push((await signIn(`user-${n}@sentinel.test`, "wrong")).status);
-    expect(statuses).toEqual([...Array(20).fill(401), 429]);
+    // At once, because the bucket refills one attempt every 3 seconds.
+    const replies = await Promise.all(Array.from({ length: 21 }, (_, n) => signIn(`user-${n}@sentinel.test`, "wrong")));
+    expect(replies.map((reply) => reply.status).sort()).toEqual([...Array(20).fill(401), 429]);
   });
 
   it("ignores X-Forwarded-For unless a proxy is configured", async () => {
@@ -84,7 +84,7 @@ describe("Login", () => {
 });
 
 it("refresh allows 30 a minute from one address", async () => {
-  const { allowed, refused } = await countAllowed(() => request(app).post("/v1/auth/refresh").send({ refreshToken: "x" }), 40);
+  const { allowed, refused } = await countAllowed(() => request(app).post("/v1/auth/refresh").set("Origin", "http://localhost:3001"), 40);
   expect(allowed).toBe(30);
   expectRefusal(refused);
 });

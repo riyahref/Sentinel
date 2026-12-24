@@ -77,7 +77,7 @@ services:
       DATABASE_URL: *database-url
       REDIS_URL: *redis-url
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET}
+      ALLOWED_ORIGINS: https://${SENTINEL_DOMAIN}
       SENTINEL_ADMIN_EMAIL: ${SENTINEL_ADMIN_EMAIL:-}
       SENTINEL_ADMIN_PASSWORD: ${SENTINEL_ADMIN_PASSWORD:-}
       # nginx is the only way in, and it replaces X-Forwarded-For.

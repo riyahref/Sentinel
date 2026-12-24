@@ -7,7 +7,8 @@ import { UnauthorizedError } from "../utils/errors";
 import * as usersRepository from "../repositories/usersRepository";
 import { UserRow } from "../repositories/usersRepository";
 import { PASSWORD_HASH_ROUNDS, verifyPassword } from "../utils/passwords";
-import { LoginInput, RefreshInput, UserRole } from "@sentinel/shared";
+import { rotateSession, startSession } from "./sessionsService";
+import { LoginInput, UserRole } from "@sentinel/shared";
 
 export interface AccessClaims {
   userId: string;
@@ -15,78 +16,35 @@ export interface AccessClaims {
   role: UserRole;
 }
 
-interface JwtPayload {
-  userId: string;
-  email: string;
-  type?: "access" | "refresh";
-}
-
 // Compared with when there is no such account, so that answer takes as long as a wrong password.
 const NO_ACCOUNT_HASH = bcrypt.hashSync(randomBytes(16).toString("hex"), PASSWORD_HASH_ROUNDS);
 
-export interface AuthTokens {
-  accessToken: string;
-  refreshToken: string;
-  user: {
-    id: string;
-    email: string;
-    role: UserRole;
-  };
-}
+const badCredentials = () => new UnauthorizedError("Invalid email or password");
 
-export async function login(input: LoginInput): Promise<AuthTokens> {
+export async function login(input: LoginInput) {
   const user = await usersRepository.findUserByEmail(input.email);
   const isPasswordValid = await verifyPassword(input.password, user?.password_hash ?? NO_ACCOUNT_HASH);
   if (!user || user.disabled_at || !isPasswordValid) {
     await slowDownFailedLogin(input.email);
-    throw new UnauthorizedError("Invalid email or password");
+    throw badCredentials();
   }
-
-  const refreshPayload: JwtPayload = { userId: user.id, email: user.email, type: "refresh" };
-
-  const accessToken = signAccessToken(user);
-
-  const refreshToken = jwt.sign(refreshPayload, env.JWT_REFRESH_SECRET, {
-    expiresIn: env.JWT_REFRESH_EXPIRES_IN as jwt.SignOptions["expiresIn"],
-  });
-
-  const refreshTokenHash = await bcrypt.hash(refreshToken, 10);
-  await usersRepository.updateRefreshTokenHash(user.id, refreshTokenHash);
-
+  const refreshToken = await startSession(user);
+  if (!refreshToken) {
+    throw badCredentials();
+  }
   return {
-    accessToken,
+    accessToken: signAccessToken(user),
     refreshToken,
-    user: {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-    },
+    user: { id: user.id, email: user.email, role: user.role },
   };
 }
 
-export async function refresh(input: RefreshInput): Promise<{ accessToken: string }> {
-  let decoded: JwtPayload;
-  try {
-    decoded = jwt.verify(input.refreshToken, env.JWT_REFRESH_SECRET) as JwtPayload;
-  } catch (err) {
-    throw new UnauthorizedError("Invalid or expired refresh token");
+export async function refresh(token: string | undefined) {
+  const rotated = token ? await rotateSession(token) : null;
+  if (!rotated) {
+    throw new UnauthorizedError("The session has ended. Sign in again");
   }
-
-  if (decoded.type && decoded.type !== "refresh") {
-    throw new UnauthorizedError("Invalid token type");
-  }
-
-  const user = await usersRepository.findUserById(decoded.userId);
-  if (!user || user.disabled_at || !user.refresh_token_hash) {
-    throw new UnauthorizedError("Invalid refresh token session");
-  }
-
-  const isTokenMatching = await bcrypt.compare(input.refreshToken, user.refresh_token_hash);
-  if (!isTokenMatching) {
-    throw new UnauthorizedError("Invalid refresh token session");
-  }
-
-  return { accessToken: signAccessToken(user) };
+  return { accessToken: signAccessToken(rotated.user), refreshToken: rotated.refreshToken };
 }
 
 function signAccessToken({ id, email, role }: UserRow): string {

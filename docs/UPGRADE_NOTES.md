@@ -20,6 +20,9 @@ Read this before upgrading an existing installation. The order matters.
 - **Requests are limited.** Login: 5 a minute per account and address together, 20 per address. Refresh: 30 per address. Signed-in users: 300 reads and 60 writes a minute. Error reports: 600 a minute per service key, 100 at once. Above that the API answers 429 with `Retry-After`. Set `TRUST_PROXY_HOPS=1` behind a reverse proxy, or all users share the proxy's address.
 - **Production uses `compose.production.yml` alone.** `docker-compose.prod.yml` is gone. Only ports 80 and 443 are open, Redis has a password and keeps its data, and containers run as a normal user. Settings come from the new `.env.production.example`; the old file's `DATABASE_URL`, `REDIS_URL` and `NEXT_PUBLIC_API_URL` are no longer read.
 - **With `NODE_ENV=production` the API no longer migrates the database.** `compose.production.yml` does it in a step of its own. Without Compose, run `node packages/api/dist/scripts/migrate.js` before starting the API.
+- **Everyone signs in again once.** Sessions moved into the database. They last 7 days without use and 30 days at most, end on logout, password change and when an account is disabled, and end completely when a replaced refresh token is used again.
+- **The refresh token is only a cookie now,** `HttpOnly`, `Secure` and `SameSite=Strict`. The login response has no `refreshToken`, and `/v1/auth/refresh` ignores its body. Without HTTPS, browsers keep the cookie only for `localhost`.
+- **`ALLOWED_ORIGINS` is required in production:** the dashboard's address, for example `https://sentinel.example.com`. `compose.production.yml` sets it. `JWT_REFRESH_SECRET` is no longer read; keep it for one release in case you roll back.
 
 ## Before upgrading
 

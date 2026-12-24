@@ -43,7 +43,6 @@ services:
       # Passed on only when it is set. See .env.example.
       MONITOR_ALLOWED_PRIVATE_CIDRS:
       JWT_SECRET: sentinel_super_secret_access_key_2026
-      JWT_REFRESH_SECRET: sentinel_super_secret_refresh_key_2026
       # First account. Passed on only when set; otherwise the API prints a generated password once.
       SENTINEL_ADMIN_EMAIL:
       SENTINEL_ADMIN_PASSWORD:

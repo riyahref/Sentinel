@@ -1,4 +1,5 @@
 import express, { RequestHandler } from "express";
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import { errorHandler } from "./middlewares/errorHandler";
 import { servicesRouter } from "./routes/servicesRoutes";
@@ -22,6 +23,7 @@ app.set("trust proxy", env.TRUST_PROXY_HOPS);
 app.use(requestId);
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
+app.use("/v1/auth", cookieParser());
 
 app.get("/healthz", (_req, res) => {
   res.json({

@@ -58,10 +58,10 @@ Limits are token buckets: the full number may arrive at once and refills evenly.
 | `DELETE /v1/services/:id` | admin | 204. Deletes all its data; the dashboard asks for the name first |
 | `POST /v1/services` (changed) | admin | Same body with the ranges above. 400 `TARGET_NOT_ALLOWED` for blocked addresses |
 | `GET /v1/services`, `/:id` (changed) | viewer | `status` may be `UNKNOWN`. `uptime` values may be `null`. Adds `coverage` with the same keys |
-| `POST /v1/auth/login` (changed) | none | Sets the refresh token as an `HttpOnly` cookie. For one release the body also contains `refreshToken`, for old dashboards |
-| `POST /v1/auth/refresh` (changed) | refresh cookie | Rotates the cookie and returns an access token. Within 30s, a token already rotated returns an access token **only**, never a new refresh token. After that, reuse ends the whole session family. Sessions last at most 30 days. `Origin` is checked |
+| `POST /v1/auth/login` (changed) | none | Sets the refresh token as an `HttpOnly` cookie. The body is `{ accessToken, user: { id, email, role } }`, without the refresh token (Gate A, G3) |
+| `POST /v1/auth/refresh` (changed) | refresh cookie | Rotates the cookie and returns an access token. Within 30s, a token already rotated returns an access token **only**, never a new refresh token. After that, reuse ends the whole session family. Sessions last 7 days without use and at most 30 days. A missing or unknown `Origin` gets 403 |
 | `POST /v1/auth/password` | viewer | `{ currentPassword, newPassword (min 12) }` → 204; ends other sessions |
-| `POST /v1/auth/logout` | refresh cookie | 204, safe to repeat |
+| `POST /v1/auth/logout` | refresh cookie | 204, safe to repeat. `Origin` is checked |
 | `GET /v1/auth/me` (changed) | viewer | `{ user: { id, email, role } }`, read from the database |
 | `GET /v1/users` | admin | List of `{ id, email, role, disabled_at, created_at }`; the two calls below return the same shape |
 | `POST /v1/users` | admin | `{ email, password (min 12), role }` → 201; 409 if the email exists |

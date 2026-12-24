@@ -11,6 +11,7 @@ const RULES: Record<string, Rule> = {
   "GET /healthz": "public",
   "POST /v1/auth/login": "public",
   "POST /v1/auth/refresh": "public",
+  "POST /v1/auth/logout": "public",
   "POST /v1/auth/password": "viewer",
   "GET /v1/auth/me": "viewer",
   "GET /v1/users": "admin",

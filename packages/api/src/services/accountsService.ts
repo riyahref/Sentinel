@@ -4,6 +4,7 @@ import { isPlaceholder } from "../config/secrets";
 import { withTransaction } from "../db/transaction";
 import { recordAudit } from "../repositories/auditRepository";
 import * as usersRepository from "../repositories/usersRepository";
+import { endOtherSessions } from "./sessionsService";
 import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from "../utils/errors";
 import { PUBLISHED_DEFAULT_PASSWORD, generatePassword, hashPassword, verifyPassword } from "../utils/passwords";
 
@@ -95,12 +96,19 @@ export function updateAccount(actorId: string, id: string, input: UpdateUserInpu
     if (!account) {
       throw new NotFoundError("User not found");
     }
+    if (input.disabled) {
+      await endOtherSessions(db, id);
+    }
     await recordAudit(db, { userId: actorId, action: "user.updated", targetType: "user", targetId: id, detail: { ...input } });
     return account;
   });
 }
 
-export async function changePassword(userId: string, input: ChangePasswordInput): Promise<void> {
+export async function changePassword(
+  userId: string,
+  input: ChangePasswordInput,
+  currentRefreshToken?: string
+): Promise<void> {
   const user = await usersRepository.findUserById(userId);
   if (!user) {
     throw new UnauthorizedError();
@@ -113,6 +121,7 @@ export async function changePassword(userId: string, input: ChangePasswordInput)
   const passwordHash = await hashPassword(input.newPassword);
   await withTransaction(async (db) => {
     await usersRepository.updatePassword(db, userId, passwordHash);
+    await endOtherSessions(db, userId, currentRefreshToken);
     await recordAudit(db, { userId, action: "user.password_changed", targetType: "user", targetId: userId });
   });
 }

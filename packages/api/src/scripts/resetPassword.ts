@@ -16,6 +16,7 @@ import { Pool } from "pg";
 import { requireDatabaseUrl } from "../config/databaseUrl";
 import { withTransaction } from "../db/transaction";
 import { recordAudit } from "../repositories/auditRepository";
+import { revokeUserSessions } from "../repositories/sessionsRepository";
 import { PUBLISHED_DEFAULT_PASSWORD, generatePassword, hashPassword } from "../utils/passwords";
 
 export async function resetPassword(
@@ -43,6 +44,7 @@ export async function resetPassword(
       throw new Error("There is no account with this email");
     }
     if (hasPhase0) {
+      await revokeUserSessions(db, rows[0].id);
       await recordAudit(db, {
         userId: null,
         action: "user.password_reset",

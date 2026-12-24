@@ -6,7 +6,6 @@ export type UserRow = {
   id: string;
   email: string;
   password_hash: string;
-  refresh_token_hash?: string | null;
   role: UserRole;
   disabled_at: string | null;
   created_at: string;
@@ -19,15 +18,21 @@ export type AccountRow = Pick<UserRow, "id" | "email" | "role" | "disabled_at" |
 const ACCOUNT_COLUMNS = "id, email, role, disabled_at, created_at";
 
 export async function findUserByEmail(email: string): Promise<UserRow | null> {
-  const query = "SELECT id, email, password_hash, refresh_token_hash, role, disabled_at, created_at, updated_at FROM users WHERE LOWER(email) = LOWER($1)";
+  const query = "SELECT id, email, password_hash, role, disabled_at, created_at, updated_at FROM users WHERE LOWER(email) = LOWER($1)";
   const result = await pool.query<UserRow>(query, [email.trim()]);
   return result.rows[0] || null;
 }
 
 export async function findUserById(id: string): Promise<UserRow | null> {
-  const query = "SELECT id, email, password_hash, refresh_token_hash, role, disabled_at, created_at, updated_at FROM users WHERE id = $1";
+  const query = "SELECT id, email, password_hash, role, disabled_at, created_at, updated_at FROM users WHERE id = $1";
   const result = await pool.query<UserRow>(query, [id]);
   return result.rows[0] || null;
+}
+
+/** Reads the user and keeps the row locked until the transaction ends. */
+export async function lockUser(db: Queryable, id: string): Promise<UserRow | null> {
+  const query = "SELECT id, email, password_hash, role, disabled_at, created_at, updated_at FROM users WHERE id = $1 FOR UPDATE";
+  return (await db.query<UserRow>(query, [id])).rows[0] || null;
 }
 
 /** Returns false when an account exists by now, or another process created this one first. */
@@ -73,7 +78,7 @@ export async function lockActiveAdminIds(db: Queryable): Promise<string[]> {
   return result.rows.map((row) => row.id);
 }
 
-/** Disabling also ends the user's sessions. Returns null for an unknown account. */
+/** Returns null for an unknown account. */
 export async function updateAccount(
   db: Queryable,
   id: string,
@@ -83,7 +88,6 @@ export async function updateAccount(
     `UPDATE users
      SET role = coalesce($2, role),
          disabled_at = CASE WHEN $3 THEN coalesce(disabled_at, now()) WHEN NOT $3 THEN NULL ELSE disabled_at END,
-         refresh_token_hash = CASE WHEN $3 THEN NULL ELSE refresh_token_hash END,
          updated_at = now()
      WHERE id = $1 RETURNING ${ACCOUNT_COLUMNS}`,
     [id, change.role ?? null, change.disabled ?? null]
@@ -91,17 +95,11 @@ export async function updateAccount(
   return result.rows[0] || null;
 }
 
-/** Also ends the sessions that were started with the old password. */
 export async function updatePassword(db: Queryable, userId: string, passwordHash: string): Promise<void> {
-  await db.query("UPDATE users SET password_hash = $2, refresh_token_hash = NULL, updated_at = now() WHERE id = $1", [
+  await db.query("UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1", [
     userId,
     passwordHash,
   ]);
-}
-
-export async function updateRefreshTokenHash(userId: string, refreshTokenHash: string | null): Promise<void> {
-  const query = "UPDATE users SET refresh_token_hash = $1, updated_at = now() WHERE id = $2";
-  await pool.query(query, [refreshTokenHash, userId]);
 }
 
 export async function countUsers(): Promise<number> {

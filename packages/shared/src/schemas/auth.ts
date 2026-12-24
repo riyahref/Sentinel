@@ -38,9 +38,3 @@ export const updateUserSchema = z
   .refine((change) => change.role !== undefined || change.disabled !== undefined, "Send role, disabled or both");
 
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
-
-export const refreshSchema = z.object({
-  refreshToken: z.string().min(1, "Refresh token is required"),
-});
-
-export type RefreshInput = z.infer<typeof refreshSchema>;

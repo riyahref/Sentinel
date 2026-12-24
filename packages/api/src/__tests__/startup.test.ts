@@ -11,7 +11,7 @@ const GOOD = crypto.randomBytes(32).toString("hex");
 
 /** Loads the configuration in a process of its own, the way the server does. */
 function loadConfig(change: Record<string, string | undefined>) {
-  const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "production", JWT_SECRET: GOOD, JWT_REFRESH_SECRET: GOOD, ...change };
+  const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "production", JWT_SECRET: GOOD, JWT_REFRESH_SECRET: "", ALLOWED_ORIGINS: "https://sentinel.test", ...change };
   const result = spawnSync(
     process.execPath,
     ["-r", "ts-node/register/transpile-only", "-e", "const { env } = require('./src/config/env'); console.log('SECRET=' + env.JWT_SECRET)"],
@@ -53,6 +53,12 @@ describe("Configuration (E1)", () => {
       expect(output).toContain("JWT_SECRET");
       expect(output).not.toContain(bad);
     }
+  }, 60_000);
+
+  it("production needs the dashboard's origin", () => {
+    const { status, output } = loadConfig({ ALLOWED_ORIGINS: "" });
+    expect(status).toBe(1);
+    expect(output).toContain("ALLOWED_ORIGINS");
   }, 60_000);
 
   it("development uses an unsafe secret with a warning that doesn't show it", () => {

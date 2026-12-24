@@ -3,7 +3,7 @@ import request from "supertest";
 import app from "../app";
 import { pool } from "../config/db";
 import { assertNoPublishedPassword, ensureFirstAdmin } from "../services/accountsService";
-import { PUBLISHED_DEFAULT_PASSWORD } from "../utils/passwords";
+import { PUBLISHED_DEFAULT_PASSWORD, verifyPassword } from "../utils/passwords";
 import { operator } from "./credentials";
 
 const NEW_PASSWORD = "a-new-long-password";
@@ -118,3 +118,17 @@ describe("POST /v1/auth/password", () => {
     expect((await change({ currentPassword: operator.password, newPassword: NEW_PASSWORD }, "")).status).toBe(401);
   });
 });
+
+it("many password checks at once don't keep the API from doing other work", async () => {
+  const hash = await bcrypt.hash("x", 10);
+  let longestPause = 0;
+  let last = Date.now();
+  const timer = setInterval(() => {
+    longestPause = Math.max(longestPause, Date.now() - last);
+    last = Date.now();
+  }, 5);
+  const results = await Promise.all(Array.from({ length: 20 }, (_, n) => verifyPassword(n === 0 ? "x" : "y", hash)));
+  clearInterval(timer);
+  expect(results).toEqual([true, ...Array(19).fill(false)]);
+  expect(longestPause).toBeLessThan(500);
+}, 30_000);

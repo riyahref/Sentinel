@@ -99,7 +99,6 @@ async function prepare() {
     POSTGRES_PASSWORD: secret(),
     REDIS_PASSWORD: secret(),
     JWT_SECRET: secret(),
-    JWT_REFRESH_SECRET: secret(),
     SENTINEL_ADMIN_EMAIL: admin.email,
     SENTINEL_ADMIN_PASSWORD: admin.password,
     MONITOR_ALLOWED_PRIVATE_CIDRS: "",
@@ -192,7 +191,7 @@ function checkIsolation() {
 
   step("each container has only the secrets it needs");
   const holders = Object.fromEntries(
-    ["POSTGRES_PASSWORD", "REDIS_PASSWORD", "JWT_SECRET", "JWT_REFRESH_SECRET", "SENTINEL_ADMIN_PASSWORD"].map((name) => [
+    ["POSTGRES_PASSWORD", "REDIS_PASSWORD", "JWT_SECRET", "SENTINEL_ADMIN_PASSWORD"].map((name) => [
       name,
       all
         .filter(({ ID }) => execFileSync("docker", ["inspect", ID], { encoding: "utf8" }).includes(settings[name]))
@@ -204,7 +203,6 @@ function checkIsolation() {
     POSTGRES_PASSWORD: ["api", "collector", "migrate", "postgres", "worker"],
     REDIS_PASSWORD: ["api", "collector", "notifier", "redis", "worker"],
     JWT_SECRET: ["api"],
-    JWT_REFRESH_SECRET: ["api"],
     SENTINEL_ADMIN_PASSWORD: ["api"],
   });
 
