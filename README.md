@@ -60,7 +60,7 @@ Requirements: Node 24, Postgres 16 and Redis 7 (or just `docker compose up postg
 
 ```bash
 npm install
-npm run build            # builds @sentinel/shared first, then every package
+npm run build            # builds @sentinel/shared and @sentinel/platform first, then the rest
 npm run dev:api          # :3000
 npm run dev:collector
 npm run dev:worker
@@ -103,7 +103,7 @@ All routes are under `/v1`. Operator routes use `Authorization: Bearer <jwt>`. E
 Tests use a real Postgres 16 and Redis 7, so Docker must be running.
 
 ```bash
-npm run build:shared
+npm run build:packages
 npm run test:infra:up                    # throwaway servers on 127.0.0.1:55432 and :56379
 npm test                                 # every package
 npm test --workspace @sentinel/worker    # one package

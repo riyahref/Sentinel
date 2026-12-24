@@ -5,6 +5,7 @@ WORKDIR /app
 
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/shared/package.json ./packages/shared/
+COPY packages/platform/package.json ./packages/platform/
 COPY packages/api/package.json ./packages/api/
 COPY packages/collector/package.json ./packages/collector/
 COPY packages/worker/package.json ./packages/worker/
@@ -28,6 +29,7 @@ ENV NODE_ENV=production
 
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json ./packages/shared/
+COPY packages/platform/package.json ./packages/platform/
 COPY packages/api/package.json ./packages/api/
 COPY packages/collector/package.json ./packages/collector/
 COPY packages/worker/package.json ./packages/worker/

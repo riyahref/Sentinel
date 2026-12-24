@@ -5,6 +5,7 @@ WORKDIR /app
 
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/shared/package.json ./packages/shared/
+COPY packages/platform/package.json ./packages/platform/
 COPY packages/api/package.json ./packages/api/
 COPY packages/collector/package.json ./packages/collector/
 COPY packages/worker/package.json ./packages/worker/
@@ -14,9 +15,10 @@ COPY apps/dashboard/package.json ./apps/dashboard/
 RUN npm ci
 
 COPY packages/shared ./packages/shared
+COPY packages/platform ./packages/platform
 COPY packages/api ./packages/api
 
-RUN npm run build:shared
+RUN npm run build:packages
 RUN npm run build --workspace @sentinel/api
 
 # Stage 2: Runner
@@ -28,6 +30,7 @@ ENV NODE_ENV=production
 
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json ./packages/shared/
+COPY packages/platform/package.json ./packages/platform/
 COPY packages/api/package.json ./packages/api/
 COPY packages/collector/package.json ./packages/collector/
 COPY packages/worker/package.json ./packages/worker/
@@ -37,6 +40,7 @@ COPY apps/dashboard/package.json ./apps/dashboard/
 RUN npm ci --omit=dev
 
 COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
+COPY --from=builder /app/packages/platform/dist ./packages/platform/dist
 COPY --from=builder /app/packages/api/dist ./packages/api/dist
 COPY --from=builder /app/packages/api/src/db/migrations ./packages/api/dist/db/migrations
 COPY --from=builder /app/packages/api/src/db/migrations ./packages/api/src/db/migrations
