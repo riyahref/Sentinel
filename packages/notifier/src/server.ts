@@ -4,7 +4,7 @@ import path from "path";
 // Load root .env file dynamically BEFORE app modules import env
 dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 
-import { describeError } from "@sentinel/platform";
+import { describeError, startOpsServer } from "@sentinel/platform";
 import { pool } from "./config/db";
 import { redis } from "./config/redis";
 import { logger } from "./config/logger";
@@ -17,6 +17,12 @@ async function start(): Promise<void> {
   if (!process.env.SLACK_WEBHOOK_URL) {
     logger.warn("SLACK_WEBHOOK_URL is not set. Notifications will be recorded as failed");
   }
+
+  await startOpsServer({
+    port: 9104,
+    logger,
+    checks: { postgres: () => pool.query("SELECT 1"), redis: () => redis.ping() },
+  });
 
   const stop = new AbortController();
   const shutdown = () => {

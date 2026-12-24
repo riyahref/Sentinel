@@ -5,7 +5,7 @@ import path from "path";
 // Load environment variables relative to this file's location BEFORE importing application dependencies
 dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 
-import { consumerName, describeError } from "@sentinel/platform";
+import { consumerName, describeError, startOpsServer } from "@sentinel/platform";
 import { pool } from "./config/db";
 import { redis } from "./config/redis";
 import { logger } from "./config/logger";
@@ -19,6 +19,12 @@ async function start(): Promise<void> {
   }
   logger.info("started successfully, connected to Redis and Postgres");
   warnIfPrivateTargetsAreOpen();
+
+  await startOpsServer({
+    port: 9102,
+    logger,
+    checks: { postgres: () => pool.query("SELECT 1"), redis: () => redis.ping() },
+  });
 
   const stop = new AbortController();
   const shutdown = () => {

@@ -1,6 +1,6 @@
 import { NOTIFICATIONS_STREAM_NAME } from "@sentinel/shared";
 import {
-  Job, JobOutcome, JobRunner, JobRunnerOptions, NOTIFICATIONS_QUEUE, PoisonMessageError, Queryable, SettledJob, StreamConsumer,
+  Counter, Job, JobOutcome, JobRunner, JobRunnerOptions, NOTIFICATIONS_QUEUE, PoisonMessageError, Queryable, SettledJob, StreamConsumer,
   consumerName, enqueueJob, isTransientDatabaseError,
 } from "@sentinel/platform";
 import { z } from "zod";
@@ -14,6 +14,8 @@ import { MessageBudget } from "./messageBudget";
 import {
   IncidentEvent, incidentMessage, legacyMessage, selfAlertMessage, summaryMessage, testMessage, titleForSummary,
 } from "./messages";
+
+const notifications = new Counter({ name: "sentinel_notifications_total", help: "Attempts by result", labelNames: ["channel", "result"] });
 
 const channel = z.string();
 const legacySchema = z.object({
@@ -131,6 +133,7 @@ class Notifier {
       this.budget(name).use();
       const message = messages.length === 1 ? messages[0].message : summaryMessage(messages.map(({ title }) => title));
       sent = toOutcome(await this.channels[name].send(message));
+      notifications.inc({ channel: name, result: sent.status });
     }
     return steps.map((step, i) => {
       if ("outcome" in step) return step.outcome;

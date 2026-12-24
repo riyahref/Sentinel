@@ -31,4 +31,8 @@ rclone copyto "$WORK/$name" "$BACKUP_REMOTE/daily/$name"
 if [ "$(date -u +%u)" = 7 ]; then
   rclone copyto "$WORK/$name" "$BACKUP_REMOTE/weekly/$name"
 fi
+# The worker alerts when the newest of these is older than 26 hours. The backup itself is safe already.
+psql -X -q -v ON_ERROR_STOP=1 -v name="$name" <<'SQL' || echo "backup: stored, but it could not be recorded in the database" >&2
+INSERT INTO audit_log (actor_type, action, target_type, target_id) VALUES ('system', 'backup.completed', 'backup', :'name');
+SQL
 echo "backup: stored $name ($(wc -c <"$WORK/$name") bytes)"

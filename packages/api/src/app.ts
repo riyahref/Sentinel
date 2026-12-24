@@ -11,6 +11,7 @@ import { checksRouter } from "./routes/checksRoutes";
 import { authRouter } from "./routes/authRoutes";
 import { usersRouter } from "./routes/usersRoutes";
 import { requestId } from "./middlewares/requestId";
+import { requestMetrics } from "./middlewares/requestMetrics";
 import { limitUser } from "./middlewares/rateLimit";
 import { requireAuth } from "./middlewares/requireAuth";
 import { env } from "./config/env";
@@ -23,6 +24,7 @@ const signedIn = [requireAuth as RequestHandler, limitUser];
 app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
 app.use(requestId);
+app.use(requestMetrics);
 app.use(cors({ origin: [...allowedOrigins], credentials: true, exposedHeaders: ["X-Next-Cursor"] }));
 app.use(express.json());
 app.use("/v1/auth", cookieParser());

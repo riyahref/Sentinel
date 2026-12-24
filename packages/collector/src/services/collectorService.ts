@@ -1,7 +1,7 @@
 import dns from "dns";
 import net from "net";
 import { CheckResultInput } from "@sentinel/shared";
-import { TargetNotAllowedError, describeError, parseAddress, pause, withoutQuery } from "@sentinel/platform";
+import { Counter, Gauge, Histogram, TargetNotAllowedError, describeError, parseAddress, pause, withoutQuery } from "@sentinel/platform";
 import { env } from "../config/env";
 import { targetClient } from "../config/targets";
 import { redis } from "../config/redis";
@@ -13,6 +13,15 @@ import { ResultPublisher } from "./resultPublisher";
 const MAX_PER_ADDRESS = 5;
 /** Docker ends a container 10 seconds after asking it to stop. */
 const SHUTDOWN_WAIT_MS = 8000;
+
+const startDelay = new Histogram({
+  name: "sentinel_check_start_delay_seconds",
+  help: "Time from when a check was due until it started",
+  buckets: [0.5, 1, 2, 5, 10, 15, 30, 60, 300],
+});
+const checksTotal = new Counter({ name: "sentinel_checks_total", help: "Finished checks", labelNames: ["result"] });
+const waitingResults = new Gauge({ name: "sentinel_results_waiting", help: "Results kept in memory while Redis is down" });
+const droppedResults = new Gauge({ name: "sentinel_results_dropped", help: "Results lost because too many were waiting" });
 
 interface Failure {
   message: string;
@@ -55,8 +64,6 @@ export interface CollectorOptions {
   /** Shows in check_schedules which process took a check. */
   name: string;
   tickMs?: number;
-  /** Called when a check starts, with the seconds since it was due. */
-  onStart?(delaySeconds: number): void;
 }
 
 /** Takes due checks from Postgres, makes the requests and passes the results on. */
@@ -118,12 +125,15 @@ export class Collector {
       { serviceId: service.id, url: withoutQuery(service.url), success: result.success, latencyMs: result.latencyMs, statusCode: result.statusCode },
       "Checked a service"
     );
+    checksTotal.inc({ result: result.success ? "success" : "failure" });
     await this.publisher.publish(result);
+    waitingResults.set(this.publisher.waiting);
+    droppedResults.set(this.publisher.dropped);
   }
 
   private async request(service: DueService): Promise<CheckResultInput> {
     const start = Date.now();
-    this.options.onStart?.(Math.max(0, start - service.due_at.getTime()) / 1000);
+    startDelay.observe(Math.max(0, start - service.due_at.getTime()) / 1000);
     let statusCode: number | null = null;
     let latencyMs: number;
     let failure: { message: string; code: string | null } | null = null;

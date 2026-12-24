@@ -149,6 +149,16 @@ async function checkEntrance() {
   step("the API answers through nginx");
   assert.equal((await call("GET", site("/healthz"))).status, 200);
   assert.equal((await call("GET", site("/v1/services"))).status, 401);
+
+  step("/metrics and /readyz answer inside, and not through nginx");
+  for (const [service, port] of [["api", 9101], ["collector", 9102], ["worker", 9103], ["notifier", 9104]]) {
+    const inside = (pathname) => compose("exec", "-T", service, "wget", "-q", "-O", "-", `http://127.0.0.1:${port}${pathname}`);
+    assert.equal(JSON.parse(inside("/readyz")).status, "ready", service);
+    assert.match(inside("/metrics"), /process_cpu_seconds_total/, service);
+  }
+  for (const pathname of ["/metrics", "/readyz", "/metrics/", "/readyz?x=1", "//metrics", "/v1/../metrics"]) {
+    assert.equal((await call("GET", site(pathname))).status, 404, pathname);
+  }
 }
 
 async function checkLiveUpdates(headers) {

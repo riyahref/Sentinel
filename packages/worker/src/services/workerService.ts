@@ -3,7 +3,7 @@ import {
   checkResultSchema,
 } from "@sentinel/shared";
 import {
-  PoisonMessageError, StreamConsumer, StreamConsumerOptions, StreamMessage, consumerName, describeError, isTransientDatabaseError,
+  Counter, Histogram, PoisonMessageError, StreamConsumer, StreamConsumerOptions, StreamMessage, consumerName, describeError, isTransientDatabaseError,
 } from "@sentinel/platform";
 import { z } from "zod";
 import { pool } from "../config/db";
@@ -13,6 +13,14 @@ import { evaluateRulesForService } from "./alertService";
 import { ingestCheck } from "./ingestionService";
 
 const GROUP_NAME = "worker-group";
+
+const storeDelay = new Histogram({
+  name: "sentinel_check_store_delay_seconds",
+  help: "Time from the end of a check until it was stored",
+  buckets: [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 15, 60, 300],
+});
+const incidentChanges = new Counter({ name: "sentinel_incident_changes_total", help: "Opened and resolved incidents", labelNames: ["status"] });
+const deadLetters = new Counter({ name: "sentinel_dead_letters_total", help: "Messages given up", labelNames: ["stream"] });
 
 const errorTriggerSchema = z.object({ serviceId: z.guid() });
 
@@ -40,8 +48,10 @@ function publishStatus({ serviceId, checkedAt, success, statusCode, latencyMs, e
   return publish(STATUS_CHANGED_CHANNEL, update);
 }
 
-async function publishIncidents(changes: IncidentChange[]): Promise<void> {
+/** For the open dashboards, after the commit. */
+export async function publishIncidents(changes: IncidentChange[]): Promise<void> {
   for (const change of changes) {
+    incidentChanges.inc({ status: change.status });
     await publish(INCIDENT_CHANGED_CHANNEL, change);
   }
 }
@@ -54,6 +64,7 @@ async function handle({ stream, payload }: StreamMessage): Promise<void> {
   const check = parse(checkResultSchema, payload);
   const { stored, incidents } = await ingestCheck(check);
   if (stored) {
+    storeDelay.observe(Math.max(0, Date.now() - Date.parse(check.checkedAt)) / 1000);
     await publishStatus(check);
     await publishIncidents(incidents);
   }
@@ -75,6 +86,7 @@ export function runWorkerLoop(signal: AbortSignal, options: Partial<StreamConsum
     batchKey,
     isTransient: isTransientDatabaseError,
     checkDependency: () => pool.query("SELECT 1"),
+    onDeadLetter: (stream) => deadLetters.inc({ stream }),
     logger,
     ...options,
   }).run(signal);
