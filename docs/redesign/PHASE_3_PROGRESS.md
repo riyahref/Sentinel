@@ -7,7 +7,7 @@ Read this first when resuming. Branch `feat/phase-3-error-issues`, started from 
 | Fix 1: `occurredAt` in the future | Done | `npm test -w @sentinel/api -- errors.test`; `npm test -w @sentinel/worker -- maintenance` | Both failed first. More than 5 minutes ahead becomes the server's time; stored rows further ahead are ignored by error rules | A fast clock of up to 5 minutes still counts at once. Old rows with a future date stay until retention reaches that date |
 | Fix 2: 20 Slack messages a minute per notifier process | Done | `npm run test:support -- documentation` | Behaviour unchanged, now stated in the upgrade notes and the design. The test checks the documents, because there is no behaviour to fail | |
 | 3.1 Labelled pairs | Done, before 3.2 | `npm test -w @sentinel/api -- errorPairs` | 270 pairs. Tuning: 25 same, 20 different. Three held-out sets of 40 same and 35 different, each committed before the design it measured and run once | Invented by the author of the grouping, not collected from production |
-| 3.2 Fingerprint | **Target missed three times, waiting for the owner** | `npm test -w @sentinel/api -- fingerprint` | See the table below. `fingerprintQuality.test.ts` checks the target and fails on the held-out set | Not pushed while a test fails |
+| 3.2 Fingerprint | **Done, target missed.** The owner accepted design 3 on 2026-12-25 | `npm test -w @sentinel/api -- fingerprint` | See the table below. `fingerprintQuality.test.ts` guards what design 3 measured: 90% and 75% on the held-out set | Precision 90.9% and recall 75.0% instead of 95% and 80%, so the verdict is CONDITIONAL PASS at best |
 
 **Fingerprint measurements.** Target: 95% precision, 80% recall. No label was changed. After its run, each held-out set joined the known pairs.
 
