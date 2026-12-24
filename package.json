@@ -24,7 +24,8 @@
     "test:infra:down": "node scripts/test-infra.js down",
     "test:deploy": "node scripts/deploy-test.js",
     "test:backup": "node scripts/backup-test.js",
-    "test:notification-outage": "node scripts/notification-outage-test.js"
+    "test:notification-outage": "node scripts/notification-outage-test.js",
+    "test:chaos": "node scripts/chaos-test.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"

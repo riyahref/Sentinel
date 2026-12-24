@@ -12,7 +12,8 @@
 
 const path = require("path");
 
-const src = (file) => path.resolve(__dirname, "../packages/worker/src", file);
+// The crash tests use the source. scripts/chaos-test.js uses what production runs, which also starts faster.
+const src = (file) => path.resolve(__dirname, `../packages/worker/${process.env.CHAOS_COMPILED ? "dist" : "src"}`, file);
 const step = process.env.KILL_STEP || "none";
 let remaining = Number(process.env.KILL_AFTER || 1);
 
