@@ -25,7 +25,7 @@ jobs:
         run: npm ci
 
       - name: Build Shared Package
-        run: npm run build --workspace @sentinel/shared
+        run: npm run build:packages
 
       - name: Run Lint & Type Check
         run: npm run lint
