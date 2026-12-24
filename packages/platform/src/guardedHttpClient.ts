@@ -74,7 +74,7 @@ function parseTarget(url: string, base?: URL): URL {
   return target;
 }
 
-/** True for loopback and for this machine's own interfaces, which all reach the same local ports. */
+/** True for every address that reaches this machine's own ports. */
 function isThisMachine(address: string): boolean {
   const parsed = parseAddress(address);
   if (!parsed) {
@@ -82,6 +82,7 @@ function isThisMachine(address: string): boolean {
   }
   return (
     parsed.range() === "loopback" ||
+    parsed.range() === "unspecified" ||
     Object.values(os.networkInterfaces()).some((entries) =>
       entries?.some((entry) => parseAddress(entry.address.split("%")[0])?.toString() === parsed.toString())
     )
@@ -99,11 +100,15 @@ export function createGuardedHttpClient({
   checkTimeoutMs = 3000,
 }: GuardedClientOptions): GuardedHttpClient {
   const own = ownServices.map((value) => {
+    if (!URL.canParse(value)) {
+      // Without the value: it holds a password, and startup errors are printed.
+      throw new Error("DATABASE_URL or REDIS_URL is not a valid URL. Percent-encode special characters in the password");
+    }
     const url = new URL(value);
     return {
       host: hostOf(url.hostname),
       port: Number(url.port) || DEFAULT_PORTS[url.protocol],
-      lastKnown: [] as string[],
+      lastKnown: null as string[] | null,
     };
   });
 
@@ -115,7 +120,8 @@ export function createGuardedHttpClient({
         // Looked up every time, because a container gets a new address when it is recreated.
         service.lastKnown = await resolve(service.host).catch(() => service.lastKnown);
       }
-      if (service.lastKnown.some((known) => isSameHost(known, address))) {
+      // Until the name has resolved once, any address could be the one, so the port stays blocked.
+      if (!service.lastKnown || service.lastKnown.some((known) => isSameHost(known, address))) {
         return true;
       }
     }
@@ -127,6 +133,9 @@ export function createGuardedHttpClient({
     const host = hostOf(hostname);
     // Literals never reach DNS or a lookup hook, so they are handled here.
     const addresses = net.isIP(host) ? [host] : await resolve(host);
+    if (addresses.length === 0) {
+      throw new Error("The name has no addresses");
+    }
     for (const address of addresses) {
       const reason = policy.check(address);
       if (reason) {
@@ -145,14 +154,19 @@ export function createGuardedHttpClient({
       (addresses) => {
         const vetted = addresses.map((address) => ({ address, family: net.isIP(address) }));
         // The socket gets the vetted addresses instead of asking DNS again, which could answer differently.
+        // It answers on the next tick, like DNS does. Otherwise a connection that fails at once emits its error
+        // before undici listens for it, which ends the process.
         const lookup: net.LookupFunction = (_hostname, lookupOptions, done) =>
-          lookupOptions.all ? done(null, vetted) : done(null, vetted[0].address, vetted[0].family);
+          process.nextTick(() =>
+            lookupOptions.all ? done(null, vetted) : done(null, vetted[0].address, vetted[0].family)
+          );
         buildConnector({ lookup, allowH2: false })(options, callback);
-      },
-      (error) => callback(error, null)
-    );
+      }
+    ).catch((error) => callback(error, null));
   };
-  const agent = new Agent({ connect, allowH2: false });
+  // pipelining: 0 closes each connection after its response. A target could otherwise ask to keep many open,
+  // and every check should test DNS and the connection as well.
+  const agent = new Agent({ connect, allowH2: false, pipelining: 0 });
 
   /** Reads a little, so a small response can finish normally, then gives up on the rest. */
   async function discard(body: Dispatcher.ResponseData["body"], signal: AbortSignal): Promise<void> {

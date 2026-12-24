@@ -27,6 +27,8 @@ FROM node:24-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
+# DNS lookups use these threads (4 by default). Names whose DNS server hangs would otherwise delay every other check.
+ENV UV_THREADPOOL_SIZE=64
 
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json ./packages/shared/

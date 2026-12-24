@@ -5,7 +5,15 @@ type Address = ipaddr.IPv4 | ipaddr.IPv6;
 type Cidr = [Address, number];
 
 /** Metadata services that sit in ranges which are otherwise public or private. */
-const METADATA = new Set(["100.100.100.200", "168.63.129.16", "fd00:ec2::254", "fd20:ce::254"]);
+const METADATA = new Set([
+  "100.100.100.200", // Alibaba Cloud
+  "168.63.129.16", // Azure
+  "fd00:ec2::254", // AWS
+  "fd00:ec2::23", // AWS EKS Pod Identity
+  "fd20:ce::254", // Google Cloud
+  "fd00:c1::a9fe:a9fe", // Oracle Cloud
+  "fd00:42::42", // Scaleway
+]);
 
 const PRIVATE_RANGES = new Set(["loopback", "private", "carrierGradeNat", "uniqueLocal"]);
 

@@ -1,5 +1,7 @@
+import { spawnSync } from "child_process";
 import http from "http";
 import net, { AddressInfo } from "net";
+import path from "path";
 import { createAddressPolicy } from "../addressPolicy";
 import { GuardedClientOptions, TargetNotAllowedError, createGuardedHttpClient } from "../guardedHttpClient";
 
@@ -84,8 +86,22 @@ describe("allowed targets", () => {
       res.on("drain", send).on("close", closed);
       send();
     };
-    expect((await get(`http://127.0.0.1:${port}/`)).statusCode).toBe(200);
+    const startedAt = Date.now();
+    expect((await get(`http://127.0.0.1:${port}/`, {}, 60_000)).statusCode).toBe(200);
     await disconnected;
+    // Far below the timeout, so it was the limit on the body that ended the connection.
+    expect(Date.now() - startedAt).toBeLessThan(5000);
+  });
+
+  it("closes the connection after each check, whatever the server asks for", async () => {
+    const keepAlive = http.createServer((_req, res) => res.writeHead(200, { "Keep-Alive": "timeout=600" }).end("ok"));
+    // Its own limit is far away, so only the client can end the connection this early.
+    keepAlive.keepAliveTimeout = 600_000;
+    const closed = new Promise<void>((resolve) => keepAlive.on("connection", (socket) => socket.on("close", () => resolve())));
+    const keepAlivePort = await listen(keepAlive, "127.0.0.1");
+    await get(`http://local.test:${keepAlivePort}/`);
+    await closed;
+    await new Promise((resolve) => keepAlive.close(resolve));
   });
 });
 
@@ -243,7 +259,65 @@ describe("Sentinel's own Postgres and Redis", () => {
   });
 });
 
+describe("Sentinel's own services with unusual settings", () => {
+  it("are matched when their address is the unspecified one", async () => {
+    const guarded = client({ ownServices: [`postgres://0.0.0.0:${port}/db`] });
+    await expect(guarded.checkUrl(`http://127.0.0.1:${port}/`)).rejects.toThrow("Sentinel's own database");
+  });
+
+  it("block their port on every address until their name has resolved once", async () => {
+    const guarded = client({ ownServices: [`postgres://unknown.internal:${port}/db`] });
+    await expect(guarded.checkUrl(`http://127.0.0.1:${port}/`)).rejects.toThrow("Sentinel's own database");
+    await guarded.checkUrl(`http://127.0.0.1:${secondPort}/`);
+  });
+
+  it("follow a name to its new address", async () => {
+    let address = "127.0.0.9";
+    const policy = createAddressPolicy({ allowedPrivateCidrs: undefined });
+    const guarded = client({ policy, ownServices: ["postgres://db.internal:5999/db"], resolve: async () => [address] });
+    await expect(guarded.checkUrl("http://127.0.0.1:5999/")).rejects.toThrow("Sentinel's own database");
+    address = "10.0.0.7";
+    await expect(guarded.checkUrl("http://10.0.0.7:5999/")).rejects.toThrow("Sentinel's own database");
+    await guarded.checkUrl("http://10.0.0.8:5999/");
+  });
+
+  it("report an unreadable URL without its password", () => {
+    let error: unknown;
+    try {
+      client({ ownServices: ["postgres://user:pa#ss-word@db:5432/x"] });
+    } catch (caught) {
+      error = caught;
+    }
+    expect(String(error)).toContain("DATABASE_URL or REDIS_URL");
+    expect(JSON.stringify(error, Object.getOwnPropertyNames(error))).not.toContain("ss-word");
+  });
+});
+
 describe("failures", () => {
+  // In a process of its own, because Jest hides errors that would end the collector.
+  it.each([
+    ["a port that can't be connected to", "https://local.test:0/", "127.0.0.1"],
+    ["an address without a route", "https://v6only.test/", "fd12:3456::1"],
+    ["a name without addresses", "https://empty.test/", ""],
+  ])("%s doesn't end the process", (_name, url, address) => {
+    const script = `
+      const { createAddressPolicy, createGuardedHttpClient } = require("./src");
+      const client = createGuardedHttpClient({
+        policy: createAddressPolicy({ allowedPrivateCidrs: undefined }),
+        resolve: async () => ${JSON.stringify(address ? [address] : [])},
+      });
+      client.get(${JSON.stringify(url)}, { timeoutMs: 1000 }).then(
+        () => console.log("answered"),
+        () => setTimeout(() => console.log("survived"), 200)
+      );`;
+    const child = spawnSync(process.execPath, ["-r", "ts-node/register/transpile-only", "-e", script], {
+      cwd: path.resolve(__dirname, "../.."),
+      encoding: "utf8",
+    });
+    expect(child.stderr).toBe("");
+    expect(child.stdout.trim()).toBe("survived");
+  }, 30_000);
+
   it("times out with a recognisable error", async () => {
     handler = () => {};
     await expect(get(`http://127.0.0.1:${port}/`, {}, 200)).rejects.toMatchObject({ name: "TimeoutError" });
