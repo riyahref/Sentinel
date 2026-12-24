@@ -1,0 +1,9 @@
+# Phase 1 progress
+
+Read this first when resuming. Branch `feat/phase-1-reliable-pipeline`, started from `21098c9` (`main` with Phase 0). The owner's decisions of 2026-12-24 override the documents, and the documents were changed to match.
+
+**Decisions that override the documents:** raw checks are kept 35 days; no rollups, SLOs or tracing; backoff waits `base/2` plus a random 0 to `base/2`; `prom-client` is the only new package; the external heartbeat is optional and off; no old column is removed. The Phase 0 leftovers are fixed here: Postgres outages in worker and collector, one "resolved" per incident, 5 checks per address, `?host=` in `DATABASE_URL`.
+
+| Task | Status | Commit | Test command | Result | Open points |
+|---|---|---|---|---|---|
+| 1.1 Migration 008 | Done | see log | `npx jest src/db` in `packages/api`; whole API suite | A Phase 0 database with checks, an open incident and keys keeps every value. The Phase 0 API passes all its tests on the new schema | The SQL is the approved text plus a first line that locks `services` |
