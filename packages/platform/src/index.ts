@@ -1,6 +1,7 @@
 export * from "./addressPolicy";
 export * from "./database";
 export * from "./guardedHttpClient";
+export * from "./jobs";
 export * from "./logger";
 export * from "./retention";
 export * from "./streamConsumer";
