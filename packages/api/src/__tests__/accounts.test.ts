@@ -114,6 +114,48 @@ describe("POST /v1/auth/password", () => {
     expect((await signIn(operator.password)).status).toBe(200);
   });
 
+  it.each([["the right", operator.password], ["a wrong", "wrong"]])(
+    "a disabled account gets 401 with %s password and keeps the old one",
+    async (_name, currentPassword) => {
+      await pool.query("UPDATE users SET disabled_at = now()");
+      const before = await storedUsers();
+      expect((await change({ currentPassword, newPassword: NEW_PASSWORD })).status).toBe(401);
+      expect(await storedUsers()).toEqual(before);
+      expect((await pool.query("SELECT 1 FROM audit_log")).rows).toEqual([]);
+    }
+  );
+
+  /** Commits `sql` while the request waits for the user's row, so after it has checked the password. */
+  async function changeWhile(sql: string, values: unknown[] = []) {
+    const other = await pool.connect();
+    try {
+      await other.query("BEGIN");
+      await other.query(sql, values);
+      const response = change({ currentPassword: operator.password, newPassword: NEW_PASSWORD }).then((result) => result);
+      const waiting = "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'";
+      while ((await pool.query(waiting)).rowCount === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      await other.query("COMMIT");
+      return await response;
+    } finally {
+      other.release();
+    }
+  }
+
+  it("an account disabled during the change gets 401 and keeps the old password", async () => {
+    const before = await storedUsers();
+    expect((await changeWhile("UPDATE users SET disabled_at = now()")).status).toBe(401);
+    expect(await storedUsers()).toEqual(before);
+  });
+
+  it("doesn't overwrite a password that was changed or reset in the meantime", async () => {
+    const reset = await bcrypt.hash("set-by-someone-else", 10);
+    const response = await changeWhile("UPDATE users SET password_hash = $1", [reset]);
+    expect(response.body.error?.code).toBe("VALIDATION_ERROR");
+    expect((await storedUsers())[0].password_hash).toBe(reset);
+  });
+
   it("needs a login", async () => {
     expect((await change({ currentPassword: operator.password, newPassword: NEW_PASSWORD }, "")).status).toBe(401);
   });

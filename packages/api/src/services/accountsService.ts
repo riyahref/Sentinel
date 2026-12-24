@@ -110,8 +110,8 @@ export async function changePassword(
   currentRefreshToken?: string
 ): Promise<void> {
   const user = await usersRepository.findUserById(userId);
-  if (!user) {
-    throw new UnauthorizedError();
+  if (!user || user.disabled_at) {
+    throw new UnauthorizedError("This account can no longer sign in");
   }
   // 400, not 401: the session is fine, and clients answer a 401 by refreshing it.
   if (!(await verifyPassword(input.currentPassword, user.password_hash))) {
@@ -120,6 +120,14 @@ export async function changePassword(
   refusePublishedPassword(input.newPassword);
   const passwordHash = await hashPassword(input.newPassword);
   await withTransaction(async (db) => {
+    // Hashing takes a while. Someone may have disabled the account or changed the password meanwhile.
+    const current = await usersRepository.lockUser(db, userId);
+    if (!current || current.disabled_at) {
+      throw new UnauthorizedError("This account can no longer sign in");
+    }
+    if (current.password_hash !== user.password_hash) {
+      throw new ValidationError("The current password is not correct");
+    }
     await usersRepository.updatePassword(db, userId, passwordHash);
     await endOtherSessions(db, userId, currentRefreshToken);
     await recordAudit(db, { userId, action: "user.password_changed", targetType: "user", targetId: userId });
