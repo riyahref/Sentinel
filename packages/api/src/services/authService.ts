@@ -14,6 +14,8 @@ export interface AccessClaims {
   userId: string;
   email: string;
   role: UserRole;
+  /** Milliseconds since 1970. */
+  expiresAt: number;
 }
 
 // Compared with when there is no such account, so that answer takes as long as a wrong password.
@@ -55,10 +57,10 @@ function signAccessToken({ id, email, role }: UserRow): string {
 
 export function verifyAccessToken(token: string): AccessClaims {
   try {
-    const claims = jwt.verify(token, env.JWT_SECRET, { algorithms: ["HS256"] }) as AccessClaims & { type?: string };
+    const claims = jwt.verify(token, env.JWT_SECRET, { algorithms: ["HS256"] }) as AccessClaims & { type?: string; exp: number };
     if (claims.type === "access") {
       // Tokens from before Phase 0 have no role. They get the lower one until they expire.
-      return { userId: claims.userId, email: claims.email, role: claims.role === "admin" ? "admin" : "viewer" };
+      return { userId: claims.userId, email: claims.email, role: claims.role === "admin" ? "admin" : "viewer", expiresAt: claims.exp * 1000 };
     }
   } catch {
     // Every failure gets the same answer.

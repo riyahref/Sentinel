@@ -13,6 +13,7 @@ import { requestId } from "./middlewares/requestId";
 import { limitUser } from "./middlewares/rateLimit";
 import { requireAuth } from "./middlewares/requireAuth";
 import { env } from "./config/env";
+import { allowedOrigins } from "./config/origins";
 import { NotFoundError } from "./utils/errors";
 
 const app = express();
@@ -21,7 +22,7 @@ const signedIn = [requireAuth as RequestHandler, limitUser];
 app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
 app.use(requestId);
-app.use(cors({ origin: true, credentials: true }));
+app.use(cors({ origin: [...allowedOrigins], credentials: true }));
 app.use(express.json());
 app.use("/v1/auth", cookieParser());
 

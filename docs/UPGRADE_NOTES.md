@@ -23,6 +23,7 @@ Read this before upgrading an existing installation. The order matters.
 - **Everyone signs in again once.** Sessions moved into the database. They last 7 days without use and 30 days at most, end on logout, password change and when an account is disabled, and end completely when a replaced refresh token is used again.
 - **The refresh token is only a cookie now,** `HttpOnly`, `Secure` and `SameSite=Strict`. The login response has no `refreshToken`, and `/v1/auth/refresh` ignores its body. Without HTTPS, browsers keep the cookie only for `localhost`.
 - **`ALLOWED_ORIGINS` is required in production:** the dashboard's address, for example `https://sentinel.example.com`. `compose.production.yml` sets it. `JWT_REFRESH_SECRET` is no longer read; keep it for one release in case you roll back.
+- **Live updates need a login.** Socket.IO clients send the access token as `auth.token`, are disconnected when it expires, and get `UNAUTHORIZED` without one. REST and sockets accept browsers from `ALLOWED_ORIGINS` only.
 
 ## Before upgrading
 
