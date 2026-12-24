@@ -1,5 +1,6 @@
 import request from "supertest";
 import app from "../app";
+import { pool } from "../config/db";
 import { operator } from "./credentials";
 
 describe("Error Ingestion Endpoints Integration Tests", () => {
@@ -43,6 +44,21 @@ describe("Error Ingestion Endpoints Integration Tests", () => {
       expect(response.status).toBe(201);
       expect(response.body).toHaveProperty("id");
       expect(response.body.message).toBe(errorPayload.message);
+    });
+
+    it.each([
+      ["a year ahead", 365 * 24 * 60 * 60, true],
+      ["6 minutes ahead", 6 * 60, true],
+      ["4 minutes ahead, as a clock may be", 4 * 60, false],
+      ["an hour ago", -60 * 60, false],
+    ])("stores the server's time for an occurredAt too far in the future: %s", async (_name, seconds, replaced) => {
+      const occurredAt = new Date(Date.now() + seconds * 1000).toISOString();
+      const response = await request(app).post("/v1/errors").set("X-Sentinel-Key", apiKey).send({ message: "x", occurredAt });
+      expect(response.status).toBe(201);
+      const { rows } = await pool.query("SELECT occurred_at, abs(extract(epoch FROM now() - occurred_at)) < 30 AS is_now FROM error_events");
+      expect(rows[0].is_now).toBe(replaced);
+      if (!replaced) expect(rows[0].occurred_at.toISOString()).toBe(occurredAt);
+      expect(response.body.occurred_at).toBe(rows[0].occurred_at.toISOString());
     });
 
     it("should reject error ingestion when invalid or missing X-Sentinel-Key is provided", async () => {

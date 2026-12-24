@@ -124,7 +124,7 @@ New socket event: `incident:changed` with `{ incidentId, serviceId, status }`.
 
 ## 5. Phase 3
 
-`POST /v1/errors` keeps its contract and returns `issueId` as well. New optional fields: `release` (64 characters) and `errorType` (128), both stored. Limits: message 2,000 characters and stack 32,000. Longer values are cut and marked, not rejected.
+`POST /v1/errors` keeps its contract and returns `issueId` as well. An `occurredAt` more than 5 minutes in the future is replaced by the server's time, and the answer is still 201. New optional fields: `release` (64 characters) and `errorType` (128), both stored. Limits: message 2,000 characters and stack 32,000. Longer values are cut and marked, not rejected.
 
 | Endpoint | Auth | Contract |
 |---|---|---|

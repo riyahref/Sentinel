@@ -10,10 +10,13 @@ export type ErrorEventRow = {
   stack_trace: string | null;
 };
 
+/** An `occurredAt` further ahead than any clock should be is replaced by the server's time. */
+const MAX_CLOCK_LEAD = "5 minutes";
+
 export async function createErrorEvent(serviceId: string, input: ErrorEventInput): Promise<ErrorEventRow> {
   const query = `
     INSERT INTO error_events (service_id, occurred_at, route, message, stack_trace)
-    VALUES ($1, $2, $3, $4, $5)
+    VALUES ($1, CASE WHEN $2::timestamptz > now() + $6::interval THEN now() ELSE $2 END, $3, $4, $5)
     RETURNING id, service_id, occurred_at, route, message, stack_trace
   `;
   
@@ -23,6 +26,7 @@ export async function createErrorEvent(serviceId: string, input: ErrorEventInput
     input.route ?? null,
     input.message,
     input.stackTrace ?? null,
+    MAX_CLOCK_LEAD,
   ]);
 
   return result.rows[0];

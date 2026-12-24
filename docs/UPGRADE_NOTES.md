@@ -2,6 +2,14 @@
 
 Read this before upgrading an existing installation. The newest phase comes first. From a version before Phase 0, read both parts and do the steps of Phase 0 first.
 
+# Phase 3, "Error issues"
+
+Phase 3 follows Phase 1 directly. Phase 2 comes later.
+
+## What you will notice
+
+- **An error dated more than 5 minutes in the future gets the server's time.** The answer is still 201, and its `occurred_at` shows the stored time. Before, such an error kept its incident open until that date. Rows that are stored already stay, but alert rules ignore them.
+
 # Phase 1, "Reliable pipeline"
 
 ## Old history is deleted

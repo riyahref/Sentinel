@@ -35,13 +35,19 @@ export async function getEnabledAlertRulesForService(db: Queryable, serviceId: s
   return rows;
 }
 
+/**
+ * The API accepts a sender's clock that is up to 5 minutes fast. Rows further ahead were stored by older
+ * versions, and would otherwise count until their date is reached.
+ */
+const NOT_IN_THE_FUTURE = "occurred_at <= now() + interval '5 minutes'";
+
 /** Those with errors that may still count, or with an incident to resolve. A window is an hour at most. */
 export async function listServicesWithActiveErrorRules(db: Queryable): Promise<string[]> {
   const { rows } = await db.query<{ id: string }>(
     `SELECT DISTINCT r.service_id AS id FROM alert_rules r
      WHERE r.enabled AND r.type = 'error_rate_threshold' AND (
        EXISTS (SELECT 1 FROM incidents WHERE rule_id = r.id AND resolved_at IS NULL)
-       OR EXISTS (SELECT 1 FROM error_events WHERE service_id = r.service_id AND occurred_at > now() - interval '1 hour'))`
+       OR EXISTS (SELECT 1 FROM error_events WHERE service_id = r.service_id AND occurred_at > now() - interval '1 hour' AND ${NOT_IN_THE_FUTURE}))`
   );
   return rows.map(({ id }) => id);
 }
@@ -83,7 +89,7 @@ export async function getRecentErrorsForService(
 ): Promise<Array<{ occurredAt: Date }>> {
   const { rows } = await db.query<{ occurredAt: Date }>(
     `SELECT occurred_at AS "occurredAt" FROM error_events
-     WHERE service_id = $1 AND occurred_at >= now() - $2 * interval '1 second' LIMIT $3`,
+     WHERE service_id = $1 AND occurred_at >= now() - $2 * interval '1 second' AND ${NOT_IN_THE_FUTURE} LIMIT $3`,
     [serviceId, windowSeconds, limit]
   );
   return rows;
