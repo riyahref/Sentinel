@@ -26,6 +26,8 @@ app.set("trust proxy", env.TRUST_PROXY_HOPS);
 app.use(requestId);
 app.use(requestMetrics);
 app.use(cors({ origin: [...allowedOrigins], credentials: true, exposedHeaders: ["X-Next-Cursor"] }));
+// Before express.json(), because it reads its body itself.
+app.use("/v1/errors", errorsRouter);
 app.use(express.json());
 app.use("/v1/auth", cookieParser());
 
@@ -48,7 +50,6 @@ app.use("/v1/services/:serviceId/api-keys", signedIn, serviceApiKeysRouter);
 app.use("/v1/incidents", signedIn, incidentsRouter);
 app.use("/v1/api-keys", signedIn, apiKeysRouter);
 app.use("/v1/alert-rules", signedIn, singleAlertRuleRouter);
-app.use("/v1/errors", errorsRouter);
 
 app.use((_req, _res, next) => {
   next(new NotFoundError("Route not found"));

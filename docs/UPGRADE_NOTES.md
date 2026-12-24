@@ -9,7 +9,21 @@ Phase 3 follows Phase 1 directly. Phase 2 comes later.
 ## What you will notice
 
 - **An error dated more than 5 minutes in the future gets the server's time.** The answer is still 201, and its `occurred_at` shows the stored time. Before, such an error kept its incident open until that date. Rows that are stored already stay, but alert rules ignore them.
+- **Errors are grouped into issues.** The same bug on another line, with another number or in another build stays one issue. The grouping follows fixed rules and is not perfect: a changing name without quotes in the message makes an issue for each name.
+- **Long errors are cut and marked instead of refused:** the message at 2,000 characters, the stack at 32,000, the route at 2,048. A report may be 1 MB instead of 100 KB.
 - **The limit of 20 messages a minute holds for each notifier process,** as before. Two notifiers can send 40 a minute together, so run one unless you need a second for availability.
+
+## Upgrading
+
+Follow section 7 of [the deployment guide](../deploy/DEPLOYMENT_GUIDE.md). Migration 010 only adds tables and columns. New errors can't be stored while it builds an index on the stored ones, usually for a few seconds. Then give the errors that are already stored their issues, at any time and as often as you like:
+
+```bash
+sentinel run --rm -T api node packages/api/dist/scripts/backfillIssues.js
+```
+
+## Rolling back to Phase 1
+
+Roll back as described in section 7 of the deployment guide. The Phase 1 version works with the new tables, and nothing is lost. Errors that arrive meanwhile have no issue. Run the command above after you upgrade again.
 
 # Phase 1, "Reliable pipeline"
 

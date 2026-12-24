@@ -9,7 +9,8 @@
     "test": "jest --forceExit",
     "migrate": "node dist/scripts/migrate.js",
     "user:reset-password": "node dist/scripts/resetPassword.js",
-    "rules:check": "node dist/scripts/checkAlertRules.js"
+    "rules:check": "node dist/scripts/checkAlertRules.js",
+    "issues:backfill": "node dist/scripts/backfillIssues.js"
   },
   "dependencies": {
     "@sentinel/platform": "0.1.0",
