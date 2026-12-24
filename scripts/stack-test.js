@@ -184,6 +184,25 @@ async function checkLiveUpdates(headers) {
   }
 }
 
+/** The dashboard's own server forwards sockets too, for installations and development without nginx. */
+async function checkLiveUpdatesWithoutNginx(headers, transport) {
+  step(`live updates arrive over ${transport} through Next.js itself`);
+  const client = `
+    const socket = require("socket.io-client").io("http://127.0.0.1:3001", {
+      transports: ["${transport}"],
+      reconnection: false,
+      auth: { token: process.env.TOKEN },
+      extraHeaders: { Origin: "${settings.ALLOWED_ORIGINS}" },
+    });
+    const finish = (result) => { console.log(result); process.exit(); };
+    socket.on("connect_error", (error) => finish("refused: " + error.message + " " + (error.context?.status ?? "")));
+    socket.on("service:status_changed", () => finish("update over " + socket.io.engine.transport.name));
+    setTimeout(finish, 30000, "no update within 30s");`;
+  const token = headers.Authorization.replace("Bearer ", "");
+  const result = compose("exec", "-T", "-w", "/app/apps/dashboard", "-e", `TOKEN=${token}`, "dashboard", "node", "-e", client);
+  assert.equal(result.trim(), `update over ${transport}`);
+}
+
 function checkIsolation() {
   step("only nginx publishes ports");
   const all = containers();
@@ -277,6 +296,8 @@ async function main() {
     assert.equal(JSON.parse(blocked.text).error.code, "TARGET_NOT_ALLOWED");
 
     const serviceId = await checkLiveUpdates(headers);
+    await checkLiveUpdatesWithoutNginx(headers, "polling");
+    await checkLiveUpdatesWithoutNginx(headers, "websocket");
     checkIsolation();
     await runBrowserTests(headers);
     await checkRedeploy(serviceId);

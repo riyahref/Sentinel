@@ -10,8 +10,9 @@ const nextConfig = {
   async rewrites() {
     return [
       { source: "/v1/:path*", destination: `${apiBase}/v1/:path*` },
-      { source: "/socket.io/:path*", destination: `${apiBase}/socket.io/:path*` },
+      // First, because the pattern below also matches it and would drop the slash that Socket.IO needs.
       { source: "/socket.io/", destination: `${apiBase}/socket.io/` },
+      { source: "/socket.io/:path*", destination: `${apiBase}/socket.io/:path*` },
     ];
   },
 };
