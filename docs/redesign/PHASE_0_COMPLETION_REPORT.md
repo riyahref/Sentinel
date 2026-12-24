@@ -1,6 +1,6 @@
 # Phase 0 completion report: "Correct and safe"
 
-Date: 2026-12-24. Branch: `feat/phase-0-correct-and-safe`, not pushed. Verified commit: `55181ed`. Later commits change only documents.
+Date: 2026-12-24. Branch: `feat/phase-0-correct-and-safe`, pushed, not merged. First verified at `55181ed`, and again at `7fb2514` after the review fixes below. Later commits change only documents.
 
 ## 1. Verdict: CONDITIONAL PASS
 
@@ -8,12 +8,24 @@ All 20 tasks are implemented, and every check that can run on one machine passes
 
 | Condition | Owner | Next step |
 |---|---|---|
-| No independent review of batches 4 to 8. The owner stopped reviews on 2026-12-24. This covers sessions, roles, sockets, the production stack, deploys and backups | Repository owner | Have the security-relevant changes reviewed before going public, or accept the risk in writing |
+| The review of batches 4 to 8 happens outside this work. Its first five findings are fixed, below. This covers sessions, roles, sockets, the production stack, deploys and backups | Repository owner | Confirm that the review is complete and the fixes are accepted |
 | Deploy and rollback on a real server | Repository owner | Follow the deployment guide on a test server, sections 1 to 7 |
 | A public certificate from Let's Encrypt, and its renewal | Repository owner | Guide section 3, with a real domain |
 | Backups to off-host storage | Repository owner | Guide section 8: bucket with versioning, add-only credentials, one restore |
-| CI, image publishing and the deploy workflow on GitHub | Repository owner | Push the branch and open a pull request |
+| CI, image publishing and the deploy workflow on GitHub | Repository owner | Open a pull request |
 | 24 hours of observation | Repository owner | Leave the test server running for a day and read the logs |
+
+### Review findings after the first version of this report
+
+The separate review found five problems. Finding 1 was also an **unreported deviation**: the approved decision was to replace unsafe secrets in development. The code kept them with a warning instead, and this report didn't say so.
+
+| # | Finding | Fix | Commit | Test, which failed first |
+|---|---|---|---|---|
+| 1 | Outside production, a published, placeholder or short `JWT_SECRET` was still used, so anyone could sign a token | Every unsafe value is replaced by a random one, with a warning that doesn't show it. `docker-compose.yml` and `.env.example` publish no value. Production still refuses to start | `cc0d75e` | `startup.test.ts` |
+| 2 | Without nginx, Next.js dropped the slash of `/socket.io/`. The API answered 404 and live updates failed. The tests only went through nginx | The exact rule comes first | `996ec69` | `test:stack`: polling and WebSocket through Next.js itself |
+| 3 | A slow first refresh on the login page ended a login that had succeeded meanwhile | A refresh from before the latest sign-in or sign-out is ignored | `e640e3b` | `e2e/session.spec.ts`, with the 401 delayed by 4 seconds |
+| 4 | A disabled user with a valid access token could change the password | 401. The user row is locked, and the account and password hash are checked again before saving | `8050cec` | `accounts.test.ts`, also for a change that happens during the request |
+| 5 | An old local password stood in `docs/process/environment_refactoring_report.md` | Replaced by a placeholder. It stays in the Git history, and the owner is changing it | `7fb2514` | None, a document |
 
 ## 2. Tasks
 
@@ -93,19 +105,19 @@ N8 (24 h of data, 2 h to restore): the restore took under a minute on a small da
 
 ## 5. Tests
 
-From a clean clone at `da70df3`; the last commit `55181ed` adds one worker test, and the worker suite was run again there.
+Run at `7fb2514` in the working folder, after the review fixes. The clean-clone run was at `da70df3`, with 515 tests and 9 browser tests; it was not repeated. The original API and the coverage below were also measured before the review fixes.
 
 | Suite | Result |
 |---|---|
-| API | 306 pass |
+| API | 314 pass |
 | Platform | 152 pass |
 | Worker | 30 pass |
 | Collector | 10 pass |
 | Notifier | 3 pass, one of them the expected failure for E11 |
 | SDK | 1 pass |
 | Test safety and workflow checks | 14 pass |
-| **Total** | **516 pass, 0 fail, 0 skipped** |
-| Browser (Chromium, production stack) | 9 pass |
+| **Total** | **524 pass, 0 fail, 0 skipped** |
+| Browser (Chromium, production stack) | 10 pass |
 | Production stack, deploy, backup | 3 scripts pass |
 | Original API (`db6ba4f`) on the new schema | 27 pass |
 | Lint, types, shellcheck, actionlint | Pass |
@@ -136,7 +148,8 @@ Startup files and command-line scripts count as uncovered where tests run them a
 ## 7. Deviations, decisions and problems not fixed
 
 **Deviations**
-- Reviews after batch 3 were not run, by the owner's decision. The review after batch 3 found one High problem, a target that could end the collector; it is fixed.
+- Unsafe development secrets were kept instead of replaced, until review finding 1. See section 1.
+- Reviews after batch 3 were not run during the implementation, by the owner's decision. The review after batch 3 found one High problem, a target that could end the collector; it is fixed.
 - The dump `deploy.sh` makes before a deploy is not encrypted. It stays on the server, readable only by its owner.
 - Coverage reports were committed by mistake in `5eb5b99` and removed in `9f53c39`. They are still in the branch's history and hold no secrets.
 
@@ -151,7 +164,7 @@ Startup files and command-line scripts count as uncovered where tests run them a
 - `scripts/verify/verify_phase5.ts` and `verify_phase6.ts` have been broken since login was added, before this phase.
 - `npm ls` calls the overridden postcss "invalid", because Next.js pins an older one. `npm ci` works.
 
-**Old secrets in Git history.** History was not rewritten. Treat every value in these places as public, and never use one again: `docker-compose.yml` (JWT secrets, database password), `.github/workflows/ci.yml` (test JWT secrets, database password), `docs/process/environment_refactoring_report.md` and its older copy in the root folder (database password), `scripts/verify/measure_service_list.ts` (test values), and the old default admin password in the API source. The API refuses the published JWT secrets and the default password in production. No Slack webhook address was found.
+**Old secrets in Git history.** History was not rewritten. Treat every value in these places as public, and never use one again. They are no longer in the current `docker-compose.yml` (JWT secrets), `.env.example` and the process report, but remain in the history: `docker-compose.yml` (JWT secrets, database password), `.github/workflows/ci.yml` (test JWT secrets, database password), `docs/process/environment_refactoring_report.md` and its older copy in the root folder (database password), `scripts/verify/measure_service_list.ts` (test values), and the old default admin password in the API source. The API refuses the published JWT secrets and the default password in production. No Slack webhook address was found.
 
 ## 8. Not verified
 
