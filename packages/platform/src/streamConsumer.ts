@@ -6,12 +6,13 @@ import { pause } from "./time";
 
 const DEAD_CONSUMER_IDLE_MS = 24 * 60 * 60 * 1000;
 const MAX_TRANSIENT_RETRIES = 5;
+const ATTEMPTS_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 export interface StreamMessage {
   stream: string;
   id: string;
   payload: unknown;
-  /** How often this message was handed to a consumer, this time included. */
+  /** How often a consumer began to handle this message, this time included. */
   deliveries: number;
 }
 
@@ -56,7 +57,15 @@ interface RawMessage {
   id: string;
   /** Null when the entry was trimmed while it was pending. */
   fields: string[] | null;
+  /** As counted by Redis, for everything read together: also for messages that nobody began to handle. */
   deliveries: number;
+}
+
+interface Group {
+  message: StreamMessage;
+  text: string;
+  ids: string[];
+  redelivered: string[];
 }
 
 type StreamReply = Array<[string, Array<[string, string[] | null]>]> | null;
@@ -216,8 +225,8 @@ export class StreamConsumer {
   }
 
   private async process(raw: RawMessage[]): Promise<void> {
-    const groups: Array<{ message: StreamMessage; text: string; ids: string[] }> = [];
-    const byKey = new Map<string, (typeof groups)[number]>();
+    const groups: Group[] = [];
+    const byKey = new Map<string, Group>();
     for (const { stream, id, fields, deliveries } of raw) {
       if (this.signal.aborted) return;
       if (!fields) {
@@ -228,11 +237,6 @@ export class StreamConsumer {
       const at = fields.findIndex((name, i) => i % 2 === 0 && name === "payload");
       const text = at === -1 ? "" : fields[at + 1];
       const failed = { stream, id, payload: at === -1 ? JSON.stringify(fields) : text, deliveries };
-      if (deliveries > this.maxDeliveries) {
-        // Its consumers died before they could report a failure, so handling it again isn't safe.
-        await this.deadLetter({ ...failed, deliveries: deliveries - 1, error: "Every consumer stopped while handling it" });
-        continue;
-      }
       let message: StreamMessage;
       try {
         message = { stream, id, payload: JSON.parse(text), deliveries };
@@ -245,25 +249,54 @@ export class StreamConsumer {
       if (existing) {
         Object.assign(existing, { message, text });
         existing.ids.push(id);
+        if (deliveries > 1) existing.redelivered.push(id);
         continue;
       }
-      const group = { message, text, ids: [id] };
+      const group = { message, text, ids: [id], redelivered: deliveries > 1 ? [id] : [] };
       groups.push(group);
       if (key !== null) byKey.set(`${stream} ${key}`, group);
     }
     for (const group of groups) {
       if (this.signal.aborted) return;
-      await this.handle(group.message, group.text, group.ids);
+      await this.handle(group);
     }
   }
 
-  private async handle(message: StreamMessage, text: string, ids: string[]): Promise<void> {
+  private attemptsKey(stream: string): string {
+    return `attempts:${this.options.group}:${stream}`;
+  }
+
+  /**
+   * Counts this attempt and returns its number. Stored before the work begins, because a message that
+   * stops the process can't be counted afterwards. The count of Redis itself would also blame the
+   * messages that were read together with such a one.
+   */
+  private async countAttempt(stream: string, redelivered: string[]): Promise<number> {
+    if (redelivered.length === 0) return 1;
+    const transaction = this.options.redis.multi();
+    redelivered.forEach((id) => transaction.hincrby(this.attemptsKey(stream), id, 1));
+    const results = await transaction.expire(this.attemptsKey(stream), ATTEMPTS_TTL_SECONDS).exec();
+    // The first one isn't stored, which saves the call for every message that works at once.
+    return 1 + Math.max(...results!.slice(0, redelivered.length).map(([, count]) => Number(count)));
+  }
+
+  private async handle({ message, text, ids, redelivered }: Group): Promise<void> {
     const { redis, group, logger, isTransient } = this.options;
-    const { stream, id, deliveries } = message;
+    const { stream, id } = message;
+    const deliveries = await this.countAttempt(stream, redelivered);
+    message.deliveries = deliveries;
+    const forget = () => (redelivered.length > 0 ? redis.hdel(this.attemptsKey(stream), ...redelivered) : null);
+    if (deliveries > this.maxDeliveries) {
+      // Its consumers died before they could report a failure, so handling it again isn't safe.
+      await this.deadLetter({ stream, id, payload: text, deliveries: deliveries - 1, error: "Every consumer stopped while handling it" });
+      await forget();
+      return;
+    }
     for (let retries = 0; ; retries++) {
       try {
         await this.options.handle(message);
         await redis.xack(stream, group, ...ids);
+        await forget();
         return;
       } catch (error) {
         const reason = describeError(error);
@@ -276,6 +309,7 @@ export class StreamConsumer {
         }
         if (error instanceof PoisonMessageError || deliveries >= this.maxDeliveries) {
           await this.deadLetter({ stream, id, payload: text, deliveries, error: reason });
+          await forget();
           return;
         }
         logger.error({ stream, id, deliveries, error: reason }, "Handling a message failed. It will be tried again");

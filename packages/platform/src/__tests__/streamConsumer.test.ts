@@ -136,14 +136,44 @@ it("gives up on a message after 5 failed deliveries, while others go on", async 
   expect(await pending()).toBe(0);
 });
 
+/** Starts a consumer whose process stops in the middle of the first message it handles. */
+async function handleAndDie(consumer: string): Promise<void> {
+  const died = new AbortController();
+  let began!: () => void;
+  const begun = new Promise<void>((resolve) => (began = resolve));
+  const process = new StreamConsumer({
+    redis, group: GROUP, consumer, streams: [STREAM], logger: pino({ level: "silent" }), blockMs: 20, claimIdleMs: 0, claimIntervalMs: 20,
+    handle: () => {
+      began();
+      return new Promise(() => {});
+    },
+  });
+  void process.run(died.signal);
+  await begun;
+  died.abort();
+}
+
 it("doesn't handle a message again that stopped 5 consumers", async () => {
-  await send({ deadly: true });
-  await readAndDie("first");
-  const [[id]] = await redis.xrange(STREAM, "-", "+");
-  await redis.call("XCLAIM", STREAM, GROUP, "fifth", 0, id, "RETRYCOUNT", 5);
-  start();
+  await send({ n: 1 });
+  for (let n = 0; n < 5; n++) await handleAndDie(`dead-${n}`);
+  start({ claimIdleMs: 0 });
   await until(async () => (await listDeadLetters(redis, STREAM)).length === 1);
   expect(handled).toEqual([]);
+  expect((await listDeadLetters(redis, STREAM))[0]).toMatchObject({ error: "Every consumer stopped while handling it", deliveries: 5 });
+  expect(await pending()).toBe(0);
+});
+
+it("doesn't blame messages that were only read together with the one that stopped the consumers", async () => {
+  for (let n = 1; n <= 10; n++) await send({ n });
+  for (let n = 0; n < 5; n++) await handleAndDie("restarted");
+  start({ consumer: "restarted" });
+  await until(() => handled.length === 9);
+  await settle();
+  expect(payloads()).toEqual(Array.from({ length: 9 }, (_, n) => ({ n: n + 2 })));
+  expect((await listDeadLetters(redis, STREAM)).map(({ payload }) => payload)).toEqual(['{"n":1}']);
+  expect(await pending()).toBe(0);
+  // Nothing stays behind for messages that are finished.
+  expect(await redis.keys("attempts:*")).toEqual([]);
 });
 
 it("pauses during an outage without using up deliveries, then continues", async () => {

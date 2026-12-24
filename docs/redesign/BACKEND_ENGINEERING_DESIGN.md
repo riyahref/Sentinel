@@ -63,7 +63,7 @@ A single implementation in `packages/platform`:
 |---|---|---|
 | Consumer name | Stable per container, not random | Random names leave dead consumers behind |
 | Recovery | `XAUTOCLAIM` every 30s, idle over 60s | Longer than any normal transaction |
-| Retry cap | 5 deliveries, then `dlq:<stream>` | Closes the gap seen in M-U-Rony/uptime |
+| Retry cap | 5 attempts to handle a message, then `dlq:<stream>`. Counted by the consumer in `attempts:<group>:<stream>`, because the delivery count of Redis rises for everything that was read together | Closes the gap seen in M-U-Rony/uptime |
 | Trimming | `MAXLEN ~ 100000` | About 8 hours at 100 services and 30s intervals |
 | Connection | One dedicated client for blocking reads | A blocking read delays other commands on the same client |
 
