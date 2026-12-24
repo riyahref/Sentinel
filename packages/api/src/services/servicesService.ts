@@ -1,9 +1,10 @@
 import { CreateServiceInput } from "@sentinel/shared";
 import * as servicesRepository from "../repositories/servicesRepository";
-import * as checksRepository from "../repositories/checksRepository";
-import * as incidentsRepository from "../repositories/incidentsRepository";
+import { ServiceHealth } from "../repositories/servicesRepository";
 import { generateApiKey, hashApiKey } from "../utils/crypto";
-import { calculateUptimePercentage, calculateLatencyPercentiles } from "./metricsCalculator";
+import { calculateCoverage, calculateUptimePercentage, determineStatus } from "./metricsCalculator";
+
+const DAY_SECONDS = 86_400;
 
 export async function createService(input: CreateServiceInput) {
   const apiKey = generateApiKey();
@@ -16,62 +17,42 @@ export async function createService(input: CreateServiceInput) {
   };
 }
 
-export async function getServiceDetails(serviceId: string) {
-  const service = await servicesRepository.getServiceById(serviceId);
-  if (!service) return null;
-
-  const checks24h = await checksRepository.getChecksForService(serviceId, "24 hours", 500);
-  const checks7d = await checksRepository.getChecksForService(serviceId, "7 days", 1000);
-  const checks30d = await checksRepository.getChecksForService(serviceId, "30 days", 2000);
-
-  const incidents = await incidentsRepository.getIncidentsForService(serviceId);
-  const openIncidents = incidents.filter((inc) => inc.resolved_at === null);
-
-  const latestCheck = checks24h[0] || await checksRepository.getLatestCheckForService(serviceId);
-
-  let status: "UP" | "DOWN" | "DEGRADED" = "UP";
-  if (latestCheck) {
-    if (!latestCheck.success) {
-      status = "DOWN";
-    } else if (openIncidents.length > 0 || (latestCheck.latency_ms && latestCheck.latency_ms > 1000)) {
-      status = "DEGRADED";
-    }
-  }
-
-  const uptime24h = calculateUptimePercentage(checks24h);
-  const uptime7d = calculateUptimePercentage(checks7d);
-  const uptime30d = calculateUptimePercentage(checks30d);
-  const latencies = calculateLatencyPercentiles(checks24h);
+function presentService(health: ServiceHealth) {
+  const { service, latestCheck, counts, ageSeconds } = health;
+  const coverage = (total: number, days: number) =>
+    calculateCoverage({
+      total,
+      intervalSeconds: service.check_interval_seconds,
+      windowSeconds: days * DAY_SECONDS,
+      ageSeconds,
+    });
+  // 0 means no data here, as before. Only uptime may be null in the API contract.
+  const [p50, p95, p99] = health.percentiles ?? [0, 0, 0];
 
   return {
     ...service,
-    status,
+    status: determineStatus(health),
     lastCheckAt: latestCheck ? latestCheck.checked_at : null,
     latestCheck,
     uptime: {
-      "24h": uptime24h,
-      "7d": uptime7d,
-      "30d": uptime30d,
+      "24h": calculateUptimePercentage(counts["24h"]),
+      "7d": calculateUptimePercentage(counts["7d"]),
+      "30d": calculateUptimePercentage(counts["30d"]),
     },
-    latency: latencies,
+    coverage: {
+      "24h": coverage(counts["24h"].total, 1),
+      "7d": coverage(counts["7d"].total, 7),
+      "30d": coverage(counts["30d"].total, 30),
+    },
+    latency: { p50, p95, p99 },
   };
 }
 
+export async function getServiceDetails(serviceId: string) {
+  const health = await servicesRepository.getServiceWithHealth(serviceId);
+  return health ? presentService(health) : null;
+}
+
 export async function listServices() {
-  const services = await servicesRepository.listServices();
-
-  const enrichedServices = await Promise.all(
-    services.map(async (service) => {
-      const details = await getServiceDetails(service.id);
-      return details || {
-        ...service,
-        status: "UP",
-        lastCheckAt: null,
-        uptime: { "24h": 100, "7d": 100, "30d": 100 },
-        latency: { p50: 0, p95: 0, p99: 0 },
-      };
-    })
-  );
-
-  return enrichedServices;
+  return (await servicesRepository.listServicesWithHealth()).map(presentService);
 }

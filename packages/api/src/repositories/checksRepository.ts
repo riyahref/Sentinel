@@ -26,15 +26,3 @@ export async function getChecksForService(
   const result = await pool.query<CheckRow>(query, [serviceId, rangeWindow, limit]);
   return result.rows;
 }
-
-export async function getLatestCheckForService(serviceId: string): Promise<CheckRow | null> {
-  const query = `
-    SELECT id, service_id, checked_at, status_code, latency_ms, success, error_message, created_at
-    FROM checks
-    WHERE service_id = $1
-    ORDER BY checked_at DESC
-    LIMIT 1
-  `;
-  const result = await pool.query<CheckRow>(query, [serviceId]);
-  return result.rows[0] || null;
-}

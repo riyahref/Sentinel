@@ -9,6 +9,7 @@ import {
   fetchServiceChecks,
   fetchServiceErrors,
   fetchServiceIncidents,
+  formatUptime,
   Service,
   Check,
   ErrorEvent,
@@ -126,6 +127,8 @@ export default function ServiceDetailPage() {
 
   const isUp = service.status === "UP";
   const isDown = service.status === "DOWN";
+  const isUnknown = service.status === "UNKNOWN";
+  const latencyText = (value: number | undefined) => (service.uptime?.["24h"] === null ? "–" : value ?? 0);
 
   return (
     <div className="space-y-8">
@@ -149,12 +152,12 @@ export default function ServiceDetailPage() {
                 <h1 className="text-2xl md:text-3xl font-extrabold text-white">{service.name}</h1>
                 <span
                   className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide flex items-center gap-1.5 ${
-                    isUp ? "badge-up" : isDown ? "badge-down" : "badge-degraded"
+                    isUp ? "badge-up" : isDown ? "badge-down" : isUnknown ? "badge-unknown" : "badge-degraded"
                   }`}
                 >
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      isUp ? "bg-emerald-400" : isDown ? "bg-red-500 animate-ping" : "bg-amber-400"
+                      isUp ? "bg-emerald-400" : isDown ? "bg-red-500 animate-ping" : isUnknown ? "bg-slate-400" : "bg-amber-400"
                     }`}
                   />
                   {service.status}
@@ -195,8 +198,11 @@ export default function ServiceDetailPage() {
           <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
             24h Uptime
           </div>
-          <div className="text-2xl font-extrabold text-white">{service.uptime?.["24h"] ?? 100}%</div>
-          <div className="text-[11px] text-slate-500 mt-1">7d: {service.uptime?.["7d"]}% | 30d: {service.uptime?.["30d"]}%</div>
+          <div className="text-2xl font-extrabold text-white">{formatUptime(service.uptime?.["24h"])}</div>
+          <div className="text-[11px] text-slate-500 mt-1">7d: {formatUptime(service.uptime?.["7d"])} | 30d: {formatUptime(service.uptime?.["30d"])}</div>
+          <div className="text-[11px] text-slate-500">
+            Checks cover {Math.round((service.coverage?.["24h"] ?? 0) * 100)}% of the last 24h
+          </div>
         </div>
 
         <div className="glass-panel p-5 rounded-2xl border-slate-800">
@@ -204,7 +210,7 @@ export default function ServiceDetailPage() {
             P50 Latency
           </div>
           <div className="text-2xl font-extrabold text-blue-400">
-            {service.latency?.p50 ?? 0} <span className="text-xs text-slate-400 font-normal">ms</span>
+            {latencyText(service.latency?.p50)} <span className="text-xs text-slate-400 font-normal">ms</span>
           </div>
           <div className="text-[11px] text-slate-500 mt-1">Median response time</div>
         </div>
@@ -214,7 +220,7 @@ export default function ServiceDetailPage() {
             P95 Latency
           </div>
           <div className="text-2xl font-extrabold text-amber-400">
-            {service.latency?.p95 ?? 0} <span className="text-xs text-slate-400 font-normal">ms</span>
+            {latencyText(service.latency?.p95)} <span className="text-xs text-slate-400 font-normal">ms</span>
           </div>
           <div className="text-[11px] text-slate-500 mt-1">95th percentile latency</div>
         </div>
@@ -224,7 +230,7 @@ export default function ServiceDetailPage() {
             P99 Latency
           </div>
           <div className="text-2xl font-extrabold text-purple-400">
-            {service.latency?.p99 ?? 0} <span className="text-xs text-slate-400 font-normal">ms</span>
+            {latencyText(service.latency?.p99)} <span className="text-xs text-slate-400 font-normal">ms</span>
           </div>
           <div className="text-[11px] text-slate-500 mt-1">99th percentile worst latency</div>
         </div>

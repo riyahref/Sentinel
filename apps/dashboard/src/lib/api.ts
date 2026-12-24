@@ -37,9 +37,16 @@ export interface Service {
   check_interval_seconds: number;
   expected_status_code: number;
   timeout_ms: number;
-  status: "UP" | "DOWN" | "DEGRADED";
+  status: "UP" | "DOWN" | "DEGRADED" | "UNKNOWN";
   lastCheckAt: string | null;
+  /** Percent. Null when no check ran in that window. */
   uptime: {
+    "24h": number | null;
+    "7d": number | null;
+    "30d": number | null;
+  };
+  /** Share of each window, from 0 to 1, that checks account for. */
+  coverage: {
     "24h": number;
     "7d": number;
     "30d": number;
@@ -51,6 +58,10 @@ export interface Service {
   };
   apiKey?: string;
   created_at: string;
+}
+
+export function formatUptime(value: number | null | undefined): string {
+  return value === null || value === undefined ? "No data" : `${value}%`;
 }
 
 export interface Check {

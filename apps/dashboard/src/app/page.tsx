@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { io } from "socket.io-client";
-import { fetchServices, createService, Service } from "@/lib/api";
+import { fetchServices, createService, formatUptime, Service } from "@/lib/api";
 import {
   Activity,
   Plus,
@@ -192,6 +192,7 @@ export default function ServicesPage() {
           {services.map((svc) => {
             const isUp = svc.status === "UP";
             const isDown = svc.status === "DOWN";
+            const isUnknown = svc.status === "UNKNOWN";
 
             return (
               <div
@@ -221,12 +222,14 @@ export default function ServicesPage() {
                           ? "badge-up"
                           : isDown
                           ? "badge-down"
+                          : isUnknown
+                          ? "badge-unknown"
                           : "badge-degraded"
                       }`}
                     >
                       <span
                         className={`w-2 h-2 rounded-full ${
-                          isUp ? "bg-emerald-400" : isDown ? "bg-red-500 animate-ping" : "bg-amber-400"
+                          isUp ? "bg-emerald-400" : isDown ? "bg-red-500 animate-ping" : isUnknown ? "bg-slate-400" : "bg-amber-400"
                         }`}
                       />
                       {svc.status}
@@ -256,19 +259,19 @@ export default function ServicesPage() {
                     <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800/60">
                       <div className="text-[10px] text-slate-500 font-bold uppercase">24h</div>
                       <div className="text-sm font-extrabold text-white">
-                        {svc.uptime?.["24h"] ?? 100}%
+                        {formatUptime(svc.uptime?.["24h"])}
                       </div>
                     </div>
                     <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800/60">
                       <div className="text-[10px] text-slate-500 font-bold uppercase">7d</div>
                       <div className="text-sm font-extrabold text-white">
-                        {svc.uptime?.["7d"] ?? 100}%
+                        {formatUptime(svc.uptime?.["7d"])}
                       </div>
                     </div>
                     <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800/60">
                       <div className="text-[10px] text-slate-500 font-bold uppercase">30d</div>
                       <div className="text-sm font-extrabold text-white">
-                        {svc.uptime?.["30d"] ?? 100}%
+                        {formatUptime(svc.uptime?.["30d"])}
                       </div>
                     </div>
                   </div>

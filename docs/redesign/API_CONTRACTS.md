@@ -64,6 +64,13 @@ These apply to every endpoint, so sections below list only special cases.
 | `POST /v1/users` | admin | `{ email, password (min 12), role }` → 201; 409 if the email exists |
 | `PATCH /v1/users/:id` | admin | `{ role?, disabled? }`. Disabling ends sessions. 409 for the last active admin |
 
+**Uptime, coverage and status** (added 2026-12-24, task 0.4)
+
+- `uptime` is a percentage over every check in the window, or `null` without checks.
+- `coverage` runs from 0 to 1: checks × current interval ÷ window. The window starts at service creation for a younger service, and the value is capped at 1. Changing the interval distorts it until the window has passed. Phase 2 stores the real covered time.
+- `status` is `UNKNOWN` without checks, or when the latest is older than 3 intervals.
+- `latency` stays `0` without checks in the last 24 hours, as before. Read it together with `uptime["24h"]`, which is then `null`.
+
 **Alert-rule bodies (changed)** are validated by type:
 
 ```json

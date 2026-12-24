@@ -1,52 +1,44 @@
-export interface SimpleCheck {
-  success: boolean;
-  latency_ms?: number | null;
+export type ServiceStatus = "UP" | "DOWN" | "DEGRADED" | "UNKNOWN";
+
+const SLOW_CHECK_MS = 1000;
+
+/** Percentage with two decimals, or null without checks: missing data is not good data. */
+export function calculateUptimePercentage({ total, ok }: { total: number; ok: number }): number | null {
+  if (total === 0) {
+    return null;
+  }
+  return Math.round((ok / total) * 10000) / 100;
 }
 
 /**
-  Pure calculation function for service uptime percentage.
-  Returns percentage rounded to 2 decimal places.
+ * Share of the window, from 0 to 1, that checks account for. The window starts at service creation
+ * for a younger service. Assumes the current interval for every check, so changing the interval
+ * distorts the figure until the window has passed.
  */
-export function calculateUptimePercentage(checks: SimpleCheck[]): number {
-  if (!checks || checks.length === 0) {
-    return 100.0;
+export function calculateCoverage(input: {
+  total: number;
+  intervalSeconds: number;
+  windowSeconds: number;
+  ageSeconds: number;
+}): number {
+  if (input.total === 0) {
+    return 0;
   }
-  const successfulCount = checks.filter((c) => c.success).length;
-  const percentage = (successfulCount / checks.length) * 100;
-  return Math.round(percentage * 100) / 100;
+  const window = Math.min(input.windowSeconds, input.ageSeconds);
+  const share = (input.total * input.intervalSeconds) / window;
+  return window > 0 && share < 1 ? Math.round(share * 10000) / 10000 : 1;
 }
 
-/**
-  Pure calculation function for latency percentiles (p50, p95, p99).
-  Sorts valid latencies and returns nearest rank percentiles.
- */
-export function calculateLatencyPercentiles(checks: SimpleCheck[]): {
-  p50: number;
-  p95: number;
-  p99: number;
-} {
-  if (!checks || checks.length === 0) {
-    return { p50: 0, p95: 0, p99: 0 };
+export function determineStatus(input: {
+  latestCheck: { success: boolean; latency_ms: number | null } | null;
+  isStale: boolean;
+  hasOpenIncident: boolean;
+}): ServiceStatus {
+  if (!input.latestCheck || input.isStale) {
+    return "UNKNOWN";
   }
-
-  const latencies = checks
-    .map((c) => c.latency_ms)
-    .filter((l): l is number => typeof l === "number" && !isNaN(l))
-    .sort((a, b) => a - b);
-
-  if (latencies.length === 0) {
-    return { p50: 0, p95: 0, p99: 0 };
+  if (!input.latestCheck.success) {
+    return "DOWN";
   }
-
-  const getPercentile = (p: number) => {
-    const idx = Math.ceil((p / 100) * latencies.length) - 1;
-    const boundedIdx = Math.max(0, Math.min(latencies.length - 1, idx));
-    return latencies[boundedIdx];
-  };
-
-  return {
-    p50: getPercentile(50),
-    p95: getPercentile(95),
-    p99: getPercentile(99),
-  };
+  return input.hasOpenIncident || (input.latestCheck.latency_ms ?? 0) > SLOW_CHECK_MS ? "DEGRADED" : "UP";
 }
