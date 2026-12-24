@@ -16,6 +16,7 @@ import {
 } from "@/lib/api";
 import { AlertRules } from "@/components/AlertRules";
 import { ApiKeys } from "@/components/ApiKeys";
+import { Issues } from "@/components/Issues";
 import { ServiceActions } from "@/components/ServiceActions";
 import { useAuth } from "@/context/AuthContext";
 import { connectLiveUpdates } from "@/lib/liveUpdates";
@@ -401,6 +402,8 @@ export default function ServiceDetailPage() {
         <AlertRules serviceId={id} canEdit={user?.role === "admin"} />
         {user?.role === "admin" && <ApiKeys serviceId={id} />}
       </div>
+
+      <Issues serviceId={id} reloadOn={service} />
 
       {/* Recent Errors Section */}
       <div className="glass-panel p-6 rounded-2xl space-y-4">
