@@ -28,6 +28,7 @@ export async function createService(userId: string, input: CreateServiceInput) {
   const apiKeyHash = hashApiKey(apiKey);
   const service = await withTransaction(async (db) => {
     const created = await servicesRepository.createService(db, input, apiKeyHash);
+    await servicesRepository.scheduleCheck(db, created.id, 0);
     await recordAudit(db, {
       userId,
       action: "service.created",
@@ -66,6 +67,12 @@ export async function updateService(userId: string, serviceId: string, change: U
       }
     }
     const updated = await servicesRepository.updateService(db, serviceId, change);
+    // The schedule belongs to the old values otherwise: a day could pass before a new interval counts.
+    if (updated.url !== current.url) {
+      await servicesRepository.scheduleCheck(db, serviceId, 0);
+    } else if (updated.check_interval_seconds !== current.check_interval_seconds) {
+      await servicesRepository.scheduleCheck(db, serviceId, updated.check_interval_seconds);
+    }
     await recordAudit(db, {
       userId,
       action: "service.updated",

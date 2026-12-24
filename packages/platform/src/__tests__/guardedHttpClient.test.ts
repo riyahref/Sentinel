@@ -244,6 +244,16 @@ describe("Sentinel's own Postgres and Redis", () => {
     await guarded.checkUrl("http://127.0.0.1:6380/");
   });
 
+  it("are recognised by the ?host= and ?port= that pg accepts", async () => {
+    for (const url of [
+      `postgres://u:p@elsewhere.invalid/db?host=127.0.0.1&port=${port}`,
+      `postgres://u:p@elsewhere.invalid:${port}/db?host=127.0.0.1`,
+      `postgres://u:p@/db?host=127.0.0.1&port=${port}`,
+    ]) {
+      await expect(client({ ownServices: [url] }).checkUrl(`http://127.0.0.1:${port}/`)).rejects.toThrow("Sentinel's own database");
+    }
+  });
+
   it("stay blocked while their name can't be resolved for a moment", async () => {
     let resolvable = true;
     const guarded = client({

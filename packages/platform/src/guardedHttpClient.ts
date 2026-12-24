@@ -74,6 +74,21 @@ function parseTarget(url: string, base?: URL): URL {
   return target;
 }
 
+/** Where a Postgres or Redis URL leads. pg lets ?host= and ?port= replace the ones in front, even when those are missing. */
+function locationOf(value: string): { host: string; port: number } {
+  const text = value.replace("@/", "@localhost/");
+  if (!URL.canParse(text)) {
+    // Without the value: it holds a password, and startup errors are printed.
+    throw new Error("DATABASE_URL or REDIS_URL is not a valid URL. Percent-encode special characters in the password");
+  }
+  const url = new URL(text);
+  const override = url.protocol.startsWith("postgres") ? url.searchParams : new URLSearchParams();
+  return {
+    host: hostOf(override.get("host") || decodeURIComponent(url.hostname)),
+    port: Number(override.get("port") || url.port) || DEFAULT_PORTS[url.protocol],
+  };
+}
+
 /** True for every address that reaches this machine's own ports. */
 function isThisMachine(address: string): boolean {
   const parsed = parseAddress(address);
@@ -99,18 +114,7 @@ export function createGuardedHttpClient({
   resolve = resolveWithDns,
   checkTimeoutMs = 3000,
 }: GuardedClientOptions): GuardedHttpClient {
-  const own = ownServices.map((value) => {
-    if (!URL.canParse(value)) {
-      // Without the value: it holds a password, and startup errors are printed.
-      throw new Error("DATABASE_URL or REDIS_URL is not a valid URL. Percent-encode special characters in the password");
-    }
-    const url = new URL(value);
-    return {
-      host: hostOf(url.hostname),
-      port: Number(url.port) || DEFAULT_PORTS[url.protocol],
-      lastKnown: null as string[] | null,
-    };
-  });
+  const own = ownServices.map((value) => ({ ...locationOf(value), lastKnown: null as string[] | null }));
 
   async function isOwnService(address: string, port: number): Promise<boolean> {
     for (const service of own.filter((candidate) => candidate.port === port)) {

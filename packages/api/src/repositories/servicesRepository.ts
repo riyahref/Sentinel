@@ -57,6 +57,15 @@ export async function updateService(db: Queryable, id: string, change: UpdateSer
   return result.rows[0];
 }
 
+/** Sets when the next check is due, and adds the schedule of a new service. */
+export async function scheduleCheck(db: Queryable, serviceId: string, inSeconds: number): Promise<void> {
+  await db.query(
+    `INSERT INTO check_schedules (service_id, next_check_at) VALUES ($1, now() + $2 * interval '1 second')
+     ON CONFLICT (service_id) DO UPDATE SET next_check_at = excluded.next_check_at`,
+    [serviceId, inSeconds]
+  );
+}
+
 /** Its checks, errors, rules and incidents go with it. */
 export async function deleteService(db: Queryable, id: string): Promise<ServiceRow | null> {
   const result = await db.query<ServiceRow>(`DELETE FROM services WHERE id = $1 RETURNING ${SERVICE_COLUMNS}`, [id]);
@@ -72,7 +81,7 @@ const servicesWithHealthQuery = (filter: string) => `
          s.created_at, s.updated_at,
          extract(epoch FROM now() - s.created_at)::float8 AS age_seconds,
          latest.id AS check_id, latest.checked_at, latest.status_code, latest.latency_ms, latest.success,
-         latest.error_message, latest.created_at AS check_created_at,
+         latest.error_message, latest.error_code, latest.created_at AS check_created_at,
          coalesce(latest.checked_at < now() - 3 * s.check_interval_seconds * interval '1 second', true) AS is_stale,
          EXISTS (SELECT 1 FROM incidents i WHERE i.service_id = s.id AND i.resolved_at IS NULL) AS has_open_incident,
          coalesce(counts.total_24h, 0)::int AS total_24h, coalesce(counts.ok_24h, 0)::int AS ok_24h,
@@ -112,6 +121,7 @@ type ServiceHealthQueryRow = ServiceRow & {
   latency_ms: number;
   success: boolean;
   error_message: string | null;
+  error_code: string | null;
   check_created_at: string;
   is_stale: boolean;
   has_open_incident: boolean;
@@ -162,6 +172,7 @@ function toServiceHealth(row: ServiceHealthQueryRow): ServiceHealth {
           latency_ms: row.latency_ms,
           success: row.success,
           error_message: row.error_message,
+          error_code: row.error_code,
           created_at: row.check_created_at,
         }
       : null,

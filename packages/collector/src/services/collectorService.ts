@@ -1,161 +1,150 @@
-import { CHECKS_STREAM_NAME, CheckResultInput } from "@sentinel/shared";
-import { TargetNotAllowedError, withoutQuery } from "@sentinel/platform";
+import dns from "dns";
+import net from "net";
+import { CheckResultInput } from "@sentinel/shared";
+import { TargetNotAllowedError, describeError, parseAddress, pause, withoutQuery } from "@sentinel/platform";
 import { env } from "../config/env";
 import { targetClient } from "../config/targets";
 import { redis } from "../config/redis";
 import { logger } from "../config/logger";
-import * as servicesRepository from "../repositories/servicesRepository";
-import { ServiceRow } from "../repositories/servicesRepository";
+import { DueService, claimDueServices } from "../repositories/schedulesRepository";
 import { CheckLimiter } from "./checkLimiter";
+import { ResultPublisher } from "./resultPublisher";
 
-const MAX_PER_HOST = 5;
+const MAX_PER_ADDRESS = 5;
+/** Docker ends a container 10 seconds after asking it to stop. */
+const SHUTDOWN_WAIT_MS = 8000;
 
-const activeIntervals = new Map<string, NodeJS.Timeout>();
-const serviceHashes = new Map<string, string>();
-const pending = new Set<string>();
-const limiter = new CheckLimiter({ total: env.MONITOR_MAX_IN_FLIGHT, perHost: MAX_PER_HOST });
-
-function getServiceHash(service: ServiceRow): string {
-  return `${service.url}:${service.check_interval_seconds}:${service.expected_status_code}:${service.timeout_ms}`;
+interface Failure {
+  message: string;
+  code: string;
 }
 
 /** Stored with the check and shown to every user, so network errors are reduced to their code. */
-function describeFailure(error: unknown, timeoutMs: number): string {
+function describeFailure(error: unknown, timeoutMs: number): Failure {
   if (error instanceof TargetNotAllowedError) {
-    return error.message;
+    return { message: error.message, code: error.code };
   }
   const { name, code, message } = error as { name?: string; code?: unknown; message?: string };
   if (name === "TimeoutError") {
-    return `Request timed out after ${timeoutMs}ms`;
+    return { message: `Request timed out after ${timeoutMs}ms`, code: "ETIMEDOUT" };
   }
-  return typeof code === "string" ? `Request failed (${code})` : message || "Request failed";
+  if (typeof code === "string") {
+    return { message: `Request failed (${code})`, code: code.slice(0, 100) };
+  }
+  return { message: message || "Request failed", code: message === "Too many redirects" ? "TOO_MANY_REDIRECTS" : "UNKNOWN" };
 }
 
 /**
- * Checks a service unless its previous check is still open or waiting. Overlapping checks would pile
- * up on a slow target; the one left out shows as missing coverage.
+ * What the limit per target counts. Several names can lead to one server, so names alone don't tell.
+ * A name that doesn't resolve in time counts as itself; the check then reports the reason.
  */
-async function scheduleCheck(service: ServiceRow): Promise<void> {
-  if (pending.has(service.id)) {
-    logger.warn({ serviceId: service.id }, "Skipped a check, because the previous one hasn't finished");
-    return;
-  }
-  pending.add(service.id);
-  try {
-    await limiter.run(hostOf(service.url), () => pingService(service));
-  } finally {
-    pending.delete(service.id);
-  }
+async function addressesOf(url: string, timeoutMs: number): Promise<string[]> {
+  if (!URL.canParse(url)) return [url];
+  const host = new URL(url).hostname.replace(/^\[|\]$/g, "");
+  const normalise = (address: string) => parseAddress(address)?.toString() ?? address;
+  if (net.isIP(host)) return [normalise(host)];
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<null>((resolve) => (timer = setTimeout(resolve, timeoutMs, null)));
+  const lookup = dns.promises.lookup(host, { all: true }).catch(() => null);
+  const found = await Promise.race([lookup, timeout]);
+  clearTimeout(timer);
+  return found?.length ? [...new Set(found.map(({ address }) => normalise(address)))] : [host];
 }
 
-function hostOf(url: string): string {
-  return URL.canParse(url) ? new URL(url).hostname : url;
+export interface CollectorOptions {
+  /** Shows in check_schedules which process took a check. */
+  name: string;
+  tickMs?: number;
+  /** Called when a check starts, with the seconds since it was due. */
+  onStart?(delaySeconds: number): void;
 }
 
-async function pingService(service: ServiceRow): Promise<void> {
-  const start = Date.now();
-  let statusCode: number | null = null;
-  let latencyMs: number;
-  let errorMessage: string | null = null;
+/** Takes due checks from Postgres, makes the requests and passes the results on. */
+export class Collector {
+  readonly publisher = new ResultPublisher(redis);
+  private readonly limiter = new CheckLimiter({ total: env.MONITOR_MAX_IN_FLIGHT, perAddress: MAX_PER_ADDRESS });
+  /** Every claimed check that isn't finished, by service. */
+  private readonly checks = new Map<string, Promise<void>>();
+  /** Still looking up their address, so the limiter doesn't know them yet. */
+  private preparing = 0;
 
-  try {
-    const response = await targetClient.get(service.url, { timeoutMs: service.timeout_ms });
-    ({ statusCode, latencyMs } = response);
-    if (statusCode !== service.expected_status_code) {
-      errorMessage = `Expected status code ${service.expected_status_code}, got ${statusCode}`;
+  constructor(private readonly options: CollectorOptions) {}
+
+  /** Resolves after the signal aborts and the checks in progress are finished or given up. */
+  async run(signal: AbortSignal): Promise<void> {
+    while (!signal.aborted) {
+      await this.claim();
+      await pause(this.options.tickMs ?? 1000, signal);
+      if (this.publisher.waiting > 0) void this.publisher.flush();
     }
-  } catch (error) {
-    latencyMs = Date.now() - start;
-    errorMessage = describeFailure(error, service.timeout_ms);
+    this.limiter.clear();
+    await Promise.race([Promise.all(this.checks.values()), pause(SHUTDOWN_WAIT_MS)]);
   }
-  const success = errorMessage === null;
 
-  const checkResult: CheckResultInput = {
-    serviceId: service.id,
-    checkedAt: new Date().toISOString(),
-    statusCode,
-    latencyMs,
-    success,
-    errorMessage,
-  };
+  private async claim(): Promise<void> {
+    const free = this.limiter.free - this.preparing;
+    if (free <= 0) return;
+    let due: DueService[];
+    try {
+      due = await claimDueServices(free, this.options.name);
+    } catch (error) {
+      // Alerts need Postgres too, so nothing is checked meanwhile. The gap shows as missing coverage.
+      logger.error({ error: describeError(error) }, "Claiming due checks failed");
+      return;
+    }
+    for (const service of due) {
+      if (this.checks.has(service.id)) {
+        // Overlapping checks would pile up on a slow target.
+        logger.warn({ serviceId: service.id }, "Skipped a check, because the previous one hasn't finished");
+        continue;
+      }
+      const check = this.check(service)
+        .catch((error) => logger.error({ serviceId: service.id, error: describeError(error) }, "A check failed unexpectedly"))
+        .finally(() => this.checks.delete(service.id));
+      this.checks.set(service.id, check);
+    }
+  }
 
-  try {
-    logger.info({ serviceId: service.id, url: withoutQuery(service.url), success, latencyMs, statusCode }, "Publishing check result to Redis");
-    await redis.xadd(
-      CHECKS_STREAM_NAME,
-      "*",
-      "payload",
-      JSON.stringify(checkResult)
+  private async check(service: DueService): Promise<void> {
+    this.preparing++;
+    let addresses: string[];
+    try {
+      addresses = await addressesOf(service.url, service.timeout_ms);
+    } finally {
+      this.preparing--;
+    }
+    const result = await this.limiter.run(addresses, () => this.request(service));
+    logger.info(
+      { serviceId: service.id, url: withoutQuery(service.url), success: result.success, latencyMs: result.latencyMs, statusCode: result.statusCode },
+      "Checked a service"
     );
-  } catch (error) {
-    logger.error({ error, serviceId: service.id, url: withoutQuery(service.url) }, "Failed to publish check result to Redis Stream");
+    await this.publisher.publish(result);
   }
-}
 
-function stopSchedule(serviceId: string): void {
-  const interval = activeIntervals.get(serviceId);
-  if (interval) {
-    clearInterval(interval);
-    activeIntervals.delete(serviceId);
-    serviceHashes.delete(serviceId);
-    logger.info({ serviceId }, "Stopped schedule for service");
-  }
-}
-
-function startSchedule(service: ServiceRow): void {
-  stopSchedule(service.id);
-
-  const hash = getServiceHash(service);
-  serviceHashes.set(service.id, hash);
-
-  logger.info({ serviceId: service.id, url: withoutQuery(service.url), intervalSec: service.check_interval_seconds }, "Started schedule for service");
-  
-  // Run first check immediately in background
-  scheduleCheck(service).catch((err) => {
-    logger.error({ err, serviceId: service.id }, "Error in initial service check execution");
-  });
-
-  const interval = setInterval(() => {
-    scheduleCheck(service).catch((err) => {
-      logger.error({ err, serviceId: service.id }, "Error in service check execution");
-    });
-  }, service.check_interval_seconds * 1000);
-
-  activeIntervals.set(service.id, interval);
-}
-
-export async function reloadSchedules(): Promise<void> {
-  try {
-    const services = await servicesRepository.listServices();
-    const currentServiceIds = new Set(services.map((s) => s.id));
-
-    // Clear removed services
-    for (const activeId of activeIntervals.keys()) {
-      if (!currentServiceIds.has(activeId)) {
-        stopSchedule(activeId);
+  private async request(service: DueService): Promise<CheckResultInput> {
+    const start = Date.now();
+    this.options.onStart?.(Math.max(0, start - service.due_at.getTime()) / 1000);
+    let statusCode: number | null = null;
+    let latencyMs: number;
+    let failure: { message: string; code: string | null } | null = null;
+    try {
+      const response = await targetClient.get(service.url, { timeoutMs: service.timeout_ms });
+      ({ statusCode, latencyMs } = response);
+      if (statusCode !== service.expected_status_code) {
+        failure = { message: `Expected status code ${service.expected_status_code}, got ${statusCode}`, code: null };
       }
+    } catch (error) {
+      latencyMs = Date.now() - start;
+      failure = describeFailure(error, service.timeout_ms);
     }
-
-    // Schedule / update active services
-    for (const service of services) {
-      const activeHash = serviceHashes.get(service.id);
-      const targetHash = getServiceHash(service);
-
-      if (!activeHash || activeHash !== targetHash) {
-        startSchedule(service);
-      }
-    }
-  } catch (error) {
-    logger.error({ error }, "Error while reloading collector schedules");
+    return {
+      serviceId: service.id,
+      checkedAt: new Date().toISOString(),
+      statusCode,
+      latencyMs,
+      success: failure === null,
+      errorMessage: failure?.message ?? null,
+      errorCode: failure?.code ?? null,
+    };
   }
-}
-
-export function cleanupAll(): void {
-  for (const interval of activeIntervals.values()) {
-    clearInterval(interval);
-  }
-  activeIntervals.clear();
-  serviceHashes.clear();
-  limiter.clear();
-  pending.clear();
 }
