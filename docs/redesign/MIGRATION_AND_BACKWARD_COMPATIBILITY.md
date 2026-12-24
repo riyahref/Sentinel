@@ -71,8 +71,8 @@ Stop old workers, start new ones, then run the backfill. It replaces whole bucke
 |---|---|---|---|
 | Phase 0 | Current version | **Only before roles are used** | The old version ignores roles and disabled users, and uses the old secrets setting. Everyone signs in again |
 | Phase 1 | Phase 0 | Yes, with care | Waiting jobs stay in Postgres and are sent after rolling forward. Revoking a key also clears the old key column, so it stays revoked. Archived rules are always disabled, so the old worker skips them. Deleting a rule that has incidents fails with 500 |
-| Phase 2 | Phase 1 | Yes | Rebuild rollups for the gap after rolling forward |
-| Phase 3 | Phase 2 | Yes | Errors stored meanwhile have no issue; run the backfill |
+| Phase 3 | Phase 1 | Yes | Errors stored meanwhile have no issue; run the backfill. Phase 3 is built before phase 2 |
+| Phase 2 | Phase 3 | Yes | Rebuild rollups for the gap after rolling forward. Migration 009 is then applied after 010, which the runner allows |
 | Phase 4 or 5 | Earlier | Yes | AI records are ignored |
 
 **Rule:** once viewers exist, never roll back past phase 0 on a reachable server. Fix forward or restore.

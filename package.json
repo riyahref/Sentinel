@@ -26,7 +26,9 @@
     "test:backup": "node scripts/backup-test.js",
     "test:notification-outage": "node scripts/notification-outage-test.js",
     "test:chaos": "node scripts/chaos-test.js",
-    "test:rollback": "node scripts/rollback-test.js"
+    "test:rollback": "node scripts/rollback-test.js",
+    "test:rollback:issues": "node scripts/rollback-issues-test.js",
+    "test:ingest": "node scripts/ingest-test.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"

@@ -78,6 +78,8 @@ flowchart LR
 
 ## Phase 3: Error issues
 
+Built directly after phase 1. Phase 2 is postponed.
+
 | | |
 |---|---|
 | **Objective** | Turn a stream of errors into a short list of problems |
@@ -89,9 +91,9 @@ flowchart LR
 | **API** | Section 5 |
 | **Tests** | At least 100 labelled error pairs; 50 parallel first events create one issue; old SDK still works |
 | **Security** | Size limits; plain-text display |
-| **Acceptance** | At least 95% precision and 80% recall on the labelled pairs |
+| **Acceptance** | At least 95% precision and 80% recall on the labelled pairs. **Missed:** 90.9% and 75.0%, accepted by the owner |
 | **Risks** | Grouping too much hides bugs, which is why precision has the higher bar |
-| **Rollback** | Turn grouping off; events are still stored |
+| **Rollback** | Back to phase 1. Events are still stored; the backfill groups them after rolling forward |
 
 ## Phase 4: Investigator
 

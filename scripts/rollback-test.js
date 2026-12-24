@@ -1,84 +1,27 @@
 "use strict";
 
 /**
- * Upgrades a Phase 0 installation that has data and an open incident, goes back to Phase 0, and forward
- * again, on a throwaway server. Needs the images of npm run test:stack; builds those of Phase 0 itself.
+ * Upgrades a Phase 0 installation that has data and an open incident to the current version, goes back to
+ * Phase 0, and forward again, on a throwaway server. Needs the images of npm run test:stack; builds those of Phase 0 itself.
  *
  *   node scripts/rollback-test.js [--keep]
  */
 
 const assert = require("assert/strict");
-const { exec, execFileSync } = require("child_process");
-const path = require("path");
-const { promisify } = require("util");
-const { withTestServer, step } = require("./lib/testServer");
+const { withPreviousVersion, until, step } = require("./lib/previousVersion");
 
-const ROOT = path.resolve(__dirname, "..");
 /** The last commit on main before Phase 1. */
 const PHASE_0 = "21098c9";
-const DOCKERFILES = {
-  api: "packages/api/Dockerfile",
-  collector: "packages/collector/Dockerfile",
-  worker: "packages/worker/Dockerfile",
-  notifier: "packages/notifier/Dockerfile",
-  dashboard: "apps/dashboard/Dockerfile",
-  backup: "deploy/backup/Dockerfile",
-};
-const image = (service) => `sentinel-phase0/${service}:test`;
-// Without autocrlf, so shell scripts keep their line ends on Windows.
-const ARCHIVE = `git -c core.autocrlf=false archive ${PHASE_0}`;
-
-async function until(what, condition, seconds = 90) {
-  const deadline = Date.now() + seconds * 1000;
-  while (!condition()) {
-    if (Date.now() > deadline) throw new Error(`Timed out: ${what}`);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-}
 
 async function main() {
-  step("building the Phase 0 images");
-  await Promise.all(
-    Object.entries(DOCKERFILES).map(([service, file]) =>
-      promisify(exec)(`${ARCHIVE} | docker build -q -f ${file} -t ${image(service)} -`, { cwd: ROOT, maxBuffer: 1e8 })
-    )
-  );
-  const phase0Images = Object.fromEntries(Object.keys(DOCKERFILES).map((service) => [service, image(service)]));
-
-  await withTestServer("rollback", Object.values(phase0Images), async (server) => {
-    const phase0Files = execFileSync("git", ["-c", "core.autocrlf=false", "archive", PHASE_0, "deploy", "compose.production.yml"], { cwd: ROOT });
-    execFileSync("docker", ["exec", "-i", server.name, "sh", "-c", "mkdir -p /srv/phase0 && tar -C /srv/phase0 -xf -"], { input: phase0Files });
-    server.run("mkdir /srv/phase1 && cp -r /srv/work/deploy /srv/work/compose.production.yml /srv/phase1/");
-    const release = (phase, name) => {
-      server.run(`rm -rf /srv/work/deploy && cp -r /srv/${phase}/deploy /srv/${phase}/compose.production.yml /srv/work/`);
-      return server.release(name, phase === "phase0" ? phase0Images : {});
-    };
-    const deploy = (version) => {
-      const { status, output } = server.deploy(version);
-      assert.equal(status, 0, output);
-    };
-    const addService = (name) => {
-      const created = server.call("POST", "/v1/services", {
-        token: server.signIn(),
-        body: { name, url: "http://not-registered.invalid/", checkIntervalSeconds: 5 },
-      });
-      assert.equal(created.status, 201);
-      return created.body;
-    };
-    const report = (key) =>
-      server.run(`curl -sS -o /dev/null -w '%{http_code}' --cacert /etc/sentinel/tls/live/sentinel.test/fullchain.pem --resolve sentinel.test:443:127.0.0.1 \
-        -H 'Content-Type: application/json' -H @- -d '{"message":"x"}' https://sentinel.test/v1/errors`, `X-Sentinel-Key: ${key}`);
-    const works = (key) => /^2/.test(report(key));
-    const newChecks = async (id) => {
-      const since = server.sql("SELECT now()");
-      await until(`a new check of ${id}`, () => server.sql(`SELECT count(*) FROM checks WHERE service_id = '${id}' AND checked_at > '${since}'`) !== "0");
-    };
+  await withPreviousVersion("phase0", PHASE_0, async (server, { release, deploy, addService, reportError, newChecks }) => {
+    const works = (key) => reportError(key).status === 201;
     const open = (id) => server.sql(`SELECT count(*) FROM incidents WHERE service_id = '${id}' AND resolved_at IS NULL`);
     const addRule = (id) =>
       server.call("POST", `/v1/services/${id}/alert-rules`, { token: server.signIn(), body: { type: "consecutive_failures", config: { count: 2 } } });
 
     step("Phase 0 runs with a service, a key, checks and an open incident");
-    const first = release("phase0", "phase 0");
+    const first = release("previous", "phase 0");
     // Nothing listens at this address until the end, so every notification fails.
     server.install({ SLACK_WEBHOOK_URL: "http://slack:8080/hook" });
     deploy(first);
@@ -94,7 +37,7 @@ async function main() {
     const incident = server.sql("SELECT id, opened_at FROM incidents");
 
     step("upgrading keeps the data, the key and the incident");
-    const second = release("phase1", "phase 1");
+    const second = release("current", "current version");
     deploy(second);
     assert.equal(server.sql("SELECT count(*) FROM schema_migrations WHERE name LIKE '008%'"), "1");
     await newChecks(old.id);
