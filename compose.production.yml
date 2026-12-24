@@ -135,10 +135,12 @@ services:
     build: { context: ., dockerfile: packages/notifier/Dockerfile }
     environment:
       NODE_ENV: production
+      DATABASE_URL: *database-url
       REDIS_URL: *redis-url
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
     networks: [data, egress]
     depends_on:
+      migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
     mem_limit: 256m
 

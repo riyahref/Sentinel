@@ -222,7 +222,7 @@ function checkIsolation() {
     ])
   );
   assert.deepEqual(holders, {
-    POSTGRES_PASSWORD: ["api", "collector", "migrate", "postgres", "worker"],
+    POSTGRES_PASSWORD: ["api", "collector", "migrate", "notifier", "postgres", "worker"],
     REDIS_PASSWORD: ["api", "collector", "notifier", "redis", "worker"],
     JWT_SECRET: ["api"],
     SENTINEL_ADMIN_PASSWORD: ["api"],

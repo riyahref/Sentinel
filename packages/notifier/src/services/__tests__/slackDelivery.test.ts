@@ -1,7 +1,10 @@
 import http from "http";
+import path from "path";
 import { AddressInfo } from "net";
 import Redis from "ioredis";
 import { NOTIFICATIONS_STREAM_NAME } from "@sentinel/shared";
+import type { Pool } from "pg";
+import { runMigrations } from "../../../../api/src/db/migrate";
 
 const statuses: number[] = [];
 const received: Array<{ status: number; body: any }> = [];
@@ -18,6 +21,7 @@ const slack = http.createServer((req, res) => {
 const stop = new AbortController();
 let loop: Promise<void>;
 let notifierRedis: Redis;
+let pool: Pool;
 // Separate from the notifier's client, whose blocking reads would delay these writes by up to 2s.
 const redis = new Redis(process.env.REDIS_URL as string);
 
@@ -58,9 +62,11 @@ beforeAll(async () => {
   ({ redis: notifierRedis } = await import("../../config/redis"));
   const { logger } = await import("../../config/logger");
   logger.level = "silent";
-  const notifier = await import("../notifierService");
-  await notifier.initializeNotifierConsumerGroup();
-  loop = notifier.runNotifierLoop(stop.signal);
+  ({ pool } = await import("../../config/db"));
+  await runMigrations(pool, path.resolve(__dirname, "../../../../api/src/db/migrations"));
+  const { runNotifier } = await import("../notifierService");
+  // The real waits are 15 seconds and more.
+  loop = runNotifier(stop.signal, { retryDelayMs: () => 100, pollMs: { busy: 20, idle: 20 } });
 });
 
 beforeEach(() => {
@@ -71,12 +77,14 @@ beforeEach(() => {
 afterAll(async () => {
   stop.abort();
   await loop;
+  await pool.end();
   notifierRedis.disconnect();
   redis.disconnect();
   await new Promise((resolve) => slack.close(resolve));
 });
 
-describe("Slack delivery", () => {
+/** Workers from before Phase 1 write to this stream. This release still reads it. */
+describe("Slack delivery of messages from the old stream", () => {
   it("posts an incident to the webhook", async () => {
     await notify("incident-ok");
     expect(await waitUntil(() => received.some(mentions("incident-ok")), 3000)).toBe(true);
@@ -89,8 +97,7 @@ describe("Slack delivery", () => {
     expect(received[0].status).toBe(500);
   });
 
-  // E11. Stays broken until Phase 1 adds retries. This starts to fail once it is fixed.
-  test.failing("E11: an alert still arrives after Slack returns 500 once", async () => {
+  it("E11: an alert still arrives after Slack returns 500 once", async () => {
     statuses.push(500);
     await notify("incident-retry");
     const accepted = () => received.some((r) => r.status === 200 && mentions("incident-retry")(r));
