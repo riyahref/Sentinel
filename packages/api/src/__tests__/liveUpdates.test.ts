@@ -84,6 +84,17 @@ it.each(["websocket", "polling"])("E8: a signed-in user gets updates over %s, ot
   expect(Object.values(refused).flatMap(({ received }) => received)).toEqual([]);
 });
 
+it("passes on incident changes", async () => {
+  const { socket, result } = open({ token: tokenOf(await signInAs("viewer")) });
+  await result;
+  const change = { incidentId: randomUUID(), serviceId: randomUUID(), status: "open" };
+  const received = new Promise((resolve) => {
+    socket.on("incident:changed", (update) => update.incidentId === change.incidentId && resolve(update));
+  });
+  await redis.publish("incident:changed", JSON.stringify(change));
+  expect(await received).toEqual(change);
+});
+
 it("refuses a disabled account, whose token is still valid", async () => {
   const user = await signInAs("viewer");
   await pool.query("UPDATE users SET disabled_at = now() WHERE id = $1", [user.id]);

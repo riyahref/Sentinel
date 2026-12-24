@@ -10,6 +10,7 @@ dotenv.config({ path: path.resolve(__dirname, "../../../../.env") });
 
 import { createAlertRuleSchema, readStoredRuleCondition } from "@sentinel/shared";
 import { pool } from "../config/db";
+import { redis } from "../config/redis";
 import * as alertRulesRepository from "../repositories/alertRulesRepository";
 import { updateAlertRule } from "../services/alertRulesService";
 
@@ -67,7 +68,10 @@ async function main() {
 
 if (require.main === module) {
   main()
-    .then(() => pool.end())
+    .then(() => {
+      redis.disconnect();
+      return pool.end();
+    })
     .catch((error) => {
       console.error(`Failed: ${error.message}`);
       process.exit(1);

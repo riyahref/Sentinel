@@ -104,13 +104,19 @@ async function runOutage(): Promise<{ open: number; servicesWithDuplicates: numb
   };
 }
 
+const changes: Array<{ incidentId: string; serviceId: string; status: string }> = [];
+
 beforeAll(async () => {
   await runMigrations(pool, path.resolve(__dirname, "../../../../api/src/db/migrations"));
   await redis.flushdb();
-  await events.subscribe("service:status_changed");
-  events.on("message", (_channel, message) => {
+  await events.subscribe("service:status_changed", "incident:changed");
+  events.on("message", (channel, message) => {
     // Not parsed, because another suite sends messages that aren't JSON.
     if (!ownServices.some((id) => message.includes(id))) return;
+    if (channel === "incident:changed") {
+      changes.push(JSON.parse(message));
+      return;
+    }
     evaluated++;
     onEvaluated();
   });
@@ -133,6 +139,11 @@ describe("Incidents with several workers", () => {
   it("opens an incident for every failing service", async () => {
     const result = await runOutage();
     expect(result.open).toBe(SERVICES);
+    // Open dashboards hear about each one.
+    const announced = () => changes.filter(({ serviceId }) => ownServices.includes(serviceId));
+    while (announced().length < SERVICES) await new Promise((resolve) => setTimeout(resolve, 10));
+    const { rows } = await pool.query("SELECT id FROM incidents");
+    expect(announced().map(({ incidentId, status }) => `${incidentId} ${status}`).sort()).toEqual(rows.map(({ id }) => `${id} open`).sort());
   }, 30_000);
 
   it(

@@ -11,6 +11,7 @@ import * as alertRulesRepository from "../repositories/alertRulesRepository";
 import { AlertRuleRow } from "../repositories/alertRulesRepository";
 import { findOpenIncidentOfRule } from "../repositories/incidentsRepository";
 import { lockService } from "../repositories/servicesRepository";
+import { publishIncidentChange } from "./liveEvents";
 import { NotFoundError, ValidationError } from "../utils/errors";
 
 function recordRuleChange(db: Queryable, userId: string | null, action: string, rule: AlertRuleRow): Promise<void> {
@@ -41,10 +42,17 @@ async function lockRule(db: Queryable, id: string): Promise<AlertRuleRow> {
   return rule;
 }
 
-async function closeIncidentOfRule(db: Queryable, userId: string | null, ruleId: string, resolution: Resolution): Promise<void> {
+/** Returns the incident it resolved. */
+async function closeIncidentOfRule(db: Queryable, userId: string | null, ruleId: string, resolution: Resolution): Promise<string | null> {
   const incidentId = await findOpenIncidentOfRule(db, ruleId);
+  if (!incidentId) return null;
+  const actor = userId ? ({ type: "user", id: userId } as const) : ({ type: "system" } as const);
+  return (await resolveIncident(db, incidentId, resolution, actor)) ? incidentId : null;
+}
+
+function publishResolved(incidentId: string | null, { service_id: serviceId }: AlertRuleRow): void {
   if (incidentId) {
-    await resolveIncident(db, incidentId, resolution, userId ? { type: "user", id: userId } : { type: "system" });
+    publishIncidentChange({ incidentId, serviceId, status: "resolved" });
   }
 }
 
@@ -75,8 +83,8 @@ export async function getAlertRuleById(id: string) {
  * The stored config is only checked when it changes, so a rule from before the limits can still be
  * switched on or off. `userId` is null for a maintenance script.
  */
-export function updateAlertRule(userId: string | null, id: string, input: UpdateAlertRuleInput) {
-  return withTransaction(async (db) => {
+export async function updateAlertRule(userId: string | null, id: string, input: UpdateAlertRuleInput) {
+  const { rule, resolved } = await withTransaction(async (db) => {
     const current = await lockRule(db, id);
     const type = input.type ?? (current.type as AlertRuleType);
     const changes = { ...input };
@@ -92,19 +100,22 @@ export function updateAlertRule(userId: string | null, id: string, input: Update
     }
 
     const updated = await alertRulesRepository.updateAlertRule(db, id, changes);
-    if (!updated.enabled) {
-      await closeIncidentOfRule(db, userId, id, "rule_disabled");
-    }
+    const incidentId = updated.enabled ? null : await closeIncidentOfRule(db, userId, id, "rule_disabled");
     await recordRuleChange(db, userId, "updated", updated);
-    return updated;
+    return { rule: updated, resolved: incidentId };
   });
+  publishResolved(resolved, rule);
+  return rule;
 }
 
 /** Archives the rule, so its incidents stay. */
 export async function deleteAlertRule(userId: string, id: string): Promise<void> {
-  await withTransaction(async (db) => {
+  const { rule, resolved } = await withTransaction(async (db) => {
     await lockRule(db, id);
-    await closeIncidentOfRule(db, userId, id, "rule_archived");
-    await recordRuleChange(db, userId, "deleted", await alertRulesRepository.archiveAlertRule(db, id));
+    const incidentId = await closeIncidentOfRule(db, userId, id, "rule_archived");
+    const archived = await alertRulesRepository.archiveAlertRule(db, id);
+    await recordRuleChange(db, userId, "deleted", archived);
+    return { rule: archived, resolved: incidentId };
   });
+  publishResolved(resolved, rule);
 }

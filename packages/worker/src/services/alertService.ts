@@ -1,4 +1,4 @@
-import { StoredRuleCondition, readStoredRuleCondition } from "@sentinel/shared";
+import { IncidentChange, StoredRuleCondition, readStoredRuleCondition } from "@sentinel/shared";
 import {
   Queryable, describeError, isTransientDatabaseError, openIncident, resolveIncident, withTransaction,
 } from "@sentinel/platform";
@@ -9,12 +9,6 @@ import { RuleState, advanceRecovery, assessConsecutiveFailures, assessLatency, e
 
 /** Error rules are also evaluated by the maintenance loop, which runs this often. */
 const ERROR_RULE_GAP_MS = 30_000;
-
-export interface IncidentChange {
-  incidentId: string;
-  serviceId: string;
-  status: "open" | "resolved";
-}
 
 interface Assessment {
   state: RuleState;

@@ -1,9 +1,9 @@
-import { CheckResultInput } from "@sentinel/shared";
+import { CheckResultInput, IncidentChange } from "@sentinel/shared";
 import { CHECK_RETENTION_DAYS, PoisonMessageError, isPastCheckRetention, withTransaction } from "@sentinel/platform";
 import { pool } from "../config/db";
 import { lockService } from "../repositories/alertRulesRepository";
 import { insertCheck } from "../repositories/checksRepository";
-import { IncidentChange, evaluateRules } from "./alertService";
+import { evaluateRules } from "./alertService";
 
 /** Older checks arrive after an outage. They fill in the history, but it is too late to alert on them. */
 const MAX_AGE_FOR_ALERTS_MS = 10 * 60 * 1000;

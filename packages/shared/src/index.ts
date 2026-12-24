@@ -11,3 +11,4 @@ export * from "./schemas/alertRule";
 export * from "./schemas/auth";
 
 export * from "./schemas/apiKey";
+export * from "./schemas/incident";

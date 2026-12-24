@@ -1,4 +1,7 @@
-import { CHECKS_STREAM_NAME, CheckResultInput, ERRORS_STREAM_NAME, checkResultSchema } from "@sentinel/shared";
+import {
+  CHECKS_STREAM_NAME, CheckResultInput, ERRORS_STREAM_NAME, INCIDENT_CHANGED_CHANNEL, IncidentChange, STATUS_CHANGED_CHANNEL,
+  checkResultSchema,
+} from "@sentinel/shared";
 import {
   PoisonMessageError, StreamConsumer, StreamConsumerOptions, StreamMessage, consumerName, describeError, isTransientDatabaseError,
 } from "@sentinel/platform";
@@ -10,7 +13,6 @@ import { evaluateRulesForService } from "./alertService";
 import { ingestCheck } from "./ingestionService";
 
 const GROUP_NAME = "worker-group";
-const STATUS_CHANNEL = "service:status_changed";
 
 const errorTriggerSchema = z.object({ serviceId: z.guid() });
 
@@ -24,27 +26,36 @@ function parse<T>(schema: z.ZodType<T>, payload: unknown): T {
 }
 
 /** For the open dashboards. Missing one is harmless, because they also load the current state. */
-async function publishStatus(check: CheckResultInput): Promise<void> {
+async function publish(channel: string, update: { serviceId: string }): Promise<void> {
   try {
-    const { serviceId, checkedAt, success, statusCode, latencyMs, errorMessage } = check;
-    await redis.publish(
-      STATUS_CHANNEL,
-      JSON.stringify({ serviceId, checkedAt, success, statusCode, latencyMs, errorMessage, timestamp: new Date().toISOString() })
-    );
+    await redis.publish(channel, JSON.stringify(update));
   } catch (error) {
-    logger.error({ error: describeError(error), serviceId: check.serviceId }, "Failed to publish a status change");
+    logger.error({ error: describeError(error), channel, serviceId: update.serviceId }, "Failed to publish an update");
+  }
+}
+
+function publishStatus({ serviceId, checkedAt, success, statusCode, latencyMs, errorMessage }: CheckResultInput): Promise<void> {
+  const timestamp = new Date().toISOString();
+  const update = { serviceId, checkedAt, success, statusCode, latencyMs, errorMessage, timestamp };
+  return publish(STATUS_CHANGED_CHANNEL, update);
+}
+
+async function publishIncidents(changes: IncidentChange[]): Promise<void> {
+  for (const change of changes) {
+    await publish(INCIDENT_CHANGED_CHANNEL, change);
   }
 }
 
 async function handle({ stream, payload }: StreamMessage): Promise<void> {
   if (stream === ERRORS_STREAM_NAME) {
-    await evaluateRulesForService(parse(errorTriggerSchema, payload).serviceId);
+    await publishIncidents(await evaluateRulesForService(parse(errorTriggerSchema, payload).serviceId));
     return;
   }
   const check = parse(checkResultSchema, payload);
-  const { stored } = await ingestCheck(check);
+  const { stored, incidents } = await ingestCheck(check);
   if (stored) {
     await publishStatus(check);
+    await publishIncidents(incidents);
   }
 }
 
