@@ -12,7 +12,7 @@ import { logger } from "./config/logger";
 import { pool } from "./config/db";
 import { redis } from "./config/redis";
 import { warnIfPrivateTargetsAreOpen } from "./config/targets";
-import { runMigrations } from "./db/migrate";
+import { assertMigrated, runMigrations } from "./db/migrate";
 import { assertNoPublishedPassword, ensureFirstAdmin } from "./services/accountsService";
 
 async function verifyConnections(): Promise<void> {
@@ -30,9 +30,12 @@ async function start() {
 
     warnIfPrivateTargetsAreOpen();
 
-    logger.info("Running database migrations...");
-    await runMigrations(pool);
-    logger.info("Database migrations completed successfully.");
+    if (isProduction) {
+      // A step of its own there, so several APIs never migrate and a failed migration stops the deploy.
+      await assertMigrated(pool);
+    } else {
+      await runMigrations(pool);
+    }
 
     await ensureFirstAdmin();
     await assertNoPublishedPassword({ production: isProduction });

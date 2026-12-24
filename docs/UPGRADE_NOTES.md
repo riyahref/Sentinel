@@ -18,12 +18,15 @@ Read this before upgrading an existing installation. The order matters.
 - **There is no default password any more.** An empty database gets one admin with `SENTINEL_ADMIN_PASSWORD`, or with a generated password that is printed once. New passwords need 12 to 72 characters.
 - **Accounts have a role.** Every existing account becomes an admin. Viewers can read everything except query strings in service URLs, and change only their own password. Admins manage accounts through `/v1/users`.
 - **Requests are limited.** Login: 5 a minute per account and address together, 20 per address. Refresh: 30 per address. Signed-in users: 300 reads and 60 writes a minute. Error reports: 600 a minute per service key, 100 at once. Above that the API answers 429 with `Retry-After`. Set `TRUST_PROXY_HOPS=1` behind a reverse proxy, or all users share the proxy's address.
+- **Production uses `compose.production.yml` alone.** `docker-compose.prod.yml` is gone. Only ports 80 and 443 are open, Redis has a password and keeps its data, and containers run as a normal user. Settings come from the new `.env.production.example`; the old file's `DATABASE_URL`, `REDIS_URL` and `NEXT_PUBLIC_API_URL` are no longer read.
+- **With `NODE_ENV=production` the API no longer migrates the database.** `compose.production.yml` does it in a step of its own. Without Compose, run `node packages/api/dist/scripts/migrate.js` before starting the API.
 
 ## Before upgrading
 
 1. **Check your alert rules.** From the new version's directory, with `DATABASE_URL` set: `npm run rules:check -w @sentinel/api`. It lists rules outside the new limits and changes nothing. The worker skips rules it can't evaluate and logs a warning. `-- --apply` disables those, but an incident that is open at that moment stays open until Phase 1.
 2. **Replace a default password.** With `DATABASE_URL` set: `npm run user:reset-password -w @sentinel/api -- --email <email>`. It works before the migration and prints the new password once. Set `SENTINEL_NEW_PASSWORD` to choose it yourself.
 3. **Create a new `JWT_SECRET`** with `openssl rand -hex 32` if yours is short or came from an example. Everyone has to sign in again.
+4. **Moving from the old production overlay.** Stop the old stack with `docker compose -f docker-compose.yml -f docker-compose.prod.yml down`, **without `-v`**, before you check out the new version. The new file uses the same project name and Postgres volume when it runs from the same folder name, `sentinel`; check with `docker volume ls`. The old database password was `postgres`: change it as described in the deployment guide, and set the same value as `POSTGRES_PASSWORD`. Certificates that certbot made on the host stay in `/etc/letsencrypt`: set `TLS_DIRECTORY=/etc/letsencrypt` and remove `COMPOSE_PROFILES`, or request a new one.
 
 ## Rolling back
 

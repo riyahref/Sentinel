@@ -41,4 +41,6 @@ RUN npm ci --omit=dev
 COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
 COPY --from=builder /app/packages/worker/dist ./packages/worker/dist
 
+USER node
+
 CMD ["node", "packages/worker/dist/server.js"]

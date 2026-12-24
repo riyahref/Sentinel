@@ -178,6 +178,19 @@ async function apply(client: PoolClient, migration: Migration): Promise<void> {
   logger.info({ migration: migration.name }, "Applied migration");
 }
 
+/** For an API that doesn't migrate itself. Names what is missing instead of failing on the first query. */
+export async function assertMigrated(pool: Pool, migrationsPath?: string): Promise<void> {
+  const { rows: history } = await pool.query("SELECT to_regclass('schema_migrations') IS NOT NULL AS found");
+  const { rows } = history[0].found ? await pool.query<{ name: string }>("SELECT name FROM schema_migrations") : { rows: [] };
+  const applied = new Set(rows.map((row) => row.name));
+  const missing = readMigrations(migrationsPath ?? findMigrationsDirectory()).filter(({ name }) => !applied.has(name));
+  if (missing.length > 0) {
+    throw new Error(
+      `The database is missing ${missing.map(({ name }) => name).join(", ")}. Run node packages/api/dist/scripts/migrate.js first`
+    );
+  }
+}
+
 /** Applies each migration file once, in name order. Safe to call from several processes at once. */
 export async function runMigrations(
   pool: Pool,

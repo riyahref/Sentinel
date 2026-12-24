@@ -2,7 +2,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { Pool } from "pg";
-import { runMigrations } from "../migrate";
+import { assertMigrated, runMigrations } from "../migrate";
 import { applyWithoutHistory, createTestDatabase, migrationFiles, MIGRATIONS_DIR } from "./testDatabase";
 
 type TestDatabase = Awaited<ReturnType<typeof createTestDatabase>>;
@@ -73,6 +73,16 @@ describe("Migration runner", () => {
 
     expect(await appliedNames()).toEqual(migrationFiles());
     expect(await checksIndexId()).toBe(index);
+  });
+
+  it("assertMigrated names what is missing and changes nothing", async () => {
+    const all = migrationFiles();
+    await expect(assertMigrated(pool)).rejects.toThrow(all.join(", "));
+    expect((await pool.query("SELECT to_regclass('schema_migrations') AS name")).rows[0].name).toBeNull();
+    await runMigrations(pool);
+    await assertMigrated(pool);
+    await pool.query("DELETE FROM schema_migrations WHERE name = $1", [all.at(-1)]);
+    await expect(assertMigrated(pool)).rejects.toThrow(`is missing ${all.at(-1)}.`);
   });
 
   it("finishes a partly migrated database", async () => {

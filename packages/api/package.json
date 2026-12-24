@@ -7,6 +7,7 @@
     "start": "node dist/server.js",
     "lint": "tsc --noEmit",
     "test": "jest --forceExit",
+    "migrate": "node dist/scripts/migrate.js",
     "user:reset-password": "node dist/scripts/resetPassword.js",
     "rules:check": "node dist/scripts/checkAlertRules.js"
   },

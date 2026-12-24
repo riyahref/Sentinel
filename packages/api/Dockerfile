@@ -47,4 +47,6 @@ COPY --from=builder /app/packages/api/src/db/migrations ./packages/api/src/db/mi
 
 EXPOSE 3000
 
+USER node
+
 CMD ["node", "packages/api/dist/server.js"]

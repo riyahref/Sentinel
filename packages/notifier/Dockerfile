@@ -41,4 +41,6 @@ RUN npm ci --omit=dev
 COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
 COPY --from=builder /app/packages/notifier/dist ./packages/notifier/dist
 
+USER node
+
 CMD ["node", "packages/notifier/dist/server.js"]

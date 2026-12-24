@@ -2,6 +2,9 @@ node_modules
 dist
 coverage
 .env
+.env.*
+!.env.example
+!.env.production.example
 *.log
 logs
 tmp*

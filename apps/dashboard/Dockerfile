@@ -48,4 +48,6 @@ COPY --from=builder /app/apps/dashboard/next.config.js ./apps/dashboard/next.con
 
 EXPOSE 3001
 
+USER node
+
 CMD ["npm", "run", "start", "--workspace", "@sentinel/dashboard"]

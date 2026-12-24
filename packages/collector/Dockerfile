@@ -45,4 +45,6 @@ COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
 COPY --from=builder /app/packages/platform/dist ./packages/platform/dist
 COPY --from=builder /app/packages/collector/dist ./packages/collector/dist
 
+USER node
+
 CMD ["node", "packages/collector/dist/server.js"]

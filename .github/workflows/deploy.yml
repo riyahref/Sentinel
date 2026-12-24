@@ -33,8 +33,8 @@ jobs:
               git clone https://github.com/riyahref/Sentinel.git .
             fi
 
-            # Deploy production containers with Docker Compose overrides
-            docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --remove-orphans
+            # Deploy production containers
+            docker compose --env-file .env.production -f compose.production.yml up -d --build --wait --remove-orphans
 
             # Clean up stale dangling images
             docker image prune -f
