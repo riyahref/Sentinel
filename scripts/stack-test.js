@@ -4,7 +4,7 @@
  * Starts compose.production.yml with throwaway secrets and a self-signed certificate, uses it through
  * nginx the way a browser does, replaces every container, and removes everything again.
  *
- *   node scripts/stack-test.js [--skip-build] [--keep]
+ *   [E2E_ONLY=incidents] node scripts/stack-test.js [--skip-build] [--keep]
  *
  * The browser tests in e2e/ run against the same stack. They need: npx playwright install chromium
  *
@@ -259,7 +259,7 @@ async function checkRedeploy(serviceId) {
 
 async function runBrowserTests(headers) {
   step("browser tests");
-  const accounts = [...Array(10).fill("admin"), ...Array(2).fill("viewer")].map((role, n) => ({
+  const accounts = [...Array(14).fill("admin"), ...Array(4).fill("viewer")].map((role, n) => ({
     email: `browser-${n}@sentinel.test`,
     password: secret(),
     role,
@@ -268,7 +268,7 @@ async function runBrowserTests(headers) {
     const created = await call("POST", site("/v1/users"), { headers, body: account });
     assert.equal(created.status, 201, created.text);
   }
-  execFileSync(process.execPath, [require.resolve("@playwright/test/cli"), "test", "-c", path.join(ROOT, "e2e")], {
+  execFileSync(process.execPath, [require.resolve("@playwright/test/cli"), "test", "-c", path.join(ROOT, "e2e"), ...(process.env.E2E_ONLY ? [process.env.E2E_ONLY] : [])], {
     cwd: ROOT,
     stdio: "inherit",
     env: { ...process.env, E2E_BASE_URL: settings.ALLOWED_ORIGINS, E2E_ACCOUNTS: JSON.stringify(accounts) },

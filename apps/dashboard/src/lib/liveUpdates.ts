@@ -12,15 +12,23 @@ export interface StatusChange {
   checkedAt: string;
 }
 
+export interface IncidentChange {
+  incidentId: string;
+  serviceId: string;
+  status: "open" | "resolved";
+}
+
 /**
  * Connects to the page's own origin. nginx, or Next.js without it, passes /socket.io on to the API.
  * Returns a function that disconnects.
  */
 export function connectLiveUpdates({
   onStatusChange,
+  onIncidentChange,
   onReconnect,
 }: {
-  onStatusChange: (change: StatusChange) => void;
+  onStatusChange?: (change: StatusChange) => void;
+  onIncidentChange?: (change: IncidentChange) => void;
   /** Changes in between were missed, so the page should load its data again. */
   onReconnect: () => void;
 }): () => void {
@@ -59,7 +67,8 @@ export function connectLiveUpdates({
     // Inactive means refused by the server. Network failures are retried by Socket.IO itself.
     if (!socket.active) void reconnectWithNewToken();
   });
-  socket.on("service:status_changed", onStatusChange);
+  if (onStatusChange) socket.on("service:status_changed", onStatusChange);
+  if (onIncidentChange) socket.on("incident:changed", onIncidentChange);
 
   return () => {
     stopped = true;

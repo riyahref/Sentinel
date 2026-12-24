@@ -14,6 +14,8 @@ import {
   ErrorEvent,
   Incident,
 } from "@/lib/api";
+import { AlertRules } from "@/components/AlertRules";
+import { ApiKeys } from "@/components/ApiKeys";
 import { ServiceActions } from "@/components/ServiceActions";
 import { useAuth } from "@/context/AuthContext";
 import { connectLiveUpdates } from "@/lib/liveUpdates";
@@ -83,6 +85,9 @@ export default function ServiceDetailPage() {
     return connectLiveUpdates({
       onReconnect: loadAllData,
       onStatusChange: (change) => {
+        if (change.serviceId === id) loadAllData();
+      },
+      onIncidentChange: (change) => {
         if (change.serviceId === id) loadAllData();
       },
     });
@@ -377,7 +382,9 @@ export default function ServiceDetailPage() {
                     </p>
 
                     <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                      <span>Incident ID: {inc.id.substring(0, 8)}...</span>
+                      <Link href={`/incidents/${inc.id}`} className="text-blue-400 hover:underline">
+                        Incident {inc.id.substring(0, 8)}
+                      </Link>
                       <span>
                         Resolved: {inc.resolved_at ? new Date(inc.resolved_at).toLocaleTimeString() : "ACTIVE"}
                       </span>
@@ -388,6 +395,11 @@ export default function ServiceDetailPage() {
             </div>
           )}
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <AlertRules serviceId={id} canEdit={user?.role === "admin"} />
+        {user?.role === "admin" && <ApiKeys serviceId={id} />}
       </div>
 
       {/* Recent Errors Section */}

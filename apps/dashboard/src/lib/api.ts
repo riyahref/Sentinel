@@ -67,6 +67,59 @@ export interface Incident {
   summary: string;
 }
 
+/** As listed under /v1/incidents. */
+export interface IncidentOverview extends Incident {
+  service_name: string;
+  resolution: "recovered" | "rule_disabled" | "rule_archived" | null;
+  acknowledged_at: string | null;
+}
+
+export interface IncidentDetail extends IncidentOverview {
+  /** The rule when the incident opened. Null for older incidents. */
+  rule: { type: AlertRuleType; config: Record<string, number>; recoveryCount: number } | null;
+  events: Array<{
+    at: string;
+    type: string;
+    actor_type: "user" | "system" | "ai";
+    actor_email: string | null;
+    detail: Record<string, unknown>;
+  }>;
+  deliveries: Array<{
+    channel: string;
+    event: string;
+    status: "pending" | "sent" | "failed";
+    attempts: number;
+    last_error: string | null;
+    sent_at: string | null;
+  }>;
+}
+
+export type AlertRuleType = "consecutive_failures" | "latency_p95_threshold" | "error_rate_threshold";
+
+export interface AlertRule {
+  id: string;
+  type: AlertRuleType;
+  config: Record<string, number>;
+  enabled: boolean;
+  recovery_count: number;
+}
+
+export interface AlertRuleSettings {
+  type: AlertRuleType;
+  config: Record<string, number>;
+  enabled: boolean;
+  recoveryCount: number;
+}
+
+export interface ApiKey {
+  id: string;
+  name: string;
+  scopes: string[];
+  last_used_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+}
+
 /** The API's message plus the first field it complained about. */
 async function readError(res: Response, fallback: string): Promise<string> {
   const { error } = await res.json().catch(() => ({ error: undefined }));
@@ -166,4 +219,76 @@ export async function deleteService(id: string): Promise<void> {
   const res = await authenticatedFetch(`/v1/services/${id}`, { method: "DELETE" });
   // 404 means somebody else deleted it a moment ago.
   if (!res.ok && res.status !== 404) throw new Error(await readError(res, "Failed to delete the service"));
+}
+
+const get = (path: string) => authenticatedFetch(path, { cache: "no-store" });
+
+const send = (method: string, path: string, body?: object) =>
+  authenticatedFetch(path, {
+    method,
+    ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  });
+
+export async function fetchIncidents({
+  status,
+  before,
+}: {
+  status?: "open" | "resolved";
+  before?: string;
+}): Promise<{ incidents: IncidentOverview[]; nextCursor: string | null }> {
+  const query = new URLSearchParams({ ...(status && { status }), ...(before && { before }) });
+  const res = await get(`/v1/incidents?${query}`);
+  if (!res.ok) throw new Error(await readError(res, "Failed to load the incidents"));
+  return { incidents: await res.json(), nextCursor: res.headers.get("X-Next-Cursor") };
+}
+
+export async function fetchIncident(id: string): Promise<IncidentDetail> {
+  const res = await get(`/v1/incidents/${id}`);
+  if (!res.ok) throw new Error(await readError(res, "Failed to load the incident"));
+  return res.json();
+}
+
+export async function acknowledgeIncident(id: string): Promise<IncidentDetail> {
+  const res = await send("POST", `/v1/incidents/${id}/acknowledge`);
+  if (!res.ok) throw new Error(await readError(res, "Failed to acknowledge the incident"));
+  return res.json();
+}
+
+export async function fetchAlertRules(serviceId: string): Promise<AlertRule[]> {
+  const res = await get(`/v1/services/${serviceId}/alert-rules`);
+  if (!res.ok) throw new Error(await readError(res, "Failed to load the alert rules"));
+  return res.json();
+}
+
+export async function createAlertRule(serviceId: string, rule: AlertRuleSettings): Promise<void> {
+  const res = await send("POST", `/v1/services/${serviceId}/alert-rules`, rule);
+  if (!res.ok) throw new Error(await readError(res, "Failed to save the alert rule"));
+}
+
+export async function updateAlertRule(id: string, change: Partial<AlertRuleSettings>): Promise<void> {
+  const res = await send("PATCH", `/v1/alert-rules/${id}`, change);
+  if (!res.ok) throw new Error(await readError(res, "Failed to save the alert rule"));
+}
+
+export async function deleteAlertRule(id: string): Promise<void> {
+  const res = await send("DELETE", `/v1/alert-rules/${id}`);
+  if (!res.ok && res.status !== 404) throw new Error(await readError(res, "Failed to delete the alert rule"));
+}
+
+export async function fetchApiKeys(serviceId: string): Promise<ApiKey[]> {
+  const res = await get(`/v1/services/${serviceId}/api-keys`);
+  if (!res.ok) throw new Error(await readError(res, "Failed to load the API keys"));
+  return res.json();
+}
+
+/** The only time the key itself is available. */
+export async function createApiKey(serviceId: string, name: string): Promise<string> {
+  const res = await send("POST", `/v1/services/${serviceId}/api-keys`, { name, scopes: ["errors:write"] });
+  if (!res.ok) throw new Error(await readError(res, "Failed to create the API key"));
+  return (await res.json()).key;
+}
+
+export async function revokeApiKey(id: string): Promise<void> {
+  const res = await send("DELETE", `/v1/api-keys/${id}`);
+  if (!res.ok && res.status !== 404) throw new Error(await readError(res, "Failed to revoke the API key"));
 }

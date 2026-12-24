@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useAuth } from "../context/AuthContext";
-import { Activity, Shield, LogOut, User } from "lucide-react";
+import { Activity, AlertOctagon, Shield, LogOut, User } from "lucide-react";
 
 export function Header() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -28,10 +28,16 @@ export function Header() {
 
         <div className="flex items-center gap-6 text-sm font-medium">
           {isAuthenticated && (
-            <Link href="/" className="flex items-center gap-2 text-slate-300 hover:text-white transition-colors">
-              <Activity className="w-4 h-4 text-blue-400" />
-              Services
-            </Link>
+            <>
+              <Link href="/" className="flex items-center gap-2 text-slate-300 hover:text-white transition-colors">
+                <Activity className="w-4 h-4 text-blue-400" />
+                Services
+              </Link>
+              <Link href="/incidents" className="flex items-center gap-2 text-slate-300 hover:text-white transition-colors">
+                <AlertOctagon className="w-4 h-4 text-amber-400" />
+                Incidents
+              </Link>
+            </>
           )}
 
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold">
