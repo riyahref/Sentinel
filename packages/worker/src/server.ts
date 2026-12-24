@@ -8,6 +8,7 @@ import { describeError, startOpsServer } from "@sentinel/platform";
 import { pool } from "./config/db";
 import { redis } from "./config/redis";
 import { logger } from "./config/logger";
+import { runMaintenance } from "./services/maintenance";
 import { runWorkerLoop } from "./services/workerService";
 
 async function start(): Promise<void> {
@@ -29,7 +30,7 @@ async function start(): Promise<void> {
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
 
-  await runWorkerLoop(stop.signal);
+  await Promise.all([runWorkerLoop(stop.signal), runMaintenance(stop.signal)]);
 
   redis.disconnect();
   await pool.end();

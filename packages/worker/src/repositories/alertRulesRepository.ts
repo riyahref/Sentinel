@@ -35,6 +35,17 @@ export async function getEnabledAlertRulesForService(db: Queryable, serviceId: s
   return rows;
 }
 
+/** Those with errors that may still count, or with an incident to resolve. A window is an hour at most. */
+export async function listServicesWithActiveErrorRules(db: Queryable): Promise<string[]> {
+  const { rows } = await db.query<{ id: string }>(
+    `SELECT DISTINCT r.service_id AS id FROM alert_rules r
+     WHERE r.enabled AND r.type = 'error_rate_threshold' AND (
+       EXISTS (SELECT 1 FROM incidents WHERE rule_id = r.id AND resolved_at IS NULL)
+       OR EXISTS (SELECT 1 FROM error_events WHERE service_id = r.service_id AND occurred_at > now() - interval '1 hour'))`
+  );
+  return rows.map(({ id }) => id);
+}
+
 export interface RecentCheck {
   success: boolean;
   latencyMs: number;

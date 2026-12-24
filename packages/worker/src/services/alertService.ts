@@ -7,8 +7,8 @@ import { logger } from "../config/logger";
 import * as repo from "../repositories/alertRulesRepository";
 import { RuleState, advanceRecovery, assessConsecutiveFailures, assessLatency, evaluateErrorRateThreshold } from "../rules";
 
-/** Error rules are also evaluated by the maintenance loop, which runs this often. */
-const ERROR_RULE_GAP_MS = 30_000;
+/** The maintenance loop evaluates them every 30 seconds. A little less, so its small delays skip none. */
+const ERROR_RULE_GAP_MS = 29_000;
 
 interface Assessment {
   state: RuleState;
