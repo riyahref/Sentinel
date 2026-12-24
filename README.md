@@ -56,7 +56,7 @@ On first start the API runs migrations and creates an operator account (`admin@s
 
 ## Local development
 
-Requirements: Node 20+, Postgres 16 and Redis 7 (or just `docker compose up postgres redis`).
+Requirements: Node 24, Postgres 16 and Redis 7 (or just `docker compose up postgres redis`).
 
 ```bash
 npm install

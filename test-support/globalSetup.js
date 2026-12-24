@@ -9,6 +9,8 @@ const { DEFAULT_DATABASE_URL, DEFAULT_REDIS_URL } = require("./defaults");
 
 // Each package gets its own database and Redis index, so packages can run in parallel.
 const REDIS_INDEX = { api: 1, worker: 2, notifier: 3, collector: 4 };
+const PACKAGE_SLOTS = 5;
+const MAX_SHARD = 2;
 
 async function prepareDatabase(baseUrl, name) {
   const url = new URL(baseUrl);
@@ -65,9 +67,15 @@ module.exports = async function globalSetup(_globalConfig, projectConfig) {
     throw new Error(`No test Redis index is assigned to "${packageName}"`);
   }
 
-  const databaseName = `${base.pathname.slice(1)}_${packageName}`;
+  // TEST_SHARD lets parts of one suite run at the same time (jest --shard), each on its own data.
+  const shard = Number(process.env.TEST_SHARD || 0);
+  if (!Number.isInteger(shard) || shard < 0 || shard > MAX_SHARD) {
+    throw new Error(`TEST_SHARD must be 0 to ${MAX_SHARD}`);
+  }
+  const databaseName = `${base.pathname.slice(1)}_${packageName}${shard ? `_s${shard}` : ""}`;
   process.env.DATABASE_URL = await prepareDatabase(databaseUrl, databaseName);
-  process.env.REDIS_URL = await prepareRedis(redisUrl, redisIndex);
+  // Redis has 16 databases, which is what limits the number of shards.
+  process.env.REDIS_URL = await prepareRedis(redisUrl, redisIndex + shard * PACKAGE_SLOTS);
 
   // Fresh for every run, so no test credential is ever a published value.
   process.env.JWT_SECRET = crypto.randomBytes(32).toString("hex");
