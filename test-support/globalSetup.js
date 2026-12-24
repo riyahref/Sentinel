@@ -8,7 +8,7 @@ const guard = require("./guard");
 const { DEFAULT_DATABASE_URL, DEFAULT_REDIS_URL } = require("./defaults");
 
 // Each package gets its own database and Redis index, so packages can run in parallel.
-const REDIS_INDEX = { api: 1, worker: 2, notifier: 3, collector: 4 };
+const REDIS_INDEX = { platform: 0, api: 1, worker: 2, notifier: 3, collector: 4 };
 const PACKAGE_SLOTS = 5;
 const MAX_SHARD = 2;
 

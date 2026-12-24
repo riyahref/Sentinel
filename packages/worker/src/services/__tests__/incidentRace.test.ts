@@ -20,7 +20,7 @@ let evaluated = 0;
 let ownServices: string[] = [];
 let onEvaluated: () => void = () => {};
 
-/** Each copy has its own consumer name, database pool and Redis client, like a separate process. */
+/** Each copy has its own database pool and Redis client, like a separate process. */
 async function startWorker(): Promise<void> {
   let service!: typeof import("../workerService");
   let db!: typeof import("../../config/db");
@@ -33,8 +33,9 @@ async function startWorker(): Promise<void> {
     service = require("../workerService");
   });
   log.logger.level = "fatal";
-  await service.initializeConsumerGroup();
-  workers.push({ loop: service.runWorkerLoop(stop.signal), pool: db.pool, redis: cache.redis });
+  // Processes on other machines get different names from their host names.
+  const consumer = `worker-${workers.length}`;
+  workers.push({ loop: service.runWorkerLoop(stop.signal, { consumer }), pool: db.pool, redis: cache.redis });
 }
 
 /** The worker publishes this event after a check's rules were evaluated. */

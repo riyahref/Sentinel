@@ -7,3 +7,4 @@ Read this first when resuming. Branch `feat/phase-1-reliable-pipeline`, started 
 | Task | Status | Commit | Test command | Result | Open points |
 |---|---|---|---|---|---|
 | 1.1 Migration 008 | Done | see log | `npx jest src/db` in `packages/api`; whole API suite | A Phase 0 database with checks, an open incident and keys keeps every value. The Phase 0 API passes all its tests on the new schema | The SQL is the approved text plus a first line that locks `services` |
+| 1.2 Stream consumer | Done | see log | `npx jest streamConsumer` in `packages/platform`; `npx jest recovery deadLetters` in `packages/worker` | E7, E9 and the poison message: all three failed on the old loop and pass now. An outage uses up no deliveries | A restarted worker continues its own messages at once; another one takes over after 60s. Dead letters: `npm run dead-letters -w @sentinel/worker -- list` |
