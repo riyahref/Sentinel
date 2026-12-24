@@ -17,7 +17,7 @@ const workers: Array<{ loop: Promise<void>; pool: Pool; redis: Redis }> = [];
 
 let evaluated = 0;
 /** Redis channels ignore the database number, so events of suites running at the same time arrive here too. */
-let ownServices = new Set<string>();
+let ownServices: string[] = [];
 let onEvaluated: () => void = () => {};
 
 /** Each copy has its own consumer name, database pool and Redis client, like a separate process. */
@@ -63,7 +63,7 @@ async function runOutage(): Promise<{ open: number; servicesWithDuplicates: numb
      SELECT 'race ' || n, 'http://localhost/' || n FROM generate_series(1, $1::int) AS n RETURNING id`,
     [SERVICES]
   );
-  ownServices = new Set(services.map(({ id }) => id));
+  ownServices = services.map(({ id }) => id);
   await pool.query(
     `INSERT INTO alert_rules (service_id, type, config)
      SELECT id, 'consecutive_failures', '{"count": 3}' FROM services`
@@ -108,7 +108,8 @@ beforeAll(async () => {
   await redis.flushdb();
   await events.subscribe("service:status_changed");
   events.on("message", (_channel, message) => {
-    if (!ownServices.has(JSON.parse(message).serviceId)) return;
+    // Not parsed, because another suite sends messages that aren't JSON.
+    if (!ownServices.some((id) => message.includes(id))) return;
     evaluated++;
     onEvaluated();
   });

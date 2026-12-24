@@ -24,6 +24,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # An exception needs a written reason in docs/redesign, not a lower level here.
+      - name: Refuse critical and high vulnerabilities in production packages
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Build Shared Package
         run: npm run build:packages
 
