@@ -133,13 +133,15 @@ npx playwright install chromium
 npm run test:stack     # through nginx with HTTPS, in a real browser
 npm run test:deploy    # upgrade and going back, on a throwaway server
 npm run test:backup    # backup, total loss, restore
-npm run test:rollback  # from the previous phase to this one, back, and forward again
+npm run test:rollback         # from Phase 0 to this version, back, and forward again
+npm run test:rollback:issues  # the same from Phase 1, with errors and issues
 ```
 
-Two longer checks need `test:infra:up` and `npm run build`:
+Three longer checks need `test:infra:up` and `npm run build`:
 
 ```bash
 npm run test:chaos                   # 100 random worker kills with 3 collectors, then the delays; about 4 minutes
+npm run test:ingest                  # how long storing an error takes at 10 a second; about 1 minute
 npm run test:notification-outage     # a real 10-minute outage of the channel
 ```
 
@@ -147,6 +149,7 @@ npm run test:notification-outage     # a real 10-minute outage of the channel
 
 - Slack is the only notification channel.
 - History is limited: checks are kept for 35 days and error events for 30.
+- Errors are grouped by fixed rules. On 75 held-out pairs, 91% of the errors put together belonged together, and 75% of those that belong together were found.
 - Single tenant: one operator team per deployment.
 
 ## Repo notes
