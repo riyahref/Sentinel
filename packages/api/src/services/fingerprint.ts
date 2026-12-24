@@ -3,7 +3,6 @@ import { createHash } from "crypto";
 /** Raise it with every change of the result, so old groups stay and new errors form new ones. */
 export const FINGERPRINT_VERSION = 1;
 
-/** Where it was thrown, and who called that. More would split one bug by the way that led to it. */
 const MAX_FRAMES = 2;
 /** Enough for the deepest useful trace. Bounds the work for a hostile one. */
 const MAX_LINES = 200;
@@ -65,7 +64,8 @@ function normalizeFunction(name: string): string {
   if (rest.startsWith("async ")) rest = rest.slice(6);
   const alias = rest.indexOf(" [as ");
   if (alias !== -1) rest = rest.slice(0, alias);
-  return rest === "" || rest.endsWith("<anonymous>") ? "<anonymous>" : rest;
+  // Without the receiver: V8 writes what the object is at run time, such as Proxy or Object, or nothing.
+  return rest.slice(rest.lastIndexOf(".") + 1) || "<anonymous>";
 }
 
 const isApplicationCode = (location: string) =>
@@ -86,6 +86,12 @@ function parseFrame(line: string): Frame | null {
   return isApplicationCode(location) ? { function: normalizeFunction(name), file: normalizeFile(location) } : null;
 }
 
+/** Code that everything uses: helpers, storage and guards. An error thrown there says little without its caller. */
+const SHARED_CODE = /(?:^|\/)(?:lib|libs|utils?|helpers?|common|shared|db|database|storage|queue|clients?)(?:\/|$)/;
+const GUARD = /^(?:assert|ensure|require)/;
+const isShared = (frame: Frame) => SHARED_CODE.test(frame.file) || GUARD.test(frame.function);
+
+/** Where it was thrown, and for shared code also who called it. More would split a bug by the way that led to it. */
 export function applicationFrames(stackTrace: string): Frame[] {
   const frames: Frame[] = [];
   for (const line of stackTrace.split("\n", MAX_LINES)) {
@@ -94,7 +100,7 @@ export function applicationFrames(stackTrace: string): Frame[] {
     // Recursion adds nothing but its depth.
     if (!frame || (frame.function === previous?.function && frame.file === previous.file)) continue;
     frames.push(frame);
-    if (frames.length === MAX_FRAMES) break;
+    if (frames.length === MAX_FRAMES || !isShared(frame)) break;
   }
   return frames;
 }
@@ -104,6 +110,8 @@ function typeFromStack(stackTrace: string): string | null {
   return /^([A-Za-z_$][\w$.]{0,127})(?: \[[A-Z0-9_]{1,64}\])?(?::|\n|$)/.exec(stackTrace)?.[1] ?? null;
 }
 
+const inLetters = (digits: string) => digits.replace(/\d/g, (digit) => "abcdefghij"[Number(digit)]);
+
 /**
  * Replaces what differs from one event to the next. Every pattern is a sequence of classes that don't
  * overlap with what follows, so none of them can backtrack for long.
@@ -111,19 +119,25 @@ function typeFromStack(stackTrace: string): string | null {
 export function normalizeMessage(message: string): string {
   return message
     .slice(0, MAX_MESSAGE_LENGTH)
-    .replace(/\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s"'<>]+/gi, "<url>")
-    .replace(/[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}/g, "<email>")
-    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<uuid>")
+    .replace(/\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s"'<>]+/gi, "<?>")
+    .replace(/[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}/g, "<?>")
+    .replace(/\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b/gi, "<?>")
+    // The name of a database constraint tells which rule was broken.
+    .replace(/\bconstraint "([^"\n\d]{1,63})"/g, "constraint $1")
     // An apostrophe within a word, as in "can't", doesn't open a quotation.
-    .replace(/"[^"\n]*"|(?<!\w)'[^'\n]*'(?!\w)|`[^`\n]*`/g, "<value>")
-    .replace(/(?<![\w.<])(?:\/[\w.@+-]{1,255}){2,}/g, "<path>")
-    .replace(/\b(ENOTFOUND|EAI_AGAIN) [\w.-]+/g, "$1 <host>")
-    // The port stays, because it tells which service was meant, unless the system picked it.
-    .replace(/\b\d{1,3}(?:\.\d{1,3}){3}:(\d{1,5})\b/g, (_all, port: string) => (Number(port) < 32768 ? `<address>:${port}` : "<address>"))
-    // Codes of letters and digits: hashes, account and order numbers.
-    .replace(/\b(?=[a-z]{0,63}\d)(?=\d{0,63}[a-z])[a-z\d]{6,}\b/gi, "<id>")
-    // What a number after these words says is the problem itself.
-    .replace(/(?<!<address>:\d{0,4})(?<!\b(?:code|status|http|smtp|errno|answered):? \d{0,4})-?\d+(?:[.,]\d+)*/gi, "<number>")
+    .replace(/"[^"\n]*"|(?<!\w)'[^'\n]*'(?!\w)|`[^`\n]*`/g, "<?>")
+    .replace(/(?<![\w.<])(?:\/[\w.@+-]{1,255}){2,}/g, "<?>")
+    .replace(/\b(ENOTFOUND|EAI_AGAIN) [\w.-]+/g, "$1 <?>")
+    // The port stays, because it tells which service was meant, unless the system picked it. Spelled in
+    // letters, so the next rules leave it alone.
+    .replace(/\b\d{1,3}(?:\.\d{1,3}){3}:(\d{1,5})\b/g, (_all, port: string) => (Number(port) < 32768 ? `<?> port ${inLetters(port)}` : "<?>"))
+    // A status or exit code is the problem itself.
+    .replace(/\b(status(?: code)?|http|smtp|exit(?:ed with)? code|errno|error(?: code)?):? (\d{1,5})\b/gi, (_all, word: string, code: string) => `${word} ${inLetters(code)}`)
+    .replace(/\b(answered|responded with|returned) ([45]\d\d)\b/gi, (_all, word: string, code: string) => `${word} ${inLetters(code)}`)
+    // Every word with a digit in it: numbers, sizes, hashes, UUIDs, order numbers.
+    .replace(/[+-]?[\p{L}\d_]*\d[\p{L}\d_]*%?/gu, "<?>")
+    // Several values in a row are one: dates, times, coordinates and lists.
+    .replace(/<\?>(?:[\s.,:;/x-]{0,3}<\?>)+/g, "<?>")
     .replace(/\s+/g, " ")
     .trim();
 }

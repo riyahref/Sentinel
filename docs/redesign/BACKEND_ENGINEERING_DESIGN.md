@@ -146,9 +146,15 @@ Two failed checks in an hour is too weak a signal, so both tiers also need **at 
 
 On ingest, in one transaction that first takes an advisory lock on service and fingerprint: normalise, fingerprint, find or create the issue, insert the event, update the counts.
 
-**Fingerprint v1** is SHA-256 of the error type, the normalised message, and the 2 innermost in-app frames as `function@file` without line numbers. Files are read from the source folder on, without their extension, so builds and folders don't matter. Only V8 traces are read; for others the type and message decide. Normalising replaces URLs, email addresses, UUIDs, quoted values, paths, IPv4 addresses (keeping a port below 32768), codes of letters and digits, and numbers, except after words such as "code", "status" or "HTTP". A client that sends no type gets the one its trace starts with. `algo_version` and the stored `error_type` allow later changes without breaking old groups. The lock stops two parallel first events from creating two issues.
+**Fingerprint v1** is SHA-256 of three things:
 
-The first design used up to 5 frames, and the message only without frames. On a held-out set it reached 85.3% precision and 72.5% recall, so the owner approved this one. Its price: a message with a changing name in it, without quotes, makes an issue for each name.
+- the error type. A client that sends none gets the one its trace starts with
+- the normalised message. URLs, email addresses, UUIDs, quoted values, paths, addresses and every word with a digit become one placeholder, and several in a row count as one. What stays: status and exit codes, the name of a database constraint, and a port below 32768
+- the innermost in-app frame as `function@file`, without line numbers and without the receiver. When that is shared code (`lib`, `util`, `common`, `db`, `storage`, `queue` and similar folders, or a function named `assert…`, `ensure…` or `require…`), the next frame counts too
+
+Files are read from the source folder on, without their extension, so builds and folders don't matter. Only V8 traces are read; for others the type and message decide. `algo_version` and the stored `error_type` allow later changes without breaking old groups. The lock stops two parallel first events from creating two issues.
+
+The first design used up to 5 frames, and the message only without frames. It missed the target on held-out pairs, so the owner approved using the message and fewer frames. The price: a changing name without quotes, as in "Dr. Weber is not available", makes an issue for each name. The measurements are in the phase 3 report.
 
 A new event on a resolved issue marks it regressed. Priority is a formula using regression, new in the last 24h, and event rate. It uses no model.
 

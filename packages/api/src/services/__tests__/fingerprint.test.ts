@@ -13,24 +13,34 @@ it("reads the application's frames from a V8 trace", () => {
   // One line at a time, because only the first two frames of a trace count.
   expect(V8.split("\n").flatMap(applicationFrames)).toEqual([
     { function: "<anonymous>", file: "a" },
-    { function: "Cart.total", file: "lib/b" },
+    { function: "total", file: "lib/b" },
     { function: "<anonymous>", file: "c" },
     { function: "d", file: "app/d" },
   ]);
 });
 
-it("uses the 2 innermost frames, and one for a recursion", () => {
-  const trace = (depth: number, caller: string, outer: string) =>
-    ["Error: x", ...Array(depth).fill("    at walk (/app/src/tree.ts:1:1)"), `    at ${caller} (/app/src/f.ts:1:1)`, `    at ${outer} (/app/src/g.ts:1:1)`].join("\n");
-  const value = (...args: Parameters<typeof trace>) => fingerprint({ message: "x", stackTrace: trace(...args) }).value;
-  expect(value(1, "a", "b")).toBe(value(9, "a", "c"));
-  expect(value(1, "a", "b")).not.toBe(value(1, "z", "b"));
+const value = (message: string, ...frames: string[]) =>
+  fingerprint({ message, stackTrace: ["Error: x", ...frames.map((frame) => `    at ${frame}`)].join("\n") }).value;
+
+it("uses the place of the error, and the caller only for shared code", () => {
+  const total = "total (/app/src/cart.ts:1:1)";
+  expect(value("x", total, "a (/app/src/a.ts:1:1)")).toBe(value("x", total, "b (/app/src/b.ts:1:1)"));
+  for (const shared of ["round (/app/src/lib/math.ts:1:1)", "query (/app/src/db/pool.ts:1:1)", "assertOpen (/app/src/shop.ts:1:1)"]) {
+    expect(value("x", shared, "a (/app/src/a.ts:1:1)")).not.toBe(value("x", shared, "b (/app/src/b.ts:1:1)"));
+    expect(value("x", shared, "a (/app/src/a.ts:1:1)", total)).toBe(value("x", shared, "a (/app/src/a.ts:9:9)"));
+  }
+});
+
+it("counts a recursion once, and ignores the object a method was called on", () => {
+  const walk = "walk (/app/src/lib/tree.ts:1:1)";
+  expect(value("x", walk, "a (/app/src/a.ts:1:1)")).toBe(value("x", walk, walk, walk, "a (/app/src/a.ts:1:1)"));
+  expect(value("x", "Cart.total (/app/src/a.ts:1:1)")).toBe(value("x", "Proxy.total (/app/src/a.ts:1:1)"));
 });
 
 it("tells two errors of one function apart by their message", () => {
-  const value = (message: string) => fingerprint({ message, stackTrace: `Error: ${message}\n    at check (/app/src/a.ts:1:1)` }).value;
-  expect(value("Weight 3 is missing")).toBe(value("Weight 4 is missing"));
-  expect(value("Weight 3 is missing")).not.toBe(value("Weight 3 is negative"));
+  const check = "check (/app/src/a.ts:1:1)";
+  expect(value("Weight 3 is missing", check)).toBe(value("Weight 4 is missing", check));
+  expect(value("Weight 3 is missing", check)).not.toBe(value("Weight 3 is negative", check));
 });
 
 it.each([
@@ -41,17 +51,20 @@ it.each([
 });
 
 it.each([
-  ["User 'anna' (id 42) not found", "User <value> (id <number>) not found"],
-  ["can't open 'a' or 'b'", "can't open <value> or <value>"],
-  ["5f0c1f0e-2a53-4a0e-9c0e-0d6f0d8f6a11 from a.b+c@mail.example.org", "<uuid> from <email>"],
-  ["GET https://a.example/x?y=1 took 3.5s", "GET <url> took <number>s"],
-  ["object 0xDEADBEEF at 9f8e7d6c5b4a", "object <id> at <id>"],
-  ["connect ECONNREFUSED 10.0.0.7:5432 after 3 tries", "connect ECONNREFUSED <address>:5432 after <number> tries"],
-  ["127.0.0.1:50112 is closed", "<address> is closed"],
-  ["Account DE89370400440532013000 has 1048577 bytes, 20971520 allowed", "Account <id> has <number> bytes, <number> allowed"],
-  ["HTTP 404, exit code 137, status code: 503, answered 502", "HTTP 404, exit code 137, status code: 503, answered 502"],
-  ["Cannot read /tmp/up-1/a.mov and /b", "Cannot read <path> and /b"],
-  ["getaddrinfo ENOTFOUND push-eu.example.net", "getaddrinfo ENOTFOUND <host>"],
+  ["User 'anna' (id 42) not found", "User <?> (id <?>) not found"],
+  ["can't open 'a' or 'b'", "can't open <?> or <?>"],
+  ["5f0c1f0e-aaaa-4a0e-bbbb-0d6f0d8f6a11 from a.b+c@mail.example.org", "<?> from <?>"],
+  ["GET https://a.example/x?y=1 took 3.5s", "GET <?> took <?>"],
+  ["object 0xDEADBEEF at 9f8e7d6c5b4a", "object <?> at <?>"],
+  ["ran 95min, 1h30m or 512MB", "ran <?> or <?>"],
+  ["at 2026-12-25 09:30, chunks 4, 8, 15", "at <?>, chunks <?>"],
+  ["Account DE89370400440532013000 of 1048577", "Account <?> of <?>"],
+  ["connect ECONNREFUSED 10.0.0.7:5432 after 3 tries", "connect ECONNREFUSED <?> port fedc after <?> tries"],
+  ["127.0.0.1:50112 is closed", "<?> is closed"],
+  ["HTTP 404, exit code 137, status code: 503, answered 502", "HTTP eae, exit code bdh, status code fad, answered fac"],
+  ['violates unique constraint "users_email_key"', "violates unique constraint users_email_key"],
+  ["Cannot read /tmp/up-1/a.mov and /b", "Cannot read <?> and /b"],
+  ["getaddrinfo ENOTFOUND push-eu.example.net", "getaddrinfo ENOTFOUND <?>"],
   ["  several\n\tspaces ", "several spaces"],
   ["decade facade", "decade facade"],
 ])("normalises %j", (message, expected) => expect(normalizeMessage(message)).toBe(expected));
@@ -69,13 +82,13 @@ it("takes the type from the client, or else from the trace", () => {
 
 it("keeps its result, because stored issues depend on it", () => {
   expect(fingerprint({ message: "x", stackTrace: "Error: x\n    at a (/app/src/b.ts:1:1)" })).toMatchObject({ version: 1, value: "0ffdb172bc60297adf298c4170a61f5ccd8b4545bcb5d23a3547405b6ca8ef6b" });
-  expect(fingerprint({ message: "User 7 not found" })).toMatchObject({ version: 1, value: "c58871e92381b7b6c7d098d0e1d2ae4e1ca3af9ad56e5880eed5a399a24c6a31" });
+  expect(fingerprint({ message: "User 7 not found" })).toMatchObject({ version: 1, value: "842d1fc4f5f9e0239f00bf86863b84421e19709c5b09e1cb6ff21506b3326c00" });
 });
 
 describe("Hostile text of 32,000 characters", () => {
   const fill = (text: string) => text.repeat(Math.ceil(32_000 / text.length)).slice(0, 32_000);
   const pieces = [
-    "a", "1", " ", "\t", "\n", "(", ")", ":", ":1", "/", "\\", ".", "-", "@", "a@", "a.", "'", "\"", "`", "' '", "0x", "f0", "<address>:", "1.1.1.1:", "code ", "a1", "/a", "ENOTFOUND ",
+    "a", "1", " ", "\t", "\n", "(", ")", ":", ":1", "/", "\\", ".", "-", "@", "a@", "a.", "'", "\"", "`", "' '", "0x", "f0", "<?>", "<?> ", "1.1.1.1:", "1, ", "code ", "a1", "/a", "ENOTFOUND ",
     "at ", "    at ", "at (", "at a (", "at a (/b", "    at a (/b.js:1:1)\n", "at async ", " [as ", "/src", "http://", "a://", "a@a.", "\u0000", "\ud800", "🎈",
     "aaaaaaaa-aaaa-", "12345678-", "Error: ", "Error [", "node_modules/", "?", "\r\n",
   ];
