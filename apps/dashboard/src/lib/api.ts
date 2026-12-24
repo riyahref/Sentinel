@@ -1,28 +1,8 @@
-let getAuthToken: () => string | null = () => null;
-let getRefreshToken: () => string | null = () => null;
-let onUnauthorizedCallback: (() => void) | null = null;
-
-export function setAuthTokenGetter(fn: () => string | null) {
-  getAuthToken = fn;
-}
-
-export function setRefreshTokenGetter(fn: () => string | null) {
-  getRefreshToken = fn;
-}
-
-export function setOnUnauthorizedCallback(fn: () => void) {
-  onUnauthorizedCallback = fn;
-}
-
-export interface User {
-  id: string;
-  email: string;
-}
+import { SessionUser, authenticatedFetch } from "./session";
 
 export interface LoginResponse {
   accessToken: string;
-  refreshToken: string;
-  user: User;
+  user: SessionUser;
 }
 
 export interface Service {
@@ -107,53 +87,16 @@ export async function loginApi(email: string, password: string): Promise<LoginRe
   return res.json();
 }
 
-export async function refreshApi(refreshToken: string): Promise<{ accessToken: string }> {
-  const res = await fetch("/v1/auth/refresh", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refreshToken }),
-  });
-  if (!res.ok) {
-    throw new Error("Failed to refresh token");
-  }
-  return res.json();
+/** Ends the session on the server, which also clears the cookie. */
+export async function logoutApi(): Promise<void> {
+  const res = await fetch("/v1/auth/logout", { method: "POST" });
+  if (!res.ok) throw new Error("Failed to sign out");
 }
 
-let isRefreshing = false;
-
-async function authenticatedFetch(url: string, init: RequestInit = {}): Promise<Response> {
-  const token = getAuthToken();
-  const headers = new Headers(init.headers || {});
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-
-  let res = await fetch(url, { ...init, headers });
-
-  if (res.status === 401) {
-    const currentRefreshToken = getRefreshToken();
-    if (currentRefreshToken && !isRefreshing) {
-      isRefreshing = true;
-      try {
-        const refreshRes = await refreshApi(currentRefreshToken);
-        isRefreshing = false;
-        
-        // Retry original request with new access token
-        const retryHeaders = new Headers(init.headers || {});
-        retryHeaders.set("Authorization", `Bearer ${refreshRes.accessToken}`);
-        res = await fetch(url, { ...init, headers: retryHeaders });
-      } catch (err) {
-        isRefreshing = false;
-        if (onUnauthorizedCallback) {
-          onUnauthorizedCallback();
-        }
-      }
-    } else if (onUnauthorizedCallback) {
-      onUnauthorizedCallback();
-    }
-  }
-
-  return res;
+export async function fetchCurrentUser(): Promise<SessionUser> {
+  const res = await authenticatedFetch("/v1/auth/me", { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch the current user");
+  return (await res.json()).user;
 }
 
 export async function fetchServices(): Promise<Service[]> {

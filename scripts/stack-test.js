@@ -6,6 +6,8 @@
  *
  *   node scripts/stack-test.js [--skip-build] [--keep]
  *
+ * The browser tests in e2e/ run against the same stack. They need: npx playwright install chromium
+ *
  * Its Compose project has a name of its own, so it never touches a real installation.
  */
 
@@ -104,6 +106,7 @@ async function prepare() {
     MONITOR_ALLOWED_PRIVATE_CIDRS: "",
     SLACK_WEBHOOK_URL: "",
   };
+  settings.ALLOWED_ORIGINS = `https://${DOMAIN}:${settings.HTTPS_PORT}`;
   fs.writeFileSync(envFile, Object.entries(settings).map(([name, value]) => `${name}=${value}\n`).join(""), { mode: 0o600 });
 
   const live = path.join(work, "tls", "live", DOMAIN);
@@ -154,7 +157,7 @@ async function checkLiveUpdates(headers) {
     transports: ["websocket"],
     agent,
     auth: { token: headers.Authorization.replace("Bearer ", "") },
-    extraHeaders: { Origin: `https://${DOMAIN}` },
+    extraHeaders: { Origin: settings.ALLOWED_ORIGINS },
   });
   try {
     await new Promise((resolve, reject) => socket.once("connect", resolve).once("connect_error", reject));
@@ -229,6 +232,15 @@ async function checkRedeploy(serviceId) {
   }
 }
 
+function runBrowserTests() {
+  step("browser tests");
+  execFileSync(process.execPath, [require.resolve("@playwright/test/cli"), "test", "-c", path.join(ROOT, "e2e")], {
+    cwd: ROOT,
+    stdio: "inherit",
+    env: { ...process.env, E2E_BASE_URL: settings.ALLOWED_ORIGINS, E2E_EMAIL: admin.email, E2E_PASSWORD: admin.password },
+  });
+}
+
 function start(...args) {
   compose("up", "-d", "--no-build", "--wait", "--wait-timeout", "180", ...args);
 }
@@ -251,6 +263,7 @@ async function main() {
 
     const serviceId = await checkLiveUpdates(headers);
     checkIsolation();
+    runBrowserTests();
     await checkRedeploy(serviceId);
     console.log("Stack test passed.");
   } catch (error) {
@@ -259,7 +272,7 @@ async function main() {
     throw error;
   } finally {
     if (process.argv.includes("--keep")) {
-      console.log(`Kept project ${PROJECT}, settings in ${envFile}, https port ${settings.HTTPS_PORT}`);
+      console.log(`Kept project ${PROJECT}, settings in ${envFile}`);
     } else {
       compose("down", "-v", "--remove-orphans");
       fs.rmSync(work, { recursive: true, force: true });

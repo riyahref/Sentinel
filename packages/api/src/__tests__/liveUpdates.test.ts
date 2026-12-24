@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import http from "http";
 import { AddressInfo } from "net";
 import jwt from "jsonwebtoken";
@@ -45,6 +46,17 @@ function open(auth: object | undefined, { origin, transport = "websocket" }: { o
   return { socket, received, result };
 }
 
+/**
+ * Waits for one update and returns those with its service ID. Redis channels ignore the database number,
+ * so suites running at the same time are heard here too.
+ */
+async function updatesFor(serviceId: string, { socket, received }: { socket: Socket; received: any[] }) {
+  while (!received.some((update) => update.serviceId === serviceId)) {
+    await new Promise((resolve) => socket.once(CHANNEL, resolve));
+  }
+  return received.filter((update) => update.serviceId === serviceId);
+}
+
 const tokenOf = (user: { headers: { Authorization: string } }) => user.headers.Authorization.replace("Bearer ", "");
 const signToken = (claims: object, options: jwt.SignOptions, secret = env.JWT_SECRET) =>
   jwt.sign({ role: "viewer", type: "access", ...claims }, secret, options);
@@ -66,10 +78,9 @@ it.each(["websocket", "polling"])("E8: a signed-in user gets updates over %s, ot
     expect([name, await result]).toEqual([name, "refused: UNAUTHORIZED"]);
   }
 
-  const update = { serviceId: "a", success: true };
+  const update = { serviceId: randomUUID(), success: true };
   await redis.publish(CHANNEL, JSON.stringify(update));
-  await new Promise((resolve) => (good.received.length ? resolve(0) : good.socket.once(CHANNEL, resolve)));
-  expect(good.received).toEqual([update]);
+  expect(await updatesFor(update.serviceId, good)).toEqual([update]);
   expect(Object.values(refused).flatMap(({ received }) => received)).toEqual([]);
 });
 
@@ -98,12 +109,12 @@ it("refuses other sites, also with a valid token", async () => {
 });
 
 it("survives a message that isn't JSON", async () => {
-  const { received, result, socket } = open({ token: tokenOf(await signInAs("viewer")) });
-  await result;
+  const client = open({ token: tokenOf(await signInAs("viewer")) });
+  await client.result;
   await redis.publish(CHANNEL, "{not json");
-  await redis.publish(CHANNEL, JSON.stringify({ serviceId: "b" }));
-  await new Promise((resolve) => (received.length ? resolve(0) : socket.once(CHANNEL, resolve)));
-  expect(received).toEqual([{ serviceId: "b" }]);
+  const update = { serviceId: randomUUID() };
+  await redis.publish(CHANNEL, JSON.stringify(update));
+  expect(await updatesFor(update.serviceId, client)).toEqual([update]);
 });
 
 describe("CORS for the REST API", () => {

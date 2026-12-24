@@ -78,6 +78,7 @@ describe("Refresh", () => {
     expect(second.status).toBe(200);
     expect(second.token).toBeDefined();
     expect(second.token).not.toBe(first.token);
+    expect(second.accessToken).not.toBe(first.accessToken);
     const list = await request(app).get("/v1/services").set("Authorization", `Bearer ${second.accessToken}`);
     expect(list.status).toBe(200);
     expect((await refresh(second.token)).status).toBe(200);

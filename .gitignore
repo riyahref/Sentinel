@@ -14,3 +14,5 @@ tmp*
 # Generated
 *.rdb
 *.tsbuildinfo
+test-results
+playwright-report

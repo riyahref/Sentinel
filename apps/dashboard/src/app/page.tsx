@@ -45,54 +45,22 @@ export default function ServicesPage() {
   useEffect(() => {
     loadData();
 
-    // Establish Socket.io WebSocket connection for live updates
-    const socket = connectLiveUpdates();
-
-    socket.on("connect", () => {
-      console.log("[Dashboard] Socket.io connected to live stream engine");
+    // Changes the badge and the last check in place, without a reload.
+    return connectLiveUpdates({
+      onReconnect: loadData,
+      onStatusChange: (change) =>
+        setServices((previous) =>
+          previous.map((service) =>
+            service.id === change.serviceId
+              ? {
+                  ...service,
+                  status: !change.success ? "DOWN" : change.latencyMs > 1000 ? "DEGRADED" : "UP",
+                  lastCheckAt: change.checkedAt,
+                }
+              : service
+          )
+        ),
     });
-
-    /**
-     * LIVE UPDATES SOCKET.IO LISTENER
-     * Updates service status, last check timestamp, and check metrics live in state
-     * without triggering a full page refresh!
-     */
-    socket.on("service:status_changed", (payload: any) => {
-      console.log("[Dashboard] Live status change received over Socket.io:", payload);
-
-      setServices((prevServices) =>
-        prevServices.map((service) => {
-          if (service.id === payload.serviceId) {
-            const isSuccess = payload.success;
-            const newStatus: "UP" | "DOWN" | "DEGRADED" = isSuccess
-              ? payload.latencyMs > 1000
-                ? "DEGRADED"
-                : "UP"
-              : "DOWN";
-
-            return {
-              ...service,
-              status: newStatus,
-              lastCheckAt: payload.checkedAt || payload.timestamp,
-              latestCheck: {
-                id: Math.random().toString(),
-                service_id: payload.serviceId,
-                checked_at: payload.checkedAt || payload.timestamp,
-                status_code: payload.statusCode,
-                latency_ms: payload.latencyMs,
-                success: payload.success,
-                error_message: payload.errorMessage || null,
-              },
-            };
-          }
-          return service;
-        })
-      );
-    });
-
-    return () => {
-      socket.disconnect();
-    };
   }, []);
 
   const handleCreateService = async (e: React.FormEvent) => {

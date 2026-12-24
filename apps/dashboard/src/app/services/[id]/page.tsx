@@ -77,19 +77,12 @@ export default function ServiceDetailPage() {
   useEffect(() => {
     loadAllData();
 
-    // Attach Socket.io client for live updates on this service
-    const socket = connectLiveUpdates();
-
-    socket.on("service:status_changed", (payload: any) => {
-      if (payload.serviceId === id) {
-        // Reload data to fetch updated checks and incidents live
-        loadAllData();
-      }
+    return connectLiveUpdates({
+      onReconnect: loadAllData,
+      onStatusChange: (change) => {
+        if (change.serviceId === id) loadAllData();
+      },
     });
-
-    return () => {
-      socket.disconnect();
-    };
   }, [id, timeRange]);
 
   if (loading && !service) {

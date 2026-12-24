@@ -10,3 +10,5 @@ tmp-*.log
 dump.rdb
 test.log
 verify_*.ts
+test-results
+playwright-report

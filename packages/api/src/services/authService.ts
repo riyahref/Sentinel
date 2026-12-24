@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
-import { randomBytes } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 import { env } from "../config/env";
 import { slowDownFailedLogin } from "./limits";
 import { UnauthorizedError } from "../utils/errors";
@@ -51,6 +51,8 @@ export async function refresh(token: string | undefined) {
 
 function signAccessToken({ id, email, role }: UserRow): string {
   return jwt.sign({ userId: id, email, role, type: "access" }, env.JWT_SECRET, {
+    // Two tokens from the same second would otherwise be identical, and a client couldn't tell that it got a new one.
+    jwtid: randomUUID(),
     expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions["expiresIn"],
   });
 }
