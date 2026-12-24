@@ -10,7 +10,7 @@ const { randomBytes } = require("crypto");
 const path = require("path");
 
 const ROOT = path.resolve(__dirname, "../..");
-const SERVICES = ["api", "collector", "worker", "notifier", "dashboard"];
+const SERVICES = ["api", "collector", "worker", "notifier", "dashboard", "backup"];
 const BASE_IMAGES = ["nginx:1.28-alpine", "postgres:16-alpine", "redis:7-alpine", "registry:2"];
 const DOMAIN = "sentinel.test";
 const secret = () => randomBytes(24).toString("hex");
@@ -39,7 +39,7 @@ class TestServer {
 
   start(images = []) {
     execFileSync("docker", ["run", "-d", "--privileged", "--name", this.name, "-w", "/opt", "docker:29-dind", "dockerd", "-H", "unix:///var/run/docker.sock"], { stdio: "ignore" });
-    execFileSync("docker", ["exec", this.name, "sh", "-c", "mkdir -p /opt/sentinel && apk add -q bash git curl openssl && until docker info >/dev/null 2>&1; do sleep 1; done"]);
+    execFileSync("docker", ["exec", this.name, "sh", "-c", "mkdir -p /opt/sentinel && apk add -q bash git curl openssl flock coreutils findutils && until docker info >/dev/null 2>&1; do sleep 1; done"]);
     const all = [...SERVICES.map((service) => `sentinel-stack/${service}:test`), ...images, ...BASE_IMAGES];
     for (const image of BASE_IMAGES) {
       if (spawnSync("docker", ["image", "inspect", image], { stdio: "ignore" }).status !== 0) {

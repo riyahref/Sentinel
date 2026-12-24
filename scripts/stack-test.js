@@ -264,7 +264,7 @@ async function main() {
   await prepare();
   if (!process.argv.includes("--skip-build")) {
     step("building the images");
-    compose("build");
+    compose("--profile", "backup", "build");
   }
   try {
     step("starting the stack");

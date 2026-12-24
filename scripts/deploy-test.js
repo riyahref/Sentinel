@@ -77,7 +77,7 @@ END`);
   server.run("git checkout -q compose.production.yml");
   const locked = server.try(`exec 8>backups/.lock; flock -n 8; deploy/deploy.sh ${second}`);
   assert.notEqual(locked.status, 0);
-  assert.match(locked.output, /another deploy is running/);
+  assert.match(locked.output, /another deploy, backup or restore is running/);
   assertRunning(second);
 
   for (const [name, images] of [

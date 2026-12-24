@@ -22,7 +22,8 @@
     "test:stack": "node scripts/stack-test.js",
     "test:infra:up": "node scripts/test-infra.js up",
     "test:infra:down": "node scripts/test-infra.js down",
-    "test:deploy": "node scripts/deploy-test.js"
+    "test:deploy": "node scripts/deploy-test.js",
+    "test:backup": "node scripts/backup-test.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"

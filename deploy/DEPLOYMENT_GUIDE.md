@@ -90,7 +90,7 @@ sentinel up -d --no-build --wait
 `deploy/deploy.sh <full commit id>` does this, one deploy at a time:
 
 1. Refuses if this folder has local changes, checks out the commit and downloads its images.
-2. Saves the database to `backups/`. The last 5 of these files are kept. They are not encrypted and not a replacement for real backups.
+2. Saves the database to `backups/`. The last 5 of these files are kept. They are not encrypted and lost with the server, so they don't replace the backups below.
 3. Runs the migrations and starts the new images. Expect a few seconds without the API.
 4. Tests the result through nginx: the pages, a login attempt that must be refused, a new check result in the database, and that no container restarted.
 5. If anything in 3 or 4 fails, starts the previous version again and exits with an error. After a success it writes the version to `.env.production`.
@@ -111,3 +111,47 @@ sentinel up -d --no-build --wait
 | `VPS_KNOWN_HOSTS` | The line from `ssh-keyscan -t ed25519 <host>`, compared with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server |
 
 Rehearse a deploy and a rollback on a test server before you add them. `npm run test:deploy` rehearses both in a container.
+
+## 8. Backups
+
+`deploy/backup.sh` dumps the database, encrypts it and copies it to other storage. Its tools run in a container.
+
+**Set it up once:**
+
+1. On another machine, create a key pair: `age-keygen -o sentinel-backup.key`. Keep that file in a password manager and never on this server. **Without it no backup can be read.**
+2. Create a bucket with a provider or account other than the server's. Turn on **versioning or object lock**: credentials that can't delete a file can often still overwrite it. Let the bucket delete files in `daily/` after 7 days and in `weekly/` after 28 days.
+3. Create credentials that can only add files to it.
+4. `cp .env.backup.example .env.backup && chmod 600 .env.backup`, and fill it in with the public key and those credentials.
+5. Run `deploy/backup.sh` by hand, then every night with cron:
+
+```cron
+MAILTO=you@example.com
+30 2 * * * /opt/sentinel/deploy/backup.sh >/opt/sentinel/backups/last.log 2>&1 || cat /opt/sentinel/backups/last.log
+```
+
+Watch the age of the newest file from outside the server. More than 26 hours means that backups have stopped.
+
+Not in the backup: `.env.production`, `.env.backup`, certificates and Redis. Keep the two files in a password manager. Redis holds only checks and messages on their way.
+
+**Test a backup every month.** Do it on another machine that has this folder and an `.env.production` with throwaway secrets, because it needs the private key:
+
+```bash
+sentinel up -d --no-build --wait postgres redis
+deploy/restore.sh --check sentinel-20260101T023000Z.tar.age < sentinel-backup.key
+```
+
+It restores into a new database, compares the row counts, migrates it, starts an API on it and removes it again.
+
+**Restore.** On a new server, first follow sections 1 to 4. Download the backup with credentials that can read, then:
+
+```bash
+deploy/restore.sh sentinel-20260101T023000Z.tar.age < sentinel-backup.key
+```
+
+- The current database is kept under another name, and the script prints how to remove it. If Sentinel doesn't start on the restored one, the script goes back to it.
+- Everything since the backup is missing, at most a day.
+- Everyone has to sign in again. To end access at once instead of within 15 minutes, change `JWT_SECRET` too.
+- Users and service keys that were removed or replaced since the backup are back. Check them.
+- Remove the private key from the server afterwards.
+
+`deploy/restore.sh backups/before-<...>.dump` restores what `deploy.sh` saved, without a key.

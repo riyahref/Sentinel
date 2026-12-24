@@ -24,6 +24,7 @@ Read this before upgrading an existing installation. The order matters.
 - **The refresh token is only a cookie now,** `HttpOnly`, `Secure` and `SameSite=Strict`. The login response has no `refreshToken`, and `/v1/auth/refresh` ignores its body. Without HTTPS, browsers keep the cookie only for `localhost`.
 - **`ALLOWED_ORIGINS` is required in production:** the dashboard's address, for example `https://sentinel.example.com`. `compose.production.yml` sets it. `JWT_REFRESH_SECRET` is no longer read; keep it for one release in case you roll back.
 - **Live updates need a login.** Socket.IO clients send the access token as `auth.token`, are disconnected when it expires, and get `UNAUTHORIZED` without one. REST and sockets accept browsers from `ALLOWED_ORIGINS` only.
+- **Next.js 15 replaces 14** in the dashboard. Nothing to do.
 - **Services can be edited and deleted** by admins, in the dashboard and through `PATCH` and `DELETE /v1/services/:id`. Deleting removes all checks, errors, rules and incidents of the service.
 
 ## Before upgrading
@@ -33,6 +34,15 @@ Read this before upgrading an existing installation. The order matters.
 3. **Create a new `JWT_SECRET`** with `openssl rand -hex 32` if yours is short or came from an example. Everyone has to sign in again.
 4. **Moving from the old production overlay.** Stop the old stack with `docker compose -f docker-compose.yml -f docker-compose.prod.yml down`, **without `-v`**, before you check out the new version. The new file uses the same project name and Postgres volume when it runs from the same folder name, `sentinel`; check with `docker volume ls`. The old database password was `postgres`: change it as described in the deployment guide, and set the same value as `POSTGRES_PASSWORD`. Certificates that certbot made on the host stay in `/etc/letsencrypt`: set `TLS_DIRECTORY=/etc/letsencrypt` and remove `COMPOSE_PROFILES`, or request a new one.
 
+## Upgrading
+
+1. **Back up first** and check that the file can be read: `pg_dump -Fc sentinel > before-phase-0.dump`, then `pg_restore --list before-phase-0.dump`. Let the dump finish before you migrate, because a long read makes migration 007 stop after 5 seconds.
+2. Follow [the deployment guide](../deploy/DEPLOYMENT_GUIDE.md) from section 2, with your existing database volume. Migration 007 runs in a step of its own.
+3. Migrations need a direct connection to Postgres, not a transaction-pooling proxy such as PgBouncer.
+4. Afterwards set up nightly backups, section 8 of the guide.
+
 ## Rolling back
 
+- Between versions from Phase 0 on, deploy the earlier commit. See section 7 of the guide.
+- To the version before Phase 0: it runs on the migrated tables, but it ignores roles, so every viewer could change everything. Do it only where nobody else can reach the server, or if there are no viewers. It needs `JWT_REFRESH_SECRET` and its old Compose files. Everyone signs in again.
 - The previous API returns 500, not 400, for intervals and timeouts outside the database's limits.

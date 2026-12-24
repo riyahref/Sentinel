@@ -157,6 +157,26 @@ services:
       start_period: 20s
     mem_limit: 512m
 
+  # Not part of the running stack. Started by deploy/backup.sh and deploy/restore.sh.
+  backup:
+    <<: *service
+    image: ${SENTINEL_IMAGE_PREFIX:-ghcr.io/riyahref/sentinel}/backup:${SENTINEL_VERSION}
+    build: { context: ., dockerfile: deploy/backup/Dockerfile }
+    profiles: [backup]
+    restart: "no"
+    # A file of its own, so no other container gets the storage credentials.
+    env_file:
+      - { path: .env.backup, required: false }
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: sentinel
+    networks: [data, egress]
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 512m
+
   postgres:
     <<: *service
     image: postgres:16-alpine

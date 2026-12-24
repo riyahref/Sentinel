@@ -77,9 +77,12 @@ jobs:
       - name: Rehearse deploying and going back with the same images
         run: npm run test:deploy
 
+      - name: Back up, lose everything and restore
+        run: npm run test:backup
+
       - name: Save the tested images
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: docker save sentinel-stack/{api,collector,worker,notifier,dashboard}:test | gzip > images.tar.gz
+        run: docker save sentinel-stack/{api,collector,worker,notifier,dashboard,backup}:test | gzip > images.tar.gz
 
       - name: Hand them to the publish job
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -117,7 +120,7 @@ jobs:
         run: |
           set -euo pipefail
           docker load --quiet --input images.tar.gz
-          for service in api collector worker notifier dashboard; do
+          for service in api collector worker notifier dashboard backup; do
             target="ghcr.io/riyahref/sentinel/$service:$GITHUB_SHA"
             docker tag "sentinel-stack/$service:test" "$target"
             docker push --quiet "$target"
