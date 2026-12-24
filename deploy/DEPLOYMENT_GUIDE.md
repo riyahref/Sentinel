@@ -19,7 +19,7 @@ cp .env.production.example .env.production
 chmod 600 .env.production
 ```
 
-Fill in `.env.production`. Create each secret with `openssl rand -hex 32`. The API refuses to start with a missing, short, published or placeholder secret.
+Fill in `.env.production`. `HEARTBEAT_URL` is optional but recommended: a monitoring service elsewhere that expects a call every minute is the only thing that notices when this whole server is down. Create each secret with `openssl rand -hex 32`. The API refuses to start with a missing, short, published or placeholder secret.
 
 The commands below use this shorthand:
 
@@ -70,6 +70,16 @@ The first start creates an admin. Without `SENTINEL_ADMIN_PASSWORD` its password
 2. Sign in at `https://<domain>/`.
 3. Add a service. Its status appears within one interval, without reloading the page.
 4. `sentinel ps` shows published ports for nginx only.
+5. `sentinel exec notifier node packages/notifier/dist/scripts/notifications.js test` sends a test message to Slack.
+
+When something looks stuck:
+
+```bash
+sentinel exec worker wget -qO- http://127.0.0.1:9103/readyz      # what the worker can't reach
+sentinel exec worker wget -qO- http://127.0.0.1:9103/metrics     # Prometheus text
+sentinel exec worker node packages/worker/dist/scripts/deadLetters.js list
+sentinel exec notifier node packages/notifier/dist/scripts/notifications.js failed
+```
 
 ## 6. Changing a password
 
@@ -129,7 +139,7 @@ MAILTO=you@example.com
 30 2 * * * /opt/sentinel/deploy/backup.sh >/opt/sentinel/backups/last.log 2>&1 || cat /opt/sentinel/backups/last.log
 ```
 
-Watch the age of the newest file from outside the server. More than 26 hours means that backups have stopped.
+Sentinel sends a message when the last backup is more than 26 hours old. It only knows that a backup was stored, so also look at the storage itself now and then.
 
 Not in the backup: `.env.production`, `.env.backup`, certificates and Redis. Keep the two files in a password manager. Redis holds only checks and messages on their way.
 

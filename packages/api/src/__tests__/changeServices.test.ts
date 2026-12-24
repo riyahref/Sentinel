@@ -55,6 +55,20 @@ describe("PATCH /v1/services/:id", () => {
     expect((await stored()).api_key_hash).toBe(hash);
   });
 
+  it("applies a new URL or interval at once", async () => {
+    const dueIn = async () =>
+      Number((await pool.query("SELECT extract(epoch FROM next_check_at - now()) AS s FROM check_schedules WHERE service_id = $1", [id])).rows[0].s);
+    // A new service is due at once.
+    expect(Math.abs(await dueIn())).toBeLessThan(5);
+    await pool.query("UPDATE check_schedules SET next_check_at = now() + interval '1 day'");
+    await patch({ name: "Renamed" });
+    expect(await dueIn()).toBeGreaterThan(86_000);
+    await patch({ checkIntervalSeconds: 60 });
+    expect(Math.abs((await dueIn()) - 60)).toBeLessThan(5);
+    await patch({ url: "http://not-registered.invalid/new", checkIntervalSeconds: 600 });
+    expect(Math.abs(await dueIn())).toBeLessThan(5);
+  });
+
   it("changes only the fields it gets", async () => {
     const before = await stored();
     await patch({ name: "Renamed" });

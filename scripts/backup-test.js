@@ -60,6 +60,11 @@ withTestServer("backup", [], async (server) => {
   const backup = server.run("ls /srv/remote/daily/*.tar.age");
   assert.equal(server.run(`head -c 21 ${backup}`), "age-encryption.org/v1");
   assert.equal(server.try(`grep -aq -e PGDMP -e Kaputt ${backup}`).status, 1, "the backup holds plain text");
+  // The worker's self-alert about overdue backups depends on it.
+  assert.equal(
+    server.sql("SELECT target_id FROM audit_log WHERE action = 'backup.completed' AND at > now() - interval '5 minutes'").trim(),
+    backup.trim().split("/").pop()
+  );
   const before = server.sql("SELECT md5(string_agg(s::text, ',' ORDER BY id)) FROM services s");
   const hash = server.sql("SELECT password_hash FROM users");
   assert.doesNotMatch(server.run("docker inspect -f '{{json .Config.Env}}' $(docker ps -q)"), /BACKUP_|RCLONE_/);

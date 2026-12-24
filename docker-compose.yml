@@ -100,9 +100,15 @@ services:
       dockerfile: packages/notifier/Dockerfile
     container_name: sentinel-notifier
     environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/sentinel
       REDIS_URL: redis://redis:6379
+      # Passed on only when it is set. Without it, notifications are recorded as failed.
+      SLACK_WEBHOOK_URL:
     depends_on:
       redis:
+        condition: service_healthy
+      # It creates the tables.
+      api:
         condition: service_healthy
 
   dashboard:

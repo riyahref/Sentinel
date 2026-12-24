@@ -170,7 +170,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  CK[Check result] --> RAW[checks, 14 days] 
+  CK[Check result] --> RAW[checks, 35 days, 14 from phase 2] 
   CK --> R5[5-minute rollup, 35 days] --> R1[daily rollup, 400 days]
   R5 --> SLO[SLO and burn rate]
   RAW --> RULES[Rules] --> INC[Incidents, kept]

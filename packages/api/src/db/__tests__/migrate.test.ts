@@ -86,9 +86,9 @@ describe("Migration runner", () => {
   });
 
   it("finishes a partly migrated database", async () => {
-    await applyWithoutHistory(pool, LEGACY_FILES.slice(0, 3));
+    await applyWithoutHistory(pool, LEGACY_FILES.slice(0, 5));
     // 005 creates two tables. With only one present it can't count as applied.
-    await pool.query("CREATE TABLE alert_rules (id UUID PRIMARY KEY, service_id UUID)");
+    await pool.query("DROP TABLE incidents; DROP TABLE error_events");
     const index = await checksIndexId();
 
     await runMigrations(pool, MIGRATIONS_DIR);

@@ -1,11 +1,10 @@
 import http from "http";
+import { INCIDENT_CHANGED_CHANNEL, STATUS_CHANGED_CHANNEL } from "@sentinel/shared";
 import { Server, Socket } from "socket.io";
 import { logger } from "./config/logger";
 import { allowedOrigins, isAllowedOrigin } from "./config/origins";
 import { redis } from "./config/redis";
 import { getCurrentUser, verifyAccessToken } from "./services/authService";
-
-const CHANNEL = "service:status_changed";
 
 export interface LiveUpdates {
   close(): Promise<void>;
@@ -29,8 +28,8 @@ async function authenticate(socket: Socket, next: (error?: Error) => void): Prom
 }
 
 /**
- * Passes on what the worker publishes in Redis to every signed-in dashboard, so its status badges
- * change without a reload.
+ * Passes on what is published in Redis to every signed-in dashboard, so its status badges and
+ * incidents change without a reload.
  */
 export async function startLiveUpdates(server: http.Server): Promise<LiveUpdates> {
   const io = new Server(server, {
@@ -43,14 +42,14 @@ export async function startLiveUpdates(server: http.Server): Promise<LiveUpdates
   io.use((socket, next) => void authenticate(socket, next));
 
   const subscriber = redis.duplicate();
-  subscriber.on("message", (_channel, message) => {
+  subscriber.on("message", (channel, message) => {
     try {
-      io.emit(CHANNEL, JSON.parse(message));
+      io.emit(channel, JSON.parse(message));
     } catch (error) {
-      logger.error({ err: error }, "Ignored a status change that isn't valid JSON");
+      logger.error({ err: error }, "Ignored an update that isn't valid JSON");
     }
   });
-  await subscriber.subscribe(CHANNEL);
+  await subscriber.subscribe(STATUS_CHANGED_CHANNEL, INCIDENT_CHANGED_CHANNEL);
 
   return {
     async close() {

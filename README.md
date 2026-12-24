@@ -21,24 +21,25 @@ flowchart LR
   RS --> WK[Rule worker]
   WK -- open / resolve incidents --> PG[(Postgres)]
   API <--> PG
-  WK -- notifications stream --> RS
-  RS --> NT[Notifier] --> SLACK[Slack]
+  PG -- due checks --> COL
+  PG -- notification jobs --> NT[Notifier] --> SLACK[Slack]
 ```
 
 | Package | Role |
 |---|---|
 | `packages/api` | REST API: sessions, accounts with roles, services, checks, errors, alert rules and incidents. Runs migrations on start in development and pushes live updates over Socket.IO. |
-| `packages/collector` | Polls each service on its interval and writes results to a Redis Stream. |
-| `packages/worker` | Consumer-group reader that evaluates rules: **consecutive failures**, **error rate** and **p95 latency**. Opens or resolves incidents. |
-| `packages/notifier` | Reads the notifications stream and posts incident opened/resolved messages to Slack. |
+| `packages/collector` | Takes due checks from the schedule in Postgres and writes results to a Redis Stream. Several can share the work. |
+| `packages/worker` | Consumer-group reader that evaluates rules: **consecutive failures**, **error rate** and **p95 latency**. Opens or resolves incidents. One worker at a time also runs maintenance: retention, backstops and self-alerts. |
+| `packages/notifier` | Delivers notification jobs from Postgres to Slack, with retries. |
 | `packages/shared` | Shared types, schemas and stream names. |
-| `packages/platform` | HTTP client that refuses internal addresses, and the shared logger. |
+| `packages/platform` | Stream consumer, job queue, incident lifecycle, metrics server, the HTTP client that refuses internal addresses, and the shared logger. |
 | `packages/sentinel-sdk` | Express error middleware that reports errors to Sentinel. |
 | `apps/dashboard` | Next.js dashboard: service health, latency, errors and incidents. |
 
 A few design choices:
-- **Redis Streams with consumer groups** decouple collection from evaluation, so the worker can restart without losing results.
-- **API keys are stored as SHA-256 hashes**. The plaintext key is shown once, when the service is created.
+- **Redis Streams with consumer groups** decouple collection from evaluation, so the worker can restart without losing results. Another worker takes over what a dead one had read, and what nobody can handle goes to a dead-letter stream.
+- **A check and everything it causes is one transaction**: the result, the incident, its timeline and the notification job. A repeated message changes nothing.
+- **API keys are stored as SHA-256 hashes**. The plaintext key is shown once. A service can have several, so keys can be replaced without a gap.
 - **Rules are small, pure functions**, unit-tested without a database (`packages/worker/src/rules`).
 
 ## Quick start (Docker)
@@ -103,7 +104,10 @@ All routes are under `/v1`. Operator routes use `Authorization: Bearer <jwt>`: v
 | POST | `/errors` | Ingest an error event (API key) |
 | GET | `/services/:serviceId/errors` | Errors for a service |
 | CRUD | `/services/:serviceId/alert-rules`, `/alert-rules/:id` | Alert rules |
-| GET | `/services/:serviceId/incidents` | Incidents |
+| GET | `/services/:serviceId/incidents` | Incidents of a service |
+| GET | `/incidents`, `/incidents/:id` | All incidents, and one with its timeline and notifications |
+| POST | `/incidents/:id/acknowledge` | Acknowledge an incident |
+| GET / POST | `/services/:serviceId/api-keys` · DELETE `/api-keys/:id` | API keys of a service, for admins |
 
 ## Tests
 
@@ -126,14 +130,20 @@ npx playwright install chromium
 npm run test:stack     # through nginx with HTTPS, in a real browser
 npm run test:deploy    # upgrade and going back, on a throwaway server
 npm run test:backup    # backup, total loss, restore
+npm run test:rollback  # from the previous phase to this one, back, and forward again
 ```
 
-`test.failing` marks a known bug that a later task fixes. It fails once the bug is gone.
+Two longer checks need `test:infra:up` and `npm run build`:
+
+```bash
+npm run test:chaos                   # 100 random worker kills with 3 collectors, then the delays; about 4 minutes
+npm run test:notification-outage     # a real 10-minute outage of the channel
+```
 
 ## Limitations
 
 - Slack is the only notification channel.
-- Pending stream entries are not reclaimed yet (`XAUTOCLAIM`) if a worker dies mid-message.
+- History is limited: checks are kept for 35 days and error events for 30.
 - Single tenant: one operator team per deployment.
 
 ## Repo notes

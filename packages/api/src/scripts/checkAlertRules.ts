@@ -10,7 +10,9 @@ dotenv.config({ path: path.resolve(__dirname, "../../../../.env") });
 
 import { createAlertRuleSchema, readStoredRuleCondition } from "@sentinel/shared";
 import { pool } from "../config/db";
+import { redis } from "../config/redis";
 import * as alertRulesRepository from "../repositories/alertRulesRepository";
+import { updateAlertRule } from "../services/alertRulesService";
 
 export interface RuleProblem {
   id: string;
@@ -40,7 +42,7 @@ export async function findProblemRules(): Promise<RuleProblem[]> {
 export async function disableUnusableRules(problems: RuleProblem[]): Promise<RuleProblem[]> {
   const targets = problems.filter((rule) => !rule.usable && rule.enabled);
   for (const { id } of targets) {
-    await alertRulesRepository.updateAlertRule(pool, id, { enabled: false });
+    await updateAlertRule(null, id, { enabled: false });
   }
   return targets;
 }
@@ -55,9 +57,7 @@ async function main() {
     const state = rule.usable ? "still runs, but is outside the current limits" : "SKIPPED by the worker";
     console.log(`${rule.id}  ${rule.service}  ${rule.type}  ${JSON.stringify(rule.config)}  enabled=${rule.enabled}  ${state}`);
   }
-  console.log(
-    "\nWARNING: disabling a rule while its incident is open leaves that incident open. It can't resolve until Phase 1."
-  );
+  console.log("\nDisabling a rule resolves its open incident.");
   if (process.argv.includes("--apply")) {
     const disabled = await disableUnusableRules(problems);
     console.log(`Disabled ${disabled.length} rule(s) that the worker can't evaluate.`);
@@ -68,7 +68,10 @@ async function main() {
 
 if (require.main === module) {
   main()
-    .then(() => pool.end())
+    .then(() => {
+      redis.disconnect();
+      return pool.end();
+    })
     .catch((error) => {
       console.error(`Failed: ${error.message}`);
       process.exit(1);

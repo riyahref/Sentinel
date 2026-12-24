@@ -15,9 +15,10 @@ COPY apps/dashboard/package.json ./apps/dashboard/
 RUN npm ci
 
 COPY packages/shared ./packages/shared
+COPY packages/platform ./packages/platform
 COPY packages/notifier ./packages/notifier
 
-RUN npm run build:shared
+RUN npm run build:packages
 RUN npm run build --workspace @sentinel/notifier
 
 # Stage 2: Runner
@@ -39,6 +40,7 @@ COPY apps/dashboard/package.json ./apps/dashboard/
 RUN npm ci --omit=dev
 
 COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
+COPY --from=builder /app/packages/platform/dist ./packages/platform/dist
 COPY --from=builder /app/packages/notifier/dist ./packages/notifier/dist
 
 USER node

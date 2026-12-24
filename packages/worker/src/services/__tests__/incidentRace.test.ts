@@ -1,7 +1,7 @@
 import path from "path";
 import Redis from "ioredis";
 import { Pool } from "pg";
-import { CHECKS_STREAM_NAME, NOTIFICATIONS_STREAM_NAME } from "@sentinel/shared";
+import { CHECKS_STREAM_NAME } from "@sentinel/shared";
 import { runMigrations } from "../../../../api/src/db/migrate";
 
 const WORKERS = 3;
@@ -20,7 +20,7 @@ let evaluated = 0;
 let ownServices: string[] = [];
 let onEvaluated: () => void = () => {};
 
-/** Each copy has its own consumer name, database pool and Redis client, like a separate process. */
+/** Each copy has its own database pool and Redis client, like a separate process. */
 async function startWorker(): Promise<void> {
   let service!: typeof import("../workerService");
   let db!: typeof import("../../config/db");
@@ -33,8 +33,9 @@ async function startWorker(): Promise<void> {
     service = require("../workerService");
   });
   log.logger.level = "fatal";
-  await service.initializeConsumerGroup();
-  workers.push({ loop: service.runWorkerLoop(stop.signal), pool: db.pool, redis: cache.redis });
+  // Processes on other machines get different names from their host names.
+  const consumer = `worker-${workers.length}`;
+  workers.push({ loop: service.runWorkerLoop(stop.signal, { consumer }), pool: db.pool, redis: cache.redis });
 }
 
 /** The worker publishes this event after a check's rules were evaluated. */
@@ -54,8 +55,7 @@ function waitForEvaluations(count: number): Promise<void> {
 }
 
 async function runOutage(): Promise<{ open: number; servicesWithDuplicates: number; notified: number }> {
-  await pool.query("TRUNCATE services CASCADE");
-  await redis.del(NOTIFICATIONS_STREAM_NAME);
+  await pool.query("TRUNCATE services, jobs CASCADE");
   evaluated = 0;
 
   const { rows: services } = await pool.query<{ id: string }>(
@@ -96,20 +96,27 @@ async function runOutage(): Promise<{ open: number; servicesWithDuplicates: numb
     `SELECT coalesce(sum(n), 0)::int AS open, count(*) FILTER (WHERE n > 1)::int AS duplicated
      FROM (SELECT count(*) AS n FROM incidents WHERE resolved_at IS NULL GROUP BY rule_id) AS per_rule`
   );
+  const jobs = await pool.query("SELECT count(*)::int AS n FROM jobs WHERE payload->>'event' = 'opened'");
   return {
     open: rows[0].open,
     servicesWithDuplicates: rows[0].duplicated,
-    notified: await redis.xlen(NOTIFICATIONS_STREAM_NAME),
+    notified: jobs.rows[0].n,
   };
 }
+
+const changes: Array<{ incidentId: string; serviceId: string; status: string }> = [];
 
 beforeAll(async () => {
   await runMigrations(pool, path.resolve(__dirname, "../../../../api/src/db/migrations"));
   await redis.flushdb();
-  await events.subscribe("service:status_changed");
-  events.on("message", (_channel, message) => {
+  await events.subscribe("service:status_changed", "incident:changed");
+  events.on("message", (channel, message) => {
     // Not parsed, because another suite sends messages that aren't JSON.
     if (!ownServices.some((id) => message.includes(id))) return;
+    if (channel === "incident:changed") {
+      changes.push(JSON.parse(message));
+      return;
+    }
     evaluated++;
     onEvaluated();
   });
@@ -132,6 +139,11 @@ describe("Incidents with several workers", () => {
   it("opens an incident for every failing service", async () => {
     const result = await runOutage();
     expect(result.open).toBe(SERVICES);
+    // Open dashboards hear about each one.
+    const announced = () => changes.filter(({ serviceId }) => ownServices.includes(serviceId));
+    while (announced().length < SERVICES) await new Promise((resolve) => setTimeout(resolve, 10));
+    const { rows } = await pool.query("SELECT id FROM incidents");
+    expect(announced().map(({ incidentId, status }) => `${incidentId} ${status}`).sort()).toEqual(rows.map(({ id }) => `${id} open`).sort());
   }, 30_000);
 
   it(

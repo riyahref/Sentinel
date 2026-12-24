@@ -4,7 +4,7 @@
  * Starts compose.production.yml with throwaway secrets and a self-signed certificate, uses it through
  * nginx the way a browser does, replaces every container, and removes everything again.
  *
- *   node scripts/stack-test.js [--skip-build] [--keep]
+ *   [E2E_ONLY=incidents] node scripts/stack-test.js [--skip-build] [--keep]
  *
  * The browser tests in e2e/ run against the same stack. They need: npx playwright install chromium
  *
@@ -149,6 +149,16 @@ async function checkEntrance() {
   step("the API answers through nginx");
   assert.equal((await call("GET", site("/healthz"))).status, 200);
   assert.equal((await call("GET", site("/v1/services"))).status, 401);
+
+  step("/metrics and /readyz answer inside, and not through nginx");
+  for (const [service, port] of [["api", 9101], ["collector", 9102], ["worker", 9103], ["notifier", 9104]]) {
+    const inside = (pathname) => compose("exec", "-T", service, "wget", "-q", "-O", "-", `http://127.0.0.1:${port}${pathname}`);
+    assert.equal(JSON.parse(inside("/readyz")).status, "ready", service);
+    assert.match(inside("/metrics"), /process_cpu_seconds_total/, service);
+  }
+  for (const pathname of ["/metrics", "/readyz", "/metrics/", "/readyz?x=1", "//metrics", "/v1/../metrics"]) {
+    assert.equal((await call("GET", site(pathname))).status, 404, pathname);
+  }
 }
 
 async function checkLiveUpdates(headers) {
@@ -222,7 +232,7 @@ function checkIsolation() {
     ])
   );
   assert.deepEqual(holders, {
-    POSTGRES_PASSWORD: ["api", "collector", "migrate", "postgres", "worker"],
+    POSTGRES_PASSWORD: ["api", "collector", "migrate", "notifier", "postgres", "worker"],
     REDIS_PASSWORD: ["api", "collector", "notifier", "redis", "worker"],
     JWT_SECRET: ["api"],
     SENTINEL_ADMIN_PASSWORD: ["api"],
@@ -259,7 +269,7 @@ async function checkRedeploy(serviceId) {
 
 async function runBrowserTests(headers) {
   step("browser tests");
-  const accounts = [...Array(10).fill("admin"), ...Array(2).fill("viewer")].map((role, n) => ({
+  const accounts = [...Array(14).fill("admin"), ...Array(4).fill("viewer")].map((role, n) => ({
     email: `browser-${n}@sentinel.test`,
     password: secret(),
     role,
@@ -268,7 +278,7 @@ async function runBrowserTests(headers) {
     const created = await call("POST", site("/v1/users"), { headers, body: account });
     assert.equal(created.status, 201, created.text);
   }
-  execFileSync(process.execPath, [require.resolve("@playwright/test/cli"), "test", "-c", path.join(ROOT, "e2e")], {
+  execFileSync(process.execPath, [require.resolve("@playwright/test/cli"), "test", "-c", path.join(ROOT, "e2e"), ...(process.env.E2E_ONLY ? [process.env.E2E_ONLY] : [])], {
     cwd: ROOT,
     stdio: "inherit",
     env: { ...process.env, E2E_BASE_URL: settings.ALLOWED_ORIGINS, E2E_ACCOUNTS: JSON.stringify(accounts) },
