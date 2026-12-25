@@ -1,0 +1,89 @@
+{
+  "id": "h02",
+  "recordedAt": "2026-12-25T10:57:59.130Z",
+  "incidentId": "72b5d6b0-fd13-483d-99b5-3817590beda5",
+  "serviceId": "5163cec4-2f4f-4b59-a4cb-10fdecec9feb",
+  "records": {
+    "services": [
+      {"id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","name":"Catalogue","url":"http://shop.h02.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-35734}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"4099de01-b348-4e2a-968e-e379ae8312e3","service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"72b5d6b0-fd13-483d-99b5-3817590beda5","service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","rule_id":"4099de01-b348-4e2a-968e-e379ae8312e3","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Catalogue' breached rule 'consecutive_failures' ({\"count\":3})","rule_snapshot":{"type":"consecutive_failures","config":{"count":3},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":-35229},"status_code":null,"latency_ms":17,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":-30148},"status_code":200,"latency_ms":53,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":-25181},"status_code":200,"latency_ms":6,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":-20156},"status_code":200,"latency_ms":5,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":-15130},"status_code":200,"latency_ms":6,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":-10103},"status_code":503,"latency_ms":6,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":-5076},"status_code":503,"latency_ms":8,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":-37},"status_code":503,"latency_ms":12,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":4976},"status_code":503,"latency_ms":5,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":10004},"status_code":503,"latency_ms":9,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":15021},"status_code":503,"latency_ms":5,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":20044},"status_code":503,"latency_ms":6,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":25065},"status_code":503,"latency_ms":4,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":30091},"status_code":503,"latency_ms":7,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":35113},"status_code":503,"latency_ms":4,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":40138},"status_code":503,"latency_ms":4,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":45159},"status_code":503,"latency_ms":5,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":50196},"status_code":503,"latency_ms":7,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","checked_at":{"ms":55223},"status_code":503,"latency_ms":7,"success":false,"error_message":"Expected status code 200, got 503","error_code":null}
+    ],
+    "issues": [
+      {"id":"895558c7-03d4-456a-81bb-41fed44e0392","service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","title":"TypeError: products.map is not a function","culprit":"listProducts (shop/catalog)","status":"open","event_count":37,"first_seen_at":{"ms":-12058},"last_seen_at":{"ms":59966}}
+    ],
+    "error_events": [
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":-12058},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":-10058},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":-8058},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":-6058},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":-4055},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":-2055},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":-52},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":1945},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":3949},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":5948},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":7948},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":9949},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":11949},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":13950},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":15953},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":17952},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":19953},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":21955},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":23953},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":25954},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":27954},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":29954},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":31955},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":33954},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":35955},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":37955},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":39956},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":41955},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":43957},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":45964},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":47962},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":49965},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":51966},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":53965},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":55964},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":57965},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"},
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","issue_id":"895558c7-03d4-456a-81bb-41fed44e0392","occurred_at":{"ms":59966},"route":"/products","message":"products.map is not a function","stack_trace":{"text":0},"release":"2026.11.4","error_type":"TypeError"}
+    ],
+    "deploys": [
+      {"service_id":"5163cec4-2f4f-4b59-a4cb-10fdecec9feb","version":"2026.11.4","summary":"Paging for the product list","deployed_at":{"ms":-42086}}
+    ],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": [
+    "TypeError: products.map is not a function\n    at Object.listProducts (/app/src/shop/catalog.js:7:19)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async handle (/app/src/shop.js:69:38)"
+  ]
+}

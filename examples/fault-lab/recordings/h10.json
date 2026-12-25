@@ -1,0 +1,87 @@
+{
+  "id": "h10",
+  "recordedAt": "2026-12-25T10:54:58.205Z",
+  "incidentId": "52d80c00-f8c1-4198-b48d-bfb0078c66a4",
+  "serviceId": "a86ec246-10b1-4d5c-b2ec-12a085b987d9",
+  "records": {
+    "services": [
+      {"id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","name":"Invoice service","url":"http://shop.h10.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-35830}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"c39ad3da-6360-416d-9d6b-e926a2d84fad","service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"52d80c00-f8c1-4198-b48d-bfb0078c66a4","service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","rule_id":"c39ad3da-6360-416d-9d6b-e926a2d84fad","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Invoice service' breached rule 'consecutive_failures' ({\"count\":3})","rule_snapshot":{"type":"consecutive_failures","config":{"count":3},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":-35211},"status_code":null,"latency_ms":6,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":-30167},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":-25139},"status_code":200,"latency_ms":7,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":-20114},"status_code":200,"latency_ms":6,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":-15083},"status_code":200,"latency_ms":6,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":-10052},"status_code":503,"latency_ms":15,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":-5037},"status_code":503,"latency_ms":13,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":-9},"status_code":503,"latency_ms":16,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":5018},"status_code":503,"latency_ms":13,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":10051},"status_code":503,"latency_ms":18,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":15065},"status_code":503,"latency_ms":10,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":20084},"status_code":503,"latency_ms":11,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":25103},"status_code":503,"latency_ms":13,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":30131},"status_code":503,"latency_ms":14,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":35147},"status_code":503,"latency_ms":9,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":40189},"status_code":503,"latency_ms":22,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":44201},"status_code":503,"latency_ms":19,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":49219},"status_code":503,"latency_ms":19,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":54236},"status_code":503,"latency_ms":18,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","checked_at":{"ms":59249},"status_code":503,"latency_ms":15,"success":false,"error_message":"Expected status code 200, got 503","error_code":null}
+    ],
+    "issues": [
+      {"id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","title":"error: password authentication failed for user \"shop_h10\"","culprit":"readProducts (shop/catalog)","status":"open","event_count":35,"first_seen_at":{"ms":-9569},"last_seen_at":{"ms":58438}}
+    ],
+    "error_events": [
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":-9569},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":-7564},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":-5567},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":-3568},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":-1570},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":433},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":2432},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":4433},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":6433},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":8433},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":10434},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":12435},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":14434},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":16432},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":18435},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":20435},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":22435},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":24436},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":26436},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":28436},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":30436},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":32441},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":34437},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":36441},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":38439},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":40437},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":42440},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":44440},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":46439},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":48437},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":50440},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":52439},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":54437},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":56439},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"a86ec246-10b1-4d5c-b2ec-12a085b987d9","issue_id":"d6d4d8fe-0cd6-4bfd-bf62-a2f2647d479a","occurred_at":{"ms":58438},"route":"/invoices","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"}
+    ],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": [
+    "password authentication failed for user \"shop_h10\"",
+    "error: password authentication failed for user \"shop_h10\"\n    at /repo/node_modules/pg-pool/index.js:45:11\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async Object.readProducts (/app/src/shop/catalog.js:11:11)\n    at async handle (/app/src/shop.js:69:38)"
+  ]
+}

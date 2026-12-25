@@ -1,0 +1,47 @@
+{
+  "id": "d17",
+  "recordedAt": "2026-12-25T10:58:00.073Z",
+  "incidentId": "bb4460c3-f9ec-4a36-885f-fb4855af0968",
+  "serviceId": "26990b12-35d2-4c99-a5af-3dbf10ee20f9",
+  "records": {
+    "services": [
+      {"id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","name":"Reviews","url":"http://shop.d17.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-37268}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"b7a03d32-79d6-4f46-8c6c-3698abee5d3e","service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"bb4460c3-f9ec-4a36-885f-fb4855af0968","service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","rule_id":"b7a03d32-79d6-4f46-8c6c-3698abee5d3e","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Reviews' breached rule 'consecutive_failures' ({\"count\":3})","rule_snapshot":{"type":"consecutive_failures","config":{"count":3},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":-37133},"status_code":null,"latency_ms":48,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":-32108},"status_code":200,"latency_ms":59,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":-27121},"status_code":200,"latency_ms":13,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":-22094},"status_code":200,"latency_ms":13,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":-17062},"status_code":200,"latency_ms":23,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":-10057},"status_code":null,"latency_ms":2001,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":-5031},"status_code":null,"latency_ms":2004,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":-2},"status_code":null,"latency_ms":2000,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":5028},"status_code":null,"latency_ms":2001,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":10047},"status_code":null,"latency_ms":2001,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":15068},"status_code":null,"latency_ms":2000,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":20090},"status_code":null,"latency_ms":2000,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":25114},"status_code":null,"latency_ms":2001,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":30134},"status_code":null,"latency_ms":2000,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":35161},"status_code":null,"latency_ms":2001,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":40193},"status_code":null,"latency_ms":2002,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":45208},"status_code":null,"latency_ms":2003,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":50241},"status_code":null,"latency_ms":2003,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","checked_at":{"ms":55268},"status_code":null,"latency_ms":2001,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"}
+    ],
+    "issues": [],
+    "error_events": [],
+    "deploys": [
+      {"service_id":"26990b12-35d2-4c99-a5af-3dbf10ee20f9","version":"1.9.0","summary":"Sort reviews by date","deployed_at":{"ms":-172813203}}
+    ],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": []
+}

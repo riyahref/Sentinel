@@ -1,0 +1,88 @@
+{
+  "id": "h01",
+  "recordedAt": "2026-12-25T10:57:58.269Z",
+  "incidentId": "44a89643-fab6-4962-9e14-02550053afdf",
+  "serviceId": "0ec4398d-e566-4db8-91ee-081b0987376f",
+  "records": {
+    "services": [
+      {"id":"0ec4398d-e566-4db8-91ee-081b0987376f","name":"Web shop","url":"http://shop.h01.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-35462}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"ba2986bf-87f0-4fa6-9dd8-200e6677ec1f","service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"44a89643-fab6-4962-9e14-02550053afdf","service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","rule_id":"ba2986bf-87f0-4fa6-9dd8-200e6677ec1f","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Web shop' breached rule 'error_rate_threshold' ({\"maxErrors\":5,\"windowSeconds\":60})","rule_snapshot":{"type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":-35322},"status_code":null,"latency_ms":50,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":-30299},"status_code":200,"latency_ms":64,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":-25316},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":-20291},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":-15266},"status_code":200,"latency_ms":14,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":-10243},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":-5215},"status_code":200,"latency_ms":15,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":-186},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":4844},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":9862},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":14884},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":19899},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":24928},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":29948},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":34972},"status_code":200,"latency_ms":8,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":40008},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":45015},"status_code":200,"latency_ms":6,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":50051},"status_code":200,"latency_ms":9,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","checked_at":{"ms":55082},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null}
+    ],
+    "issues": [
+      {"id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","title":"Error: Cannot find module './tax-rules' Require stack: - /app/src/shop/checkout.js - /app/src/shop.js","culprit":"tax (shop/checkout)","status":"open","event_count":35,"first_seen_at":{"ms":-10013},"last_seen_at":{"ms":57999}}
+    ],
+    "error_events": [
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":-10013},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":-8015},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":-6016},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":-4016},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":-2017},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":-14},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":1993},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":3988},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":5987},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":7985},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":9991},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":11986},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":13985},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":15989},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":17985},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":19988},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":21987},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":23990},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":25992},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":27999},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":29993},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":31996},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":34013},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":35993},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":37992},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":39998},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":41994},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":43994},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":45994},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":47996},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":49995},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":52007},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":54000},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":55997},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"},
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","issue_id":"eb0d2b56-3e4f-4b41-a9ea-361a6cf7cbb3","occurred_at":{"ms":57999},"route":"/tax","message":{"text":0},"stack_trace":{"text":1},"release":"5.3.0","error_type":"Error"}
+    ],
+    "deploys": [
+      {"service_id":"0ec4398d-e566-4db8-91ee-081b0987376f","version":"5.3.0","summary":"Move the tax rules to a module of their own","deployed_at":{"ms":-132028}}
+    ],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": [
+    "Cannot find module './tax-rules'\nRequire stack:\n- /app/src/shop/checkout.js\n- /app/src/shop.js",
+    "Error: Cannot find module './tax-rules'\nRequire stack:\n- /app/src/shop/checkout.js\n- /app/src/shop.js\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1576:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)\n    at Module._load (node:internal/modules/cjs/loader:1343:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.require (node:internal/modules/cjs/loader:1686:12)\n    at require (node:internal/modules/helpers:157:16)\n    at Object.tax (/app/src/shop/checkout.js:23:23)\n    at run (/app/src/shop.js:28:37)"
+  ]
+}

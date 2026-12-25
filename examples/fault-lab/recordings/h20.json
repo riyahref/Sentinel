@@ -1,0 +1,92 @@
+{
+  "id": "h20",
+  "recordedAt": "2026-12-25T10:55:09.325Z",
+  "incidentId": "c6a90c14-af2e-4034-9c73-67a7c5024c0a",
+  "serviceId": "1e54a9e8-e12f-43ea-9ac3-866bc78ce070",
+  "records": {
+    "services": [
+      {"id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","name":"Receipts","url":"http://shop.h20.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-46860}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"da9338c7-987f-42e4-af0d-7066ee7eb93b","service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"c6a90c14-af2e-4034-9c73-67a7c5024c0a","service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","rule_id":"da9338c7-987f-42e4-af0d-7066ee7eb93b","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Receipts' breached rule 'error_rate_threshold' ({\"maxErrors\":5,\"windowSeconds\":60})","rule_snapshot":{"type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":-46328},"status_code":null,"latency_ms":9,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":-41290},"status_code":200,"latency_ms":8,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":-36262},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":-31236},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":-26204},"status_code":200,"latency_ms":5,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":-21184},"status_code":200,"latency_ms":5,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":-16167},"status_code":200,"latency_ms":2,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":-11139},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":-6110},"status_code":200,"latency_ms":5,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":-1083},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":3938},"status_code":200,"latency_ms":2,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":8956},"status_code":200,"latency_ms":3,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":13975},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":19002},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":24022},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":29060},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":34068},"status_code":200,"latency_ms":2,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":39085},"status_code":200,"latency_ms":2,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":44101},"status_code":200,"latency_ms":2,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":49132},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":54146},"status_code":200,"latency_ms":2,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","checked_at":{"ms":58173},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null}
+    ],
+    "issues": [
+      {"id":"85b2c428-0c34-41c0-88e0-0c672b533909","service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","title":"error: could not extend file \"pg_tblspc/16876/PG_16_202307071/16865/16919\": No space left on device","culprit":"saveReceipt (shop/orders)","status":"open","event_count":36,"first_seen_at":{"ms":-10025},"last_seen_at":{"ms":59989}}
+    ],
+    "error_events": [
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":-10025},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":-8019},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":-6016},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":-4022},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":-2017},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":-17},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":1980},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":3983},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":5981},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":7984},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":9982},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":11982},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":13985},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":15981},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":17980},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":19981},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":21983},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":23982},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":25986},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":27981},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":29981},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":31988},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":33982},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":35982},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":37993},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":39982},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":41983},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":43987},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":45988},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":47986},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":49988},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":51986},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":53989},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":55987},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":57989},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"},
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","issue_id":"85b2c428-0c34-41c0-88e0-0c672b533909","occurred_at":{"ms":59989},"route":"/receipt","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"error"}
+    ],
+    "deploys": [
+      {"service_id":"1e54a9e8-e12f-43ea-9ac3-866bc78ce070","version":"3.3.1","summary":"Larger font on receipts","deployed_at":{"ms":-1522035}}
+    ],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": [
+    "could not extend file \"pg_tblspc/16876/PG_16_202307071/16865/16919\": No space left on device",
+    "error: could not extend file \"pg_tblspc/16876/PG_16_202307071/16865/16919\": No space left on device\n    at /repo/node_modules/pg-pool/index.js:45:11\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async Object.saveReceipt (/app/src/shop/orders.js:11:3)\n    at async handle (/app/src/shop.js:69:38)"
+  ]
+}

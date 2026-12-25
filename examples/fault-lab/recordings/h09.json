@@ -1,0 +1,90 @@
+{
+  "id": "h09",
+  "recordedAt": "2026-12-25T10:54:58.354Z",
+  "incidentId": "4aa8ad75-ff64-43aa-9b5c-dac685b07d3d",
+  "serviceId": "07b174ed-be31-4800-bf26-ad183caca21a",
+  "records": {
+    "services": [
+      {"id":"07b174ed-be31-4800-bf26-ad183caca21a","name":"Reports","url":"http://shop.h09.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-36809}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"f1149f8a-9f86-49a8-90be-e4e1c18a9b70","service_id":"07b174ed-be31-4800-bf26-ad183caca21a","type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"4aa8ad75-ff64-43aa-9b5c-dac685b07d3d","service_id":"07b174ed-be31-4800-bf26-ad183caca21a","rule_id":"f1149f8a-9f86-49a8-90be-e4e1c18a9b70","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Reports' breached rule 'error_rate_threshold' ({\"maxErrors\":5,\"windowSeconds\":60})","rule_snapshot":{"type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":-36063},"status_code":null,"latency_ms":264,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":-31282},"status_code":200,"latency_ms":50,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":-26291},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":-21264},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":-16236},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":-11208},"status_code":200,"latency_ms":13,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":-6191},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":-1161},"status_code":200,"latency_ms":19,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":3866},"status_code":200,"latency_ms":16,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":8891},"status_code":200,"latency_ms":14,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":13909},"status_code":200,"latency_ms":8,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":18928},"status_code":200,"latency_ms":9,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":23946},"status_code":200,"latency_ms":8,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":28966},"status_code":200,"latency_ms":9,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":34009},"status_code":200,"latency_ms":21,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":39018},"status_code":200,"latency_ms":8,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":44043},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":49060},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":54076},"status_code":200,"latency_ms":9,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","checked_at":{"ms":59091},"status_code":200,"latency_ms":8,"success":true,"error_message":null,"error_code":null}
+    ],
+    "issues": [
+      {"id":"a42ada1d-c00e-4206-9752-d5a526555076","service_id":"07b174ed-be31-4800-bf26-ad183caca21a","title":"RangeError: Array buffer allocation failed","culprit":"yearlyReport (shop/files)","status":"open","event_count":35,"first_seen_at":{"ms":-10016},"last_seen_at":{"ms":58002}}
+    ],
+    "error_events": [
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":-10016},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":-8012},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":-6018},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":-4020},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":-2020},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":-16},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":1977},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":3981},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":5985},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":7978},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":9995},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":11986},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":13990},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":15984},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":17985},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":19990},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":21996},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":23992},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":25986},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":27986},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":30010},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":31992},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":33994},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":36004},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":38001},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":40012},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":42000},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":43997},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":45996},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":47999},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":50007},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":52007},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":53997},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":55996},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"},
+      {"service_id":"07b174ed-be31-4800-bf26-ad183caca21a","issue_id":"a42ada1d-c00e-4206-9752-d5a526555076","occurred_at":{"ms":58002},"route":"/report","message":"Array buffer allocation failed","stack_trace":{"text":0},"release":null,"error_type":"RangeError"}
+    ],
+    "deploys": [],
+    "runbooks": [
+      {"id":"19702b34-38fe-4cbc-82f1-309ad74c2ef7","title":"Reports fail","body_md":"## Split the report\nRun it for each month instead of the whole year.","rule_types":[],"version":1}
+    ],
+    "runbook_services": [
+      {"runbook_id":"19702b34-38fe-4cbc-82f1-309ad74c2ef7","service_id":"07b174ed-be31-4800-bf26-ad183caca21a"}
+    ]
+  },
+  "texts": [
+    "RangeError: Array buffer allocation failed\n    at new ArrayBuffer (<anonymous>)\n    at Object.yearlyReport (/app/src/shop/files.js:23:10)\n    at run (/app/src/shop.js:28:37)\n    at handle (/app/src/shop.js:69:44)\n    at Server.listener (/app/src/shop.js:76:46)\n    at Server.emit (node:events:514:28)\n    at parserOnIncoming (node:_http_server:1375:12)\n    at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17)"
+  ]
+}
