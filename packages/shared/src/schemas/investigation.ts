@@ -55,3 +55,33 @@ export type ListRunbooksInput = z.infer<typeof listRunbooksSchema>;
 
 export const confirmCauseSchema = z.object({ category: z.enum(CAUSE_CATEGORIES), cause: text(1000) });
 export type ConfirmCauseInput = z.infer<typeof confirmCauseSchema>;
+
+export const CONFIDENCES = ["low", "medium", "high"] as const;
+
+const evidenceIds = z.array(z.string().max(10)).max(12);
+
+/** What an investigation concludes. The heuristic report has the same shape as the model's. */
+export const reportSchema = z.object({
+  category: z.enum(CAUSE_CATEGORIES),
+  categoryEvidence: evidenceIds,
+  summary: z.string().trim().min(1).max(800),
+  confidence: z.enum(CONFIDENCES),
+  claims: z.array(z.object({ text: z.string().trim().min(1).max(500), evidence: evidenceIds })).max(8),
+  alternatives: z.array(z.object({ category: z.enum(CAUSE_CATEGORIES), whyLessLikely: z.string().trim().min(1).max(400) })).max(4),
+  nextSteps: z.array(z.object({ text: z.string().trim().min(1).max(400), runbookEvidence: z.string().max(10).nullable() })).max(6),
+  missingEvidence: z.array(z.string().trim().min(1).max(300)).max(6),
+});
+export type InvestigationReport = z.infer<typeof reportSchema>;
+
+export const EVIDENCE_KINDS = ["checks", "issue", "deploy", "incident", "runbook", "past_cause"] as const;
+export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
+
+/** A short redacted copy, so a report still makes sense after the retention removed the record. */
+export interface Evidence {
+  kind: EvidenceKind;
+  text: string;
+  serviceId: string | null;
+  /** Null when it stands for several records, or for none. */
+  recordId: string | null;
+  at: string | null;
+}
