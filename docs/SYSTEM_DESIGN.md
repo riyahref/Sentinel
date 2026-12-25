@@ -122,7 +122,7 @@ For 100 services every 30 s:
 - **Redis Streams, not Kafka:** one small process that is needed anyway for limits and live updates. Price: bounded length, and up to a second of loss.
 - **Jobs in Postgres, not in a queue product:** an incident and its notification commit together. Price: polling, and load on the database.
 - **One transaction per check, not batches:** simple, and one bad message can't hold up others. Price: a flush for each check, the first bottleneck.
-- **Rollups written with the check, not by a nightly job:** always current. Price: 0.2 ms per check and 9% more storage.
+- **Rollups written with the check, not by a nightly job:** always current. Price: 0.2 ms per check and 8% more storage.
 - **Histograms, not all latencies:** percentiles over 7 and 30 days are estimates and labelled so. Uptime stays exact.
 - **One server:** cheap and easy to run. Price: no failover.
 

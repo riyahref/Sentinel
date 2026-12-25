@@ -45,7 +45,12 @@ expect() {
 smoke_test() {
   local before since frequent deadline
   before=$(restarts) || return 1
-  expect 200 /healthz || return 1
+  # nginx needs a few seconds to find the new container.
+  deadline=$((SECONDS + 15))
+  until expect 200 /healthz 2>/dev/null; do
+    [ "$SECONDS" -lt "$deadline" ] || { expect 200 /healthz; return 1; }
+    sleep 1
+  done
   expect 200 /login || return 1
   # Reaches Postgres and Redis. 503 would mean that one of them is out of reach.
   expect 401 /v1/auth/login -H 'Content-Type: application/json' -d '{"email":"deploy-check@example.invalid","password":"not-a-password"}' || return 1
