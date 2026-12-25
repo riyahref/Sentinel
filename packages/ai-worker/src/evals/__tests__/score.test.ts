@@ -39,6 +39,15 @@ describe("Progress", () => {
     expect(new Progress(file, key).results.map(({ id }) => id)).toEqual(["a", "b"]);
   });
 
+  it("remembers what was used, also by a scenario that has to be repeated", () => {
+    const used = new Progress(path.join(folder, "usage.jsonl"), key);
+    used.add({ ...result("a", "database"), requests: 3, tokens: 5000 });
+    used.addUsage({ requests: 1, tokens: 700 });
+    const again = new Progress(path.join(folder, "usage.jsonl"), key);
+    expect(again.usage).toEqual([{ at: expect.any(String), requests: 3, tokens: 5000 }, { at: expect.any(String), requests: 1, tokens: 700 }]);
+    expect(again.results.map(({ id }) => id)).toEqual(["a"]);
+  });
+
   it("refuses to mix two models or prompts", () => {
     expect(() => new Progress(file, { ...key, promptVersion: "v2" })).toThrow("belongs to another run");
   });

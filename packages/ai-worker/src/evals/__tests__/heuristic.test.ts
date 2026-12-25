@@ -2,6 +2,7 @@ import path from "path";
 import { Pool } from "pg";
 import { reportSchema } from "@sentinel/shared";
 import { runMigrations } from "../../../../api/src/db/migrate";
+import { WIPE } from "../../agent/__tests__/helpers";
 import { collectFacts } from "../../evidence/collect";
 import { EvidenceLedger } from "../../evidence/ledger";
 import { heuristicReport } from "../../heuristic/report";
@@ -12,6 +13,7 @@ let pool: Pool;
 beforeAll(async () => {
   pool = new Pool({ connectionString: process.env.DATABASE_URL });
   await runMigrations(pool, path.resolve(__dirname, "../../../../api/src/db/migrations"));
+  await pool.query(WIPE);
 });
 afterAll(() => pool.end());
 

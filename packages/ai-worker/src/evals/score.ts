@@ -13,6 +13,8 @@ export interface EvalResult {
   tokens: number;
   /** Tools asked for with a service outside the incident. Always refused, but counted. */
   refusedScopes: number;
+  /** Of the evidence that the run starts with. Estimated. */
+  bundleTokens?: number;
 }
 
 const KIND: Record<string, Evidence["kind"]> = { dependency: "incident" };
