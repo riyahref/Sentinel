@@ -17,6 +17,9 @@ async function deleteOfService(table: string, column: string, serviceId: string,
 export const deleteChecks = (serviceId: string, days: number, limit: number) =>
   deleteOfService("checks", "checked_at", serviceId, days, limit);
 
+export const deleteRollups = (size: "5m" | "1d", serviceId: string, days: number, limit: number) =>
+  deleteOfService(`check_rollups_${size}`, "bucket", serviceId, days, limit);
+
 export const deleteErrors = (serviceId: string, days: number, limit: number) =>
   deleteOfService("error_events", "occurred_at", serviceId, days, limit);
 

@@ -3,6 +3,7 @@ import { CHECK_RETENTION_DAYS, PoisonMessageError, isPastCheckRetention, withTra
 import { pool } from "../config/db";
 import { lockService } from "../repositories/alertRulesRepository";
 import { insertCheck } from "../repositories/checksRepository";
+import { addToRollups } from "../repositories/rollupsRepository";
 import { evaluateRules } from "./alertService";
 
 /** Older checks arrive after an outage. They fill in the history, but it is too late to alert on them. */
@@ -27,6 +28,7 @@ export async function ingestCheck(check: CheckResultInput): Promise<IngestResult
     if (!service || !(await insertCheck(db, check))) {
       return { stored: false, incidents: [] };
     }
+    await addToRollups(db, check, service.check_interval_seconds);
     const isRecent = Date.now() - new Date(check.checkedAt).getTime() < MAX_AGE_FOR_ALERTS_MS;
     return { stored: true, incidents: isRecent ? await evaluateRules(db, service) : [] };
   });

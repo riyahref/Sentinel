@@ -9,6 +9,7 @@ export * from "./jobs";
 export * from "./logger";
 export * from "./opsServer";
 export * from "./retention";
+export * from "./rollups";
 export * from "./streamConsumer";
 export * from "./streams";
 export * from "./time";

@@ -22,7 +22,7 @@ describe("Migration 011 on a Phase 3 database", () => {
     database = await createTestDatabase();
     pool = database.pool;
     folder = fs.mkdtempSync(path.join(os.tmpdir(), "sentinel-migrations-"));
-    for (const file of migrationFiles().filter((name) => name < "011")) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(folder, file));
+    for (const file of migrationFiles().filter((name) => name < "011" && !name.startsWith("009"))) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(folder, file));
     await runMigrations(pool, folder);
     await pool.query(`
       INSERT INTO users (email, password_hash, role) VALUES ('a@example.com', 'x', 'admin');
@@ -41,7 +41,8 @@ describe("Migration 011 on a Phase 3 database", () => {
       INSERT INTO audit_log (actor_type, action, target_type, target_id) VALUES ('system', 'x', 'service', '1');`);
     const { rows } = await pool.query("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'");
     before = await snapshot(rows.map(({ tablename }) => tablename));
-    await runMigrations(pool);
+    fs.copyFileSync(path.join(MIGRATIONS_DIR, "011_investigations.sql"), path.join(folder, "011_investigations.sql"));
+    await runMigrations(pool, folder);
   });
 
   afterAll(async () => {
@@ -60,10 +61,13 @@ describe("Migration 011 on a Phase 3 database", () => {
     expect((await pool.query("SELECT DISTINCT ai_enabled FROM services")).rows).toEqual([{ ai_enabled: false }]);
   });
 
-  it("can still get a 009 later, which phase 2 needs", async () => {
-    fs.copyFileSync(path.join(MIGRATIONS_DIR, "011_investigations.sql"), path.join(folder, "011_investigations.sql"));
-    fs.writeFileSync(path.join(folder, "009_later.sql"), "CREATE TABLE later (id INT);");
-    await runMigrations(pool, folder);
+  it("gets 009 of phase 2 later, which keeps everything too", async () => {
+    const { rows: names } = await pool.query("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'");
+    const tables = names.map(({ tablename }) => tablename);
+    const phase4 = await snapshot(tables);
+    await runMigrations(pool);
+    expect(await snapshot(tables)).toEqual(phase4);
+    expect((await pool.query("SELECT * FROM check_rollups_5m UNION ALL SELECT * FROM check_rollups_1d")).rows).toEqual([]);
     const { rows } = await pool.query("SELECT left(name, 3) AS name FROM schema_migrations WHERE name >= '008' ORDER BY applied_at, name");
     expect(rows.map(({ name }) => name)).toEqual(["008", "010", "011", "009"]);
   });

@@ -53,7 +53,7 @@ describe("Migration 010 on a Phase 1 database", () => {
     const tables = await tableNames();
     before = await snapshot(tables);
     for (const table of ["services", "checks", "error_events", "incidents", "service_api_keys"]) expect(before[table]).not.toEqual([]);
-    await runMigrations(pool);
+    await runMigrations(pool, migrations((name) => !name.startsWith("009")));
   });
 
   afterAll(async () => {
@@ -76,13 +76,12 @@ describe("Migration 010 on a Phase 1 database", () => {
     ]);
   });
 
-  it("can still get a 009 later, which phase 2 needs", async () => {
-    const withPhase2 = migrations(() => true, { "009_later.sql": "CREATE TABLE later (id INT);" });
-    await runMigrations(pool, withPhase2);
-    await runMigrations(pool, withPhase2);
+  it("gets 009 of phase 2 later", async () => {
+    await runMigrations(pool);
+    await runMigrations(pool);
     const { rows } = await pool.query("SELECT name FROM schema_migrations WHERE name >= '008' ORDER BY applied_at, name");
     expect(rows.map((row) => row.name.slice(0, 3))).toEqual(["008", "010", "011", "009"]);
-    expect(await tableNames()).toContain("later");
+    expect(await tableNames()).toContain("check_rollups_5m");
   });
 
   it("keeps an error when its issue goes, and removes everything with the service", async () => {
