@@ -175,6 +175,18 @@ describe("one at a time", () => {
     expect((await all()).filter(({ status }) => status === "completed")).toHaveLength(1);
   });
 
+  it("the automatic job does nothing when somebody was faster", async () => {
+    const { rows } = await db.owner.query("INSERT INTO investigations (incident_id, trigger) VALUES ($1, 'manual') RETURNING id", [incidentId]);
+    await enqueueJob(db.owner, { queue: "investigations", payload: { investigationId: rows[0].id }, dedupeKey: "manual" });
+    const provider = good();
+    start({ provider });
+    expect(await finished()).toMatchObject({ status: "completed", trigger: "manual" });
+    await announce();
+    await until(async () => (await jobs("investigations")).every(({ status }) => status === "done"));
+    expect(await all()).toHaveLength(1);
+    expect(provider.sent).toHaveLength(2);
+  });
+
   it("the database refuses a second active one", async () => {
     const add = () => db.owner.query("INSERT INTO investigations (incident_id, trigger) VALUES ($1, 'auto')", [incidentId]);
     await add();

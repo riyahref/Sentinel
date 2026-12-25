@@ -23,12 +23,16 @@ export async function findActive(db: Queryable, id: string): Promise<Investigati
   return rows[0] ?? null;
 }
 
-/** The one this job created before, or a new one. Null when another investigation of the incident is active, or the incident is gone. */
+/**
+ * The one this job created before, or a new one. Null when the incident has a report already or is being
+ * looked at, for example because somebody pressed the button first, and when the incident is gone.
+ */
 export async function createForIncident(db: Queryable, incidentId: string, jobId: string): Promise<string | null> {
   const known = await db.query<{ id: string }>("SELECT id FROM investigations WHERE job_id = $1", [jobId]);
   if (known.rows.length > 0) return known.rows[0].id;
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO investigations (incident_id, trigger, job_id) SELECT id, 'auto', $2 FROM incidents WHERE id = $1
+    `INSERT INTO investigations (incident_id, trigger, job_id) SELECT id, 'auto', $2 FROM incidents i WHERE id = $1
+       AND NOT EXISTS (SELECT 1 FROM investigations v WHERE v.incident_id = i.id AND v.heuristic_report IS NOT NULL)
      ON CONFLICT DO NOTHING RETURNING id`,
     [incidentId, jobId]
   );
