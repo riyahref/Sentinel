@@ -10,6 +10,7 @@ COPY packages/api/package.json ./packages/api/
 COPY packages/collector/package.json ./packages/collector/
 COPY packages/worker/package.json ./packages/worker/
 COPY packages/notifier/package.json ./packages/notifier/
+COPY packages/ai-worker/package.json ./packages/ai-worker/
 COPY apps/dashboard/package.json ./apps/dashboard/
 
 RUN npm ci
@@ -35,6 +36,7 @@ COPY packages/api/package.json ./packages/api/
 COPY packages/collector/package.json ./packages/collector/
 COPY packages/worker/package.json ./packages/worker/
 COPY packages/notifier/package.json ./packages/notifier/
+COPY packages/ai-worker/package.json ./packages/ai-worker/
 COPY apps/dashboard/package.json ./apps/dashboard/
 
 RUN npm ci --omit=dev
