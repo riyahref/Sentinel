@@ -9,7 +9,7 @@
     "test": "jest"
   },
   "dependencies": {
-    "ioredis": "^5.11.1",
+    "ioredis": "^6.2.0",
     "ipaddr.js": "^2.5.0",
     "pg": "^8.13.1",
     "pino": "^9.5.0",
