@@ -168,3 +168,19 @@ deploy/restore.sh sentinel-20260101T023000Z.tar.age < sentinel-backup.key
 - Remove the private key from the server afterwards.
 
 `deploy/restore.sh backups/before-<...>.dump` restores what `deploy.sh` saved, without a key.
+
+## 9. Two API containers (optional)
+
+One API is the default. A second one keeps the API reachable while the other restarts or fails, on the same server. It doesn't help when the server itself is down.
+
+1. Add `SENTINEL_COMPOSE_OVERRIDE=compose.scale.yml` to `.env.production`. `API_INSTANCES` sets the number, 2 by default. Each may use 512 MB.
+2. Change the alias from section 2, so it names both files: `alias sentinel='docker compose --env-file .env.production -f compose.production.yml -f compose.scale.yml'`.
+3. `sentinel up -d --no-build --wait`. The scripts in this folder read the setting themselves.
+
+Nothing has to be shared by hand: sessions are in Postgres, rate limits and live updates go through Redis, and both use the same `JWT_SECRET`. nginx sends each request to one of them, and to the next one when that fails before it got the request.
+
+**Live updates need a fixed API per client.** Without WebSockets, Socket.IO sends several requests for one connection, and only the API that opened it knows it. nginx therefore chooses by the client's address (`ip_hash`) for `/socket.io/`. Behind another proxy or CDN all clients share its address and so end up at one API. That still works, but doesn't spread the load.
+
+To go back to one, remove the setting, restore the alias and start again.
+
+**Workers and collectors** can also run more than once, without a file: `sentinel up -d --no-build --wait --scale worker=2 --scale collector=2`. A later `deploy.sh` goes back to one of each. What it brings is measured in [the system design](../docs/SYSTEM_DESIGN.md).

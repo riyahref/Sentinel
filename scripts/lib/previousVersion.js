@@ -1,6 +1,6 @@
 "use strict";
 
-const { exec, execFileSync } = require("child_process");
+const { exec, execFileSync, spawnSync } = require("child_process");
 const assert = require("assert/strict");
 const path = require("path");
 const { promisify } = require("util");
@@ -12,6 +12,7 @@ const DOCKERFILES = {
   collector: "packages/collector/Dockerfile",
   worker: "packages/worker/Dockerfile",
   notifier: "packages/notifier/Dockerfile",
+  "ai-worker": "packages/ai-worker/Dockerfile",
   dashboard: "apps/dashboard/Dockerfile",
   backup: "deploy/backup/Dockerfile",
 };
@@ -31,10 +32,12 @@ async function until(what, condition, seconds = 90) {
 async function withPreviousVersion(name, commit, run) {
   // Without autocrlf, so shell scripts keep their line ends on Windows.
   const archive = `git -c core.autocrlf=false archive ${commit}`;
-  const images = Object.fromEntries(Object.keys(DOCKERFILES).map((service) => [service, `sentinel-${name}/${service}:test`]));
+  const isThere = (file) => spawnSync("git", ["cat-file", "-e", `${commit}:${file}`], { cwd: ROOT }).status === 0;
+  const dockerfiles = Object.fromEntries(Object.entries(DOCKERFILES).filter(([, file]) => isThere(file)));
+  const images = Object.fromEntries(Object.keys(dockerfiles).map((service) => [service, `sentinel-${name}/${service}:test`]));
   step(`building the images of ${commit}`);
   await Promise.all(
-    Object.entries(DOCKERFILES).map(([service, file]) =>
+    Object.entries(dockerfiles).map(([service, file]) =>
       promisify(exec)(`${archive} | docker build -q -f ${file} -t ${images[service]} -`, { cwd: ROOT, maxBuffer: 1e8 })
     )
   );

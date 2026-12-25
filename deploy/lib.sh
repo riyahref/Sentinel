@@ -10,8 +10,14 @@ say() { echo "$NAME: $*"; }
 fail() { say "$*" >&2; exit 1; }
 
 # $VERSION wins over the version in the file, which only changes after a success.
-compose() { SENTINEL_VERSION=$VERSION docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"; }
 setting() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1; }
+compose() {
+  local files=(-f "$COMPOSE_FILE") override
+  # For example compose.scale.yml. A version from before that file runs without it.
+  override=$(setting SENTINEL_COMPOSE_OVERRIDE)
+  [ -z "$override" ] || [ ! -f "$override" ] || files+=(-f "$override")
+  SENTINEL_VERSION=$VERSION docker compose --env-file "$ENV_FILE" "${files[@]}" "$@"
+}
 query() { compose exec -T postgres psql -U postgres -d sentinel -XAtc "$1"; }
 
 start() {
