@@ -29,6 +29,7 @@
     "test:chaos": "node scripts/chaos-test.js",
     "test:rollback": "node scripts/rollback-test.js",
     "test:rollback:issues": "node scripts/rollback-issues-test.js",
+    "test:rollback:investigations": "node scripts/rollback-investigations-test.js",
     "test:ingest": "node scripts/ingest-test.js"
   },
   "devDependencies": {
