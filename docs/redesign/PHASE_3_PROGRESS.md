@@ -13,7 +13,7 @@ Read this first when resuming. Branch `feat/phase-3-error-issues`, started from 
 | 3.5 SDK fields | Done | `npm test -w @sentinel/sdk` and `npm test -w @sentinel/api -- issueIngest` | The SDK against the real API; the body of older SDKs still works | None |
 | 3.6 Dashboard issue pages | Done | `E2E_ONLY=issues npm run test:stack` | Hostile text shows as text, status changes, viewer can only read | None |
 | Rollback and N5 | Done | `npm run test:rollback:issues`, `npm run test:rollback`, `npm run test:ingest` | Phase 1 and back, Phase 0 and back. Ingest p95 22 ms | None |
-| Final verification from a clean clone and report | Pending | | | |
+| Final verification from a clean clone and report | Done | See [the report](PHASE_3_COMPLETION_REPORT.md) | CONDITIONAL PASS. All checks pass at `94fecda`; only the grouping target is missed | Separate review |
 
 **Fingerprint measurements.** Target: 95% precision, 80% recall. No label was changed. After its run, each held-out set joined the known pairs.
 
