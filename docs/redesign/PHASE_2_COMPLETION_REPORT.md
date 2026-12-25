@@ -15,10 +15,10 @@ Everything is built, and the figures are exact in every test. **Both read target
 | N4: 30-day metrics of one service, p95 under 50 ms | **Missed: 57 ms** (before: 794 ms for the page that held these figures) |
 | Workers 1, 2 and 4, three runs each | **Met,** see section 4 |
 | Overload: nothing lost, backlog drains | **Met** |
-| Two APIs: sign-in, shared limits, live updates, one stopped during traffic | **Met.** 0 of 2,479 requests failed |
-| Back to Phase 4 and forward again, gap filled | @@ROLL@@ |
+| Two APIs: sign-in, shared limits, live updates, one stopped during traffic | **Met.** 0 of 2,551 requests failed |
+| Back to Phase 4 and forward again, gap filled | **Met.** 1,750 five-minute rows were wrong or missing after going back. The new worker repaired all but 2 by itself, the backfill command those 2, and a repeat during traffic found nothing |
 | The Phase 4 API on the new schema | **615 of 618 tests.** The other three are about migrations 010 and 011 and assume that no 009 exists yet. They show no change in behaviour |
-| Earlier tests, lint, audit, stack, deploy, backup, chaos | @@EARLIER@@ |
+| Earlier tests, lint, audit, stack, deploy, backup, chaos | **Met,** after a fix that the deploy test made necessary, see section 6 |
 
 ## 2. Conditions of every measurement
 
@@ -67,12 +67,12 @@ The three attempts, p95 for list and 30 days: 227 ms and not completed; 251 and 
 
 | | Requests | Failed | p95 |
 |---|---|---|---|
-| Both run | 354 | 0 | 43 ms |
-| One stopped (`docker stop`) | 467 | 0 | 28 ms |
-| Started again | 966 | 0 | 79 ms |
-| The other killed (`docker kill`) | 692 | 0 | 47 ms |
+| Both run | 367 | 0 | 65 ms |
+| One stopped (`docker stop`) | 485 | 0 | 57 ms |
+| Started again | 994 | 0 | 197 ms |
+| The other killed (`docker kill`) | 705 | 0 | 54 ms |
 
-All 226 accepted errors were stored. One sign-in worked on both, sessions were renewed on either, and five wrong passwords were counted together. Live updates arrived from both, over polling and WebSocket, and clients reconnected by themselves. A kill can cut off requests that are in progress; in this run there were none.
+These are the figures of the last run, with the final nginx settings. An earlier one had 0 failures in 2,479 requests. All 232 accepted errors were stored. One sign-in worked on both, sessions were renewed on either, and five wrong passwords were counted together. Live updates arrived from both, over polling and WebSocket, and clients reconnected by themselves. A kill can cut off requests that are in progress; in these runs there were none.
 
 **Long polling needs sticky sessions.** nginx picks the API for `/socket.io/` by the client's address. Behind another proxy, all clients would share one API there.
 
@@ -83,13 +83,15 @@ All 226 accepted errors were stored. One sign-in worked on both, sessions were r
 | `npm run build`, `npm run lint` | Pass |
 | `npm audit` | 0 vulnerabilities |
 | `npm test` | **1,269 passed, 0 failed.** Run as separate suites in parallel, not as the single command. The first run had 2 failures, see below |
-| `npm run test:stack` | Pass, with the new browser test for the charts |
-| `npm run test:rollback:rollups` (Phase 4) | @@ROLL@@ |
-| `npm run test:backup` | @@BACKUP@@ |
-| `npm run test:deploy` | @@DEPLOY@@ |
-| `npm run test:chaos` | @@CHAOS@@ |
+| `npm run test:stack` | Pass, 19 of 19 browser tests, one of them new |
+| `npm run test:rollback:rollups` (Phase 4) | Pass. The first attempt lacked an image that `test:stack` builds |
+| `npm run test:backup` | Pass |
+| `npm run test:deploy` | First run **failed**, then pass, see below |
+| `npm run test:chaos` | Pass. 102 kills: 0 of 2,203 checks lost, 0 counted twice, 0 of 200 five-minute rows differ. Checks start at most 1 s late (p95); alerts 1.1 s (p95) |
+| `npm run test:reads`, `test:load`, `test:scale` | Sections 3 to 5. `test:reads` exits with an error, because the targets are missed |
 
 **Failures on the way:**
+- **The deploy test found a real fault in my new nginx settings.** nginx looked up the API's address only every 10 seconds, so after a deploy it could answer 502 although the API was healthy, and the script then reported a good version as broken. It looks every 2 seconds now, and the script waits up to 15 seconds for nginx. Deploy, stack and scale tests were repeated after that; backup, chaos and rollback tests were not.
 - The access test failed, because the new endpoint had no entry in its list of roles. Added.
 - The database outage test failed once with "connection refused" while two halves of the API tests ran at the same time. Alone, that half passed (296 of 296). I think that both picked the same free port, but haven't proved it.
 - Two rollup tests ran into Jest's limit of 5 s while Docker built images beside them. They pass alone. The limit for this file is 30 s now.

@@ -54,7 +54,7 @@ Postgres is the source of truth and the job queue. Redis holds only what is on i
 
 Limits: Redis flushes to disk every second, so a crash of the server can lose about the last second. The stream keeps about 100,000 messages; a longer backlog loses the oldest, and an alert comes at half of that.
 
-**[M]** 102 workers killed at random points: 0 of @@CHAOS@@ checks lost, 0 counted twice.
+**[M]** 102 workers killed at random points: 0 of 2,203 checks lost, 0 counted twice.
 
 ## 5. Data model
 
@@ -112,7 +112,7 @@ For 100 services every 30 s:
 | Collector | Checks are missing, coverage drops, a self-alert opens | Starts again; missed checks aren't made up |
 | Postgres | API answers 503; results wait in Redis | Backlog drains |
 | Redis | No new checks and no live updates; reported errors are still stored | Reconnects |
-| One of two APIs | **[M]** 0 of 2,479 requests failed while one was stopped and later the other killed, at 55 requests/s. A kill can cut off requests in progress | nginx uses the other one |
+| One of two APIs | **[M]** 0 of 2,551 requests failed while one was stopped and later the other killed, at 55 requests/s. A kill can cut off requests in progress | nginx uses the other one |
 | Slack | Jobs are retried with growing pauses, then marked as failed | Visible in the dashboard |
 | Groq, or no key | The report from fixed rules stays | None needed |
 | The server | Everything stops | Restore last night's encrypted backup: up to 24 h of data lost |

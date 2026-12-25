@@ -8,10 +8,12 @@ Read this first when resuming. Branch `feat/phase-2-scale`, started from `81602f
 
 | Task | Status | How to check |
 |---|---|---|
-| 2.1 Migration 009, rollup in the ingestion transaction | Written, tests pass | `npx jest rollups crash` in `packages/worker` |
-| 2.2 Daily rollup, backfill | Written, tests pass | same; `npm run backfill-rollups` in `packages/worker` |
-| 2.3 Metrics endpoint, service list, charts | Written, tests pass; being measured | `npx jest metrics uptime` in `packages/api`; `npm run test:reads` |
-| 2.7 Load test | Script written, not run | `npm run test:load` |
-| Two APIs behind nginx | Written, not run | `npm run test:scale` |
-| Going back to Phase 4 and forward | Script written, not run | `npm run test:rollback:rollups` |
-| `docs/SYSTEM_DESIGN.md`, completion report | Not started | |
+| 2.1 Migration 009, rollup in the ingestion transaction | Done | `npx jest rollups crash` in `packages/worker` |
+| 2.2 Daily rollup, backfill | Done | same; `npm run backfill-rollups` in `packages/worker` |
+| 2.3 Metrics endpoint, service list, charts | Done. Both read targets missed after three attempts | `npx jest metrics uptime` in `packages/api`; `npm run test:reads` |
+| 2.7 Load test | Done | `npm run test:load` |
+| Two APIs behind nginx | Done | `npm run test:scale` |
+| Going back to Phase 4 and forward | Done | `npm run test:stack`, then `npm run test:rollback:rollups` |
+| [System design](../SYSTEM_DESIGN.md), [completion report](PHASE_2_COMPLETION_REPORT.md) | Done | |
+
+Next: independent review, pull request and CI. Keep logs out of `test-results`: the browser tests empty it.
