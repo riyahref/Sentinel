@@ -12,6 +12,7 @@ export interface Service {
   check_interval_seconds: number;
   expected_status_code: number;
   timeout_ms: number;
+  ai_enabled: boolean;
   status: "UP" | "DOWN" | "DEGRADED" | "UNKNOWN";
   lastCheckAt: string | null;
   /** Percent. Null when no check ran in that window. */
@@ -77,6 +78,10 @@ export interface IncidentOverview extends Incident {
 export interface IncidentDetail extends IncidentOverview {
   /** The rule when the incident opened. Null for older incidents. */
   rule: { type: AlertRuleType; config: Record<string, number>; recoveryCount: number } | null;
+  /** What a person found out. */
+  confirmed_category: CauseCategory | null;
+  confirmed_cause: string | null;
+  confirmed_at: string | null;
   events: Array<{
     at: string;
     type: string;
@@ -92,6 +97,55 @@ export interface IncidentDetail extends IncidentOverview {
     last_error: string | null;
     sent_at: string | null;
   }>;
+}
+
+export const CAUSES = {
+  bad_deploy: "A deploy",
+  dependency_outage: "An outage of a dependency",
+  database: "The database",
+  resource_exhaustion: "A resource that ran out",
+  config_or_credentials: "A setting or credentials",
+  network_or_dns: "Network, DNS or a certificate",
+  application_bug: "A bug in the application",
+  insufficient_evidence: "Not enough evidence",
+};
+export type CauseCategory = keyof typeof CAUSES;
+
+/** Its texts come from a model, from errors and from other people: show them as text only. */
+export interface Report {
+  category: CauseCategory;
+  categoryEvidence: string[];
+  summary: string;
+  confidence: "low" | "medium" | "high";
+  claims: Array<{ text: string; evidence: string[] }>;
+  alternatives: Array<{ category: CauseCategory; whyLessLikely: string }>;
+  nextSteps: Array<{ text: string; runbookEvidence: string | null }>;
+  missingEvidence: string[];
+}
+
+export type Verdict = "correct" | "partly" | "wrong";
+
+export interface Investigation {
+  id: string;
+  incident_id: string;
+  status: "queued" | "running" | "completed" | "fallback" | "failed" | "skipped";
+  status_reason: string | null;
+  model: string | null;
+  requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  feedback: Verdict | null;
+  created_at: string;
+}
+
+export interface InvestigationDetail extends Investigation {
+  /** From fixed rules. Every incident gets one. */
+  heuristic_report: Report | null;
+  /** From the model. */
+  report: Report | null;
+  evidence: Record<string, { kind: string; text: string }>;
+  /** Only for admins. */
+  steps?: Array<{ attempt: number; seq: number; tool: string; input: unknown; output: string | null; is_error: boolean }>;
 }
 
 export type AlertRuleType = "consecutive_failures" | "latency_p95_threshold" | "error_rate_threshold";
@@ -237,6 +291,7 @@ export interface ServiceSettings {
   checkIntervalSeconds: number;
   expectedStatusCode: number;
   timeoutMs: number;
+  aiEnabled: boolean;
 }
 
 export async function updateService(id: string, change: Partial<ServiceSettings>): Promise<void> {
@@ -351,5 +406,32 @@ export async function fetchIssueEvents(id: string, before?: string): Promise<{ e
 export async function setIssueStatus(id: string, status: IssueStatus): Promise<IssueDetail> {
   const res = await send("PATCH", `/v1/issues/${id}`, { status });
   if (!res.ok) throw new Error(await readError(res, "Failed to change the issue"));
+  return res.json();
+}
+
+/** The newest one with its reports, or null when there is none. */
+export async function fetchLatestInvestigation(incidentId: string): Promise<InvestigationDetail | null> {
+  const list = await get(`/v1/incidents/${incidentId}/investigations?limit=1`);
+  if (!list.ok) throw new Error(await readError(list, "Failed to load the analysis"));
+  const [latest]: Investigation[] = await list.json();
+  if (!latest) return null;
+  const res = await get(`/v1/investigations/${latest.id}`);
+  if (!res.ok) throw new Error(await readError(res, "Failed to load the analysis"));
+  return res.json();
+}
+
+export async function startInvestigation(incidentId: string): Promise<void> {
+  const res = await send("POST", `/v1/incidents/${incidentId}/investigations`);
+  if (!res.ok) throw new Error(await readError(res, "Failed to start the investigation"));
+}
+
+export async function judgeInvestigation(id: string, verdict: Verdict): Promise<void> {
+  const res = await send("PUT", `/v1/investigations/${id}/feedback`, { verdict });
+  if (!res.ok) throw new Error(await readError(res, "Failed to save your answer"));
+}
+
+export async function confirmCause(incidentId: string, category: CauseCategory, cause: string): Promise<IncidentDetail> {
+  const res = await send("PUT", `/v1/incidents/${incidentId}/confirmed-cause`, { category, cause });
+  if (!res.ok) throw new Error(await readError(res, "Failed to save the cause"));
   return res.json();
 }
