@@ -33,3 +33,6 @@ export const limitErrorIngest = limitBy((req: AuthenticatedRequest) => limits.li
 
 /** After apiKeyAuth. */
 export const limitDeployIngest = limitBy((req: AuthenticatedRequest) => limits.limitDeployIngest(req.service!.id));
+
+/** After requireAuth. */
+export const limitInvestigation = limitBy((req: AuthenticatedUserRequest) => limits.limitInvestigation(req.user!.userId));

@@ -9,10 +9,10 @@ import { SlackChannel } from "../channels/slackChannel";
 import { pool } from "../config/db";
 import { logger } from "../config/logger";
 import { redis } from "../config/redis";
-import { IncidentToAnnounce, loadIncident, recordAttempt } from "../repositories/deliveriesRepository";
+import { IncidentToAnnounce, loadFinding, loadIncident, recordAttempt } from "../repositories/deliveriesRepository";
 import { MessageBudget } from "./messageBudget";
 import {
-  IncidentEvent, incidentMessage, legacyMessage, selfAlertMessage, summaryMessage, testMessage, titleForSummary,
+  IncidentEvent, findingMessage, incidentMessage, legacyMessage, selfAlertMessage, summaryMessage, testMessage, titleForSummary,
 } from "./messages";
 
 const notifications = new Counter({ name: "sentinel_notifications_total", help: "Attempts by result", labelNames: ["channel", "result"] });
@@ -29,6 +29,7 @@ const legacySchema = z.object({
 const payloadSchema = z.discriminatedUnion("event", [
   z.object({ event: z.literal("opened"), channel, incidentId: z.guid() }),
   z.object({ event: z.literal("resolved"), channel, incidentId: z.guid() }),
+  z.object({ event: z.literal("investigated"), channel, incidentId: z.guid(), investigationId: z.guid() }),
   z.object({ event: z.literal("test"), channel }),
   z.object({ event: z.literal("self_alert"), channel, name: z.string(), state: z.string(), text: z.string() }),
   z.object({ event: z.literal("legacy"), channel, message: legacySchema }),
@@ -115,6 +116,10 @@ class Notifier {
       case "opened":
       case "resolved":
         return this.describeIncident(payload.event, await loadIncident(pool, payload.incidentId, payload.channel));
+      case "investigated": {
+        const finding = await loadFinding(pool, payload.investigationId);
+        return finding ? { message: findingMessage(finding), title: `Likely cause found: ${finding.serviceName}`, events: [] } : { outcome: { status: "done" } };
+      }
       case "test":
         return single(testMessage());
       case "self_alert":

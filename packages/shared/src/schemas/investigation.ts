@@ -85,3 +85,17 @@ export interface Evidence {
   recordId: string | null;
   at: string | null;
 }
+
+export const INVESTIGATION_STATUSES = ["queued", "running", "completed", "fallback", "failed", "skipped"] as const;
+export type InvestigationStatus = (typeof INVESTIGATION_STATUSES)[number];
+
+/** Published in Redis, and passed on to signed-in dashboards under the same name. */
+export const INVESTIGATION_CHANGED_CHANNEL = "investigation:changed";
+export interface InvestigationChange {
+  investigationId: string;
+  incidentId: string;
+  status: InvestigationStatus;
+}
+
+export const investigationFeedbackSchema = z.object({ verdict: z.enum(["correct", "partly", "wrong"]) });
+export type InvestigationFeedbackInput = z.infer<typeof investigationFeedbackSchema>;
