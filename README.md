@@ -149,7 +149,8 @@ npm run test:notification-outage     # a real 10-minute outage of the channel
 
 - Slack is the only notification channel.
 - History is limited: checks are kept for 35 days and error events for 30.
-- Errors are grouped by fixed rules. On 75 held-out pairs, 91% of the errors put together belonged together, and 75% of those that belong together were found.
+- Errors are grouped by fixed rules. On the newest 83 held-out pairs, 92% of the errors put together belonged together, and 81% of those that belong together were found. The pairs are invented.
+- Issues are never deleted. Messages with changing names that aren't in quotes make a new issue for each name, so the table can grow without limit.
 - Single tenant: one operator team per deployment.
 
 ## Repo notes

@@ -149,12 +149,14 @@ On ingest, in one transaction that first takes an advisory lock on service and f
 **Fingerprint v1** is SHA-256 of three things:
 
 - the error type. A client that sends none gets the one its trace starts with
-- the normalised message. URLs, email addresses, UUIDs, quoted values, paths, addresses and every word with a digit become one placeholder, and several in a row count as one. What stays: status and exit codes, the name of a database constraint, and a port below 32768
+- the normalised message. URLs, email addresses, UUIDs, quoted values, paths, addresses and every word with a digit become one placeholder, and several in a row count as one. What stays: status and exit codes, a port below 32768, and the name in some fixed messages: `constraint "…"`, `relation "…"` and `column "…"` of Postgres, `(reading '…')`, `(setting '…')` and `Cannot read property '…' of` of V8, and `Cannot find module '…'` or `package` of Node.js. A name with a digit, and the absolute path of a module, are replaced all the same
 - the innermost in-app frame as `function@file`, without line numbers and without the receiver. When that is shared code (`lib`, `util`, `common`, `db`, `storage`, `queue` and similar folders, or a function named `assert…`, `ensure…` or `require…`), the next frame counts too
 
 Files are read from the source folder on, without their extension, so builds and folders don't matter. Only V8 traces are read; for others the type and message decide. `algo_version` and the stored `error_type` allow later changes without breaking old groups. The lock stops two parallel first events from creating two issues.
 
-The first design used up to 5 frames, and the message only without frames. It missed the target on held-out pairs, so the owner approved using the message and fewer frames. The price: a changing name without quotes, as in "Dr. Weber is not available", makes an issue for each name. The measurements are in the phase 3 report.
+The first design used up to 5 frames, and the message only without frames. It missed the target on held-out pairs, so the owner approved using the message and fewer frames. The price: a changing name without quotes, as in "Dr. Weber is not available", makes an issue for each name. A property, table or module that is chosen at run time, such as `texts[language]`, does the same. The measurements are in the phase 3 report.
+
+**Issues are never deleted,** also when their events are. So messages with changing names that aren't in quotes can make the table grow without limit. The rate limit slows this down but doesn't stop it. Retention for issues isn't designed yet.
 
 A new event on a resolved issue opens it again and marks it regressed, unless the event happened more than 5 minutes before the resolution and only arrived late. An ignored issue stays ignored.
 

@@ -64,7 +64,7 @@ Built directly after phase 1. Phase 2 is postponed, and its migration 009 comes 
 | ID | Task | Needs | Size | Check |
 |---|---|---|---|---|
 | 3.1 | Labelled error pairs | - | M | At least 100 pairs |
-| 3.2 | Fingerprint function | 3.1 | M | 95% precision, 80% recall. Missed: 90.9% and 75.0%, accepted by the owner |
+| 3.2 | Fingerprint function | 3.1 | M | 95% precision, 80% recall. Missed: 90.9% and 75.0%, accepted by the owner; 91.9% and 81.0% on a new set after the review |
 | 3.3 | Migration 010; ingest into issues | 1.1, 3.2 | M | 50 parallel first events, one issue |
 | 3.4 | Issue endpoints, priority, regression | 3.3 | M | Contract tests |
 | 3.5 | SDK fields and tests | 3.3 | S | Old SDK still works |

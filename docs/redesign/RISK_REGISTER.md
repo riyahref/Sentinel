@@ -24,5 +24,6 @@ L = likelihood, I = impact: low, medium or high. Ordered by priority.
 | R18 | AGPL code copied by accident | L | H | Design ideas only from Checkmate; no code copied | Review | 1 |
 | R19 | Dependency upgrades break the dashboard | M | M | Browser test first, one upgrade per change | Failed build | 0 |
 | R20 | Resume figures that can't be defended | M | H | Only measured results, with sample size and method | Number without a report | All |
+| R21 | Changing names in messages make issues without limit, because issues are never deleted | M | M | None yet. Known problem of phase 3; retention for issues to be designed | Growth of `issues` | 3 |
 
 **Accepted:** single tenant, single host, at-least-once notifications, up to 24 hours of data loss after a disaster, and about 1 second of stream data on a Redis crash.
