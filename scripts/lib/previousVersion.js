@@ -50,7 +50,7 @@ async function withPreviousVersion(name, commit, run) {
     await run(server, {
       release(version, message) {
         server.run(`rm -rf /srv/work/deploy && cp -r /srv/${version}/deploy /srv/${version}/compose.production.yml /srv/work/`);
-        return server.release(message, version === "previous" ? images : {});
+        return version === "previous" ? server.release(message, images, Object.keys(images)) : server.release(message);
       },
       deploy(version) {
         const { status, output } = server.deploy(version);

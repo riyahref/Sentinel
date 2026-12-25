@@ -70,10 +70,8 @@ class TestServer {
     `);
   }
 
-  /** Commits a new version and publishes its images. `images` replaces some of the tested ones. */
-  release(message, images = {}) {
-    // An older version may not have all of them.
-    const services = Object.keys(images).length > 0 ? Object.keys(images) : SERVICES;
+  /** Commits a new version and publishes its images. `images` replaces some of the tested ones. An older version may have fewer `services`. */
+  release(message, images = {}, services = SERVICES) {
     return this.run(`
       set -e
       cd /srv/work && echo '# ${message}' >> compose.production.yml && git add -A && git commit -qm '${message}' && git push -q origin main
