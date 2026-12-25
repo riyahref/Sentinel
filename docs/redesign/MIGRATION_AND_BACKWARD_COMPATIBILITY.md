@@ -63,7 +63,7 @@ A repair query runs every minute and adds missing `check_schedules` and `service
 
 ## 7. Rollups (phase 2)
 
-Stop old workers, start new ones, then run the backfill. It replaces whole buckets, so it is safe to repeat. Until it finishes, the API reads raw checks.
+The new worker fills the last 35 days by itself, oldest first. It replaces whole buckets, so it is safe to repeat. The API reads raw checks for every day that isn't verified yet. The command `backfillRollups.js` does the same for all days at once and also corrects days that were already verified.
 
 ## 8. Rolling back
 
@@ -72,7 +72,7 @@ Stop old workers, start new ones, then run the backfill. It replaces whole bucke
 | Phase 0 | Current version | **Only before roles are used** | The old version ignores roles and disabled users, and uses the old secrets setting. Everyone signs in again |
 | Phase 1 | Phase 0 | Yes, with care | Waiting jobs stay in Postgres and are sent after rolling forward. Revoking a key also clears the old key column, so it stays revoked. Archived rules are always disabled, so the old worker skips them. Deleting a rule that has incidents fails with 500 |
 | Phase 3 | Phase 1 | Yes | Errors stored meanwhile have no issue; run the backfill. Phase 3 is built before phase 2 |
-| Phase 2 | Phase 3 | Yes | Rebuild rollups for the gap after rolling forward. Migration 009 is then applied after 010, which the runner allows |
+| Phase 2 | Phase 4 | Yes | Phase 2 is built after phase 4. The older worker writes no rollups; after rolling forward the gap is filled by itself, and the backfill checks the rest. Migration 009 is applied after 011, which the runner allows |
 | Phase 4 or 5 | Earlier | Yes | AI records are ignored |
 
 **Rule:** once viewers exist, never roll back past phase 0 on a reachable server. Fix forward or restore.

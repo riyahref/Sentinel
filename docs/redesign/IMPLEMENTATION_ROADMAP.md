@@ -61,6 +61,8 @@ flowchart LR
 
 ## Phase 2: SLOs and tracing
 
+Built after phase 4, and only in part: rollups, the metrics endpoint, the load test, and a scale-out test with two APIs. SLOs, burn-rate alerts and tracing are not built.
+
 | | |
 |---|---|
 | **Objective** | Show impact, and make Sentinel itself observable |

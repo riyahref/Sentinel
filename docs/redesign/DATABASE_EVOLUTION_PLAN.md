@@ -201,7 +201,11 @@ SELECT id, 'default', api_key_hash, ARRAY['errors:write'] FROM services WHERE ap
 
 ### Phase 2: Rollups and SLOs
 
-After the last old worker stops, a backfill recomputes each bucket from raw checks and **replaces** it, holding the service lock from ingestion. It runs through one bucket past the cutover. Replacing instead of adding means repeats and overlap can't double-count. `covered_seconds` adds the service interval in force at each check, so coverage stays right when the interval changes. Backfilled rows use the current interval, which is an estimate.
+A backfill compares each bucket with the raw checks and **replaces** it when it differs, holding the service lock from ingestion. Replacing instead of adding means repeats and overlap can't double-count. `covered_seconds` adds the service interval in force at each check, so coverage stays right when the interval changes. A bucket that is already right keeps that value; backfilled ones use the current interval, which is an estimate.
+
+**A daily row is also the proof that a day was verified.** The maintenance loop writes it after midnight UTC, once the 5-minute rows of the day equal the raw checks. Readers use the rollups of a day only when its daily row exists. Everything else, always including today, comes from raw checks. So no state says whether the backfill has finished, and figures are right before, during and after it.
+
+This is migration 009, applied after 010 and 011. It holds only the two rollup tables. `slos` and the new rule type below aren't built; they get a later number.
 
 ```sql
 CREATE TABLE check_rollups_5m (
@@ -436,7 +440,7 @@ Move to pgvector when one service passes about 20,000 issues, when a search take
 | `idx_error_events_issue` | Events for an issue |
 | `idx_runbooks_search` | Full-text search |
 
-The existing `idx_checks_service_id_checked_at` duplicates the index behind the unique constraint. Drop it in phase 2 with `DROP INDEX CONCURRENTLY`, after confirming plans don't change.
+The existing `idx_checks_service_id_checked_at` duplicates the index behind the unique constraint. It is still there, because migration 009 holds only the rollup tables. Drop it later with `DROP INDEX CONCURRENTLY`, after confirming plans don't change.
 
 ## 6. Transaction boundaries
 

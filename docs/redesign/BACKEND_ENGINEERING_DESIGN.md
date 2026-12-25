@@ -46,7 +46,7 @@ One transaction per message:
 
 1. `SELECT ... FROM services WHERE id = $1 FOR NO KEY UPDATE`. This makes work serial per service and still allows error inserts, whose foreign key takes a compatible lock. No row means the service was deleted: acknowledge and stop.
 2. `INSERT INTO checks ... ON CONFLICT DO NOTHING RETURNING id`. No row means a repeat delivery: skip to the end.
-3. Add to the 5-minute rollup (from phase 2).
+3. Add to the 5-minute rollup, and to the daily row if the day already has one, which only late checks do.
 4. If the check is under 10 minutes old, evaluate rules. Older checks, replayed after an outage, only fill in history.
 5. Open or resolve incidents, write timeline events, enqueue jobs.
 6. Commit, acknowledge, publish the live event.
@@ -130,7 +130,8 @@ This is **at-least-once**. A crash after Slack accepts and before the update can
 Each 5-minute row stores total, successes, maximum latency and an 18-slot histogram with upper bounds of 10, 25, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000 and 30000 ms, plus overflow.
 
 - Histograms can be added together; percentiles can't. Any range can therefore be computed from the sums.
-- Rollup percentiles are estimates within a slot. The 24-hour view uses raw rows and stays exact.
+- Rollup percentiles are estimates within a slot, and the API and dashboard label them so. The 24-hour view uses raw rows and stays exact.
+- Numbers of checks, and so uptime, are always exact: rollups count only for days that were verified against the raw checks, and the rest is read raw.
 - `uptime = ok / total`. `coverage = covered_seconds / window`, capped at 1 and counted from service creation. No data returns `null`, not 100%.
 
 **Burn-rate alert** for a 99.9% SLO at 30-second checks:
@@ -175,9 +176,9 @@ Redis token bucket. If Redis is down, an in-memory limiter per process takes ove
 
 ## 12. Data lifecycle
 
-A maintenance loop in the worker, guarded by a Postgres advisory lock, deletes in batches of 5,000: raw checks after 35 days (14 once phase 2 has rollups; until then the 30-day uptime reads raw checks), error events after 30, 5-minute rollups after 35, daily rollups after 400, finished jobs after 7, dead jobs after 30, investigation steps after 90, expired sessions after 7. Incidents, issues and audit records are kept.
+A maintenance loop in the worker, guarded by a Postgres advisory lock, deletes in batches of 5,000: raw checks after 35 days (kept that long with rollups too, so that going back to an older version stays safe), error events after 30, 5-minute rollups after 35, daily rollups after 400, finished jobs after 7, dead jobs after 30, investigation steps after 90, expired sessions after 7. Incidents, issues and audit records are kept.
 
-Each run recalculates the last 3 daily rows, so late checks are included. Raw checks are only deleted after their daily row is final.
+A task every minute verifies finished days that have no daily row yet, and the day before each of them. Once an hour it checks the last 3 days again. A day whose raw checks may be partly deleted is never recalculated.
 
 ## 13. Alternatives rejected
 

@@ -116,10 +116,10 @@ New socket event: `incident:changed` with `{ incidentId, serviceId, status }`.
 
 | Endpoint | Auth | Contract |
 |---|---|---|
-| `GET /v1/services/:id/metrics?range=24h\|7d\|30d` | viewer | `{ range, uptime, coverage, latency: { p50, p95, p99, estimated }, series: [{ t, total, ok, p95 }] }`, at most 500 points |
-| `GET /v1/services/:id/slo` | viewer | `{ objective, windowDays, actual, coverage, budgetRemaining, burnRate: { "1h", "6h" } }`; 404 if not set |
-| `PUT /v1/services/:id/slo` | admin | `{ objective: 0.9 to below 1, windowDays: 7\|28\|30 }`; creates or replaces. 400 on the burn-rate rule when it could never fire |
-| `DELETE /v1/services/:id/slo` | admin | 204; 409 while a burn-rate rule uses it |
+| `GET /v1/services/:id/metrics?range=24h\|7d\|30d` | viewer | `{ range, uptime, coverage, latency: { p50, p95, p99, estimated }, series: [{ t, total, ok, p95 }] }`, at most 362 points, one per 5 minutes, 30 minutes or 2 hours. Default `24h`. Uptime and numbers of checks are exact. Percentiles are exact for `24h` and `estimated: true` otherwise. They and `uptime` are null without checks |
+| `GET /v1/services/:id/slo` (not built) | viewer | `{ objective, windowDays, actual, coverage, budgetRemaining, burnRate: { "1h", "6h" } }`; 404 if not set |
+| `PUT /v1/services/:id/slo` (not built) | admin | `{ objective: 0.9 to below 1, windowDays: 7\|28\|30 }`; creates or replaces. 400 on the burn-rate rule when it could never fire |
+| `DELETE /v1/services/:id/slo` (not built) | admin | 204; 409 while a burn-rate rule uses it |
 | `GET /metrics` | private network | Prometheus text; blocked at nginx |
 
 ## 5. Phase 3

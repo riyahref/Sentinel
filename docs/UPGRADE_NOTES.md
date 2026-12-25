@@ -2,6 +2,30 @@
 
 Read this before upgrading an existing installation. The newest phase comes first. From a version before Phase 0, read both parts and do the steps of Phase 0 first.
 
+# Phase 2, "Scale"
+
+Built after Phase 4. SLOs and tracing, which the plan also lists under Phase 2, don't exist.
+
+## What you will notice
+
+- **The 7-day and 30-day figures are much faster and just as exact.** They come from summaries that the worker writes with each check. The worker also summarises the stored checks after the upgrade. Until it has done a day, that day is read as before, so the figures are right from the first moment.
+- **Percentiles over 7 and 30 days are new, and estimates.** The dashboard shows them with a `~`. Those of the last 24 hours stay exact.
+- **`GET /v1/services/:id/metrics` is new.** Nothing else in the API changed.
+- **Checks are still kept for 35 days.** Daily summaries are kept for 400.
+- **A second API container is possible,** with `compose.scale.yml`. The default stays at one. See section 9 of the deployment guide.
+
+## Upgrading
+
+Follow section 7 of [the deployment guide](../deploy/DEPLOYMENT_GUIDE.md). Migration 009 only adds two tables. It is applied after 010 and 011, which is expected.
+
+## Rolling back to Phase 4
+
+Roll back as described in section 7 of the deployment guide. Nothing is lost. The older worker writes no summaries, and the gap is filled after you upgrade again. If the older version was busy with checks from earlier days, after an outage for example, also run this once. It is safe to repeat:
+
+```bash
+sentinel exec worker node packages/worker/dist/scripts/backfillRollups.js
+```
+
 # Phase 4, "Investigator"
 
 ## Before you upgrade
