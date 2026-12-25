@@ -77,6 +77,7 @@ When something looks stuck:
 ```bash
 sentinel exec worker wget -qO- http://127.0.0.1:9103/readyz      # what the worker can't reach
 sentinel exec worker wget -qO- http://127.0.0.1:9103/metrics     # Prometheus text
+sentinel exec ai-worker wget -qO- http://127.0.0.1:9105/metrics  # investigations, requests and tokens
 sentinel exec worker node packages/worker/dist/scripts/deadLetters.js list
 sentinel exec notifier node packages/notifier/dist/scripts/notifications.js failed
 ```
@@ -90,6 +91,8 @@ sentinel exec postgres psql -U postgres -c '\password postgres'
 # then set the same value in .env.production
 sentinel up -d --no-build --wait
 ```
+
+**The database roles of the ai-worker.** Change `AI_DATABASE_PASSWORD` in `.env.production` and run `sentinel up -d --no-build --wait`. The `migrate` step sets it in the database.
 
 **Redis and JWT.** Change `.env.production` and run `sentinel up -d --no-build --wait`. A new `JWT_SECRET` signs everyone out.
 

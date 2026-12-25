@@ -119,7 +119,7 @@ it("several workers send one resolved message", async () => {
   await pool.query("INSERT INTO checks (service_id, checked_at, latency_ms, success) VALUES ($1, now(), 5, true)", [serviceId]);
   await Promise.all(Array.from({ length: 8 }, () => evaluateRulesForService(serviceId)));
   const { rows } = await pool.query(
-    "SELECT payload->>'event' AS event, count(*)::int AS n FROM jobs GROUP BY 1 ORDER BY 1"
+    "SELECT payload->>'event' AS event, count(*)::int AS n FROM jobs WHERE queue = 'notifications' GROUP BY 1 ORDER BY 1"
   );
   expect(rows).toEqual([{ event: "opened", n: 10 }, { event: "resolved", n: 10 }]);
 });

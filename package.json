@@ -11,6 +11,7 @@
     "dev:collector": "npm run dev --workspace @sentinel/collector",
     "dev:worker": "npm run dev --workspace @sentinel/worker",
     "dev:notifier": "npm run dev --workspace @sentinel/notifier",
+    "dev:ai-worker": "npm run dev --workspace @sentinel/ai-worker",
     "dev:dashboard": "npm run dev --workspace @sentinel/dashboard",
     "build": "npm run build:packages && npm run build --workspaces --if-present",
     "build:packages": "npm run build:shared && npm run build:platform",
@@ -28,6 +29,7 @@
     "test:chaos": "node scripts/chaos-test.js",
     "test:rollback": "node scripts/rollback-test.js",
     "test:rollback:issues": "node scripts/rollback-issues-test.js",
+    "test:rollback:investigations": "node scripts/rollback-investigations-test.js",
     "test:ingest": "node scripts/ingest-test.js"
   },
   "devDependencies": {

@@ -7,8 +7,9 @@ const Redis = require("ioredis");
 const guard = require("./guard");
 const { DEFAULT_DATABASE_URL, DEFAULT_REDIS_URL } = require("./defaults");
 
-// Each package gets its own database and Redis index, so packages can run in parallel.
-const REDIS_INDEX = { platform: 0, api: 1, worker: 2, notifier: 3, collector: 4 };
+// Each package gets its own database and Redis index, so packages can run in parallel. The AI worker stores
+// nothing in Redis, so its shards share one.
+const REDIS_INDEX = { platform: 0, api: 1, worker: 2, notifier: 3, collector: 4, "ai-worker": 15 };
 const PACKAGE_SLOTS = 5;
 const MAX_SHARD = 2;
 
@@ -72,10 +73,10 @@ module.exports = async function globalSetup(_globalConfig, projectConfig) {
   if (!Number.isInteger(shard) || shard < 0 || shard > MAX_SHARD) {
     throw new Error(`TEST_SHARD must be 0 to ${MAX_SHARD}`);
   }
-  const databaseName = `${base.pathname.slice(1)}_${packageName}${shard ? `_s${shard}` : ""}`;
+  const databaseName = `${base.pathname.slice(1)}_${packageName.replace("-", "_")}${shard ? `_s${shard}` : ""}`;
   process.env.DATABASE_URL = await prepareDatabase(databaseUrl, databaseName);
   // Redis has 16 databases, which is what limits the number of shards.
-  process.env.REDIS_URL = await prepareRedis(redisUrl, redisIndex + shard * PACKAGE_SLOTS);
+  process.env.REDIS_URL = await prepareRedis(redisUrl, redisIndex < PACKAGE_SLOTS ? redisIndex + shard * PACKAGE_SLOTS : redisIndex);
 
   // Fresh for every run, so no test credential is ever a published value.
   process.env.JWT_SECRET = crypto.randomBytes(32).toString("hex");

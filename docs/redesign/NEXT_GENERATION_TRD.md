@@ -46,7 +46,7 @@ Targets are proposed and must be measured on the deployment host.
 | N4 | 30-day metrics for one service | p95 under 50 ms | 2 |
 | N5 | Error ingest | p95 under 100 ms at 10 a second | 3 |
 | N6 | Investigation time | p95 under 180s | 4 |
-| N7 | Investigation cost | average under $0.30; hard stop $0.75 | 4 |
+| N7 | Investigation size | at most 15,000 tokens as the target; hard stop at 20,000 tokens, 4 requests and 6 minutes | 4 |
 | N8 | Data loss and restore time | 24h and 2h | 0 |
 | N9 | Test coverage of worker, collector and notifier logic | at least 80% of statements | 1 |
 | N10 | Known critical or high production vulnerabilities | 0, or a written exception | 0 |
@@ -69,7 +69,6 @@ Each needs approval when its phase starts.
 | `cookie-parser` | 0 | Refresh cookie |
 | `prom-client` | 1 | Metrics |
 | OpenTelemetry Node SDK | 2 | Tracing |
-| `@anthropic-ai/sdk` | 4 | Claude API |
 | Local embedding runtime | 5 | Merge suggestions |
 | MCP TypeScript SDK | 5 | MCP server, if built |
 
@@ -86,6 +85,6 @@ These need the owner's decision. The stated default applies until then.
 | Q1 | Which host and domain will run the live demo? | None assumed; the deploy workflow stays manual | Phase 0 |
 | Q2 | Does any real installation or data exist to migrate? | Assume yes and migrate safely | Phase 0 |
 | Q3 | Will private network targets be monitored? | Allowed on upgrades, blocked on the demo | Phase 0 |
-| Q4 | Is there a budget for the Claude API, and is 30-day provider retention acceptable? | AI stays off | Phase 4 |
+| Q4 | Answered: only free services. Groq's free plan replaces the Claude API (ADR-016) | AI stays off by default | Phase 4 |
 | Q5 | What licence should Sentinel have? | The repository has no licence file, so others have no clear right to use it. MIT is a common choice | Phase 0 |
 | Q6 | How long must incident and error data be kept? | The retention periods in the backend design | Phase 1 |

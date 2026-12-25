@@ -23,6 +23,8 @@ flowchart LR
   API <--> PG
   PG -- due checks --> COL
   PG -- notification jobs --> NT[Notifier] --> SLACK[Slack]
+  PG -- investigations --> AI[AI worker]
+  AI -. redacted evidence, off by default .-> GROQ[Groq]
 ```
 
 | Package | Role |
@@ -31,6 +33,7 @@ flowchart LR
 | `packages/collector` | Takes due checks from the schedule in Postgres and writes results to a Redis Stream. Several can share the work. |
 | `packages/worker` | Consumer-group reader that evaluates rules: **consecutive failures**, **error rate** and **p95 latency**. Opens or resolves incidents. One worker at a time also runs maintenance: retention, backstops and self-alerts. |
 | `packages/notifier` | Delivers notification jobs from Postgres to Slack, with retries. |
+| `packages/ai-worker` | Explains each incident with fixed rules and, only if you switch it on, with a model on Groq's free plan. |
 | `packages/shared` | Shared types, schemas and stream names. |
 | `packages/platform` | Stream consumer, job queue, incident lifecycle, metrics server, the HTTP client that refuses internal addresses, and the shared logger. |
 | `packages/sentinel-sdk` | Express error middleware that reports errors to Sentinel. |
@@ -71,8 +74,15 @@ npm run dev:api          # :3000
 npm run dev:collector
 npm run dev:worker
 npm run dev:notifier
+npm run dev:ai-worker
 npm run dev:dashboard    # :3001
 ```
+
+## Why did it break?
+
+About a minute after an incident opens, its page shows a likely cause with the evidence next to each claim. Fixed rules write this, without AI and without sending anything anywhere. They know more when your pipeline reports deploys (`POST /v1/deploys`, with a service key that has the scope `deploys:write`), and when you enter which services depend on each other and your runbooks. Those three have an API, and no page in the dashboard yet.
+
+A model can write a second, longer report. It is **off by default**. To try it, read [what is sent to Groq](docs/redesign/AI_DATA_SHARING.md), set `AI_ENABLED=true` and `GROQ_API_KEY` in `.env`, and tick "AI investigations" in the settings of a service. The model can only read, only redacted evidence, and only of that service and those it depends on. **Its accuracy has not been measured yet.** Reaching a limit of the free plan never delays an alert.
 
 ## Report errors from your app
 

@@ -1,12 +1,8 @@
 import { z } from "zod";
+import { cursorSchema } from "./paging";
 
 export const ISSUE_STATUSES = ["open", "resolved", "ignored"] as const;
 export type IssueStatus = (typeof ISSUE_STATUSES)[number];
-
-/** A time with microseconds and an ID: the last row of the previous page. Callers treat it as opaque. */
-const cursorSchema = z
-  .string()
-  .regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z_[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, "Unknown cursor");
 
 export const listIssuesSchema = z
   .object({

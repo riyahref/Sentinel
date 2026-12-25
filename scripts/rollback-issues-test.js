@@ -49,7 +49,7 @@ async function main() {
     step("upgrading keeps the data and the key, and the backfill groups the old errors");
     const second = release("current", "phase 3");
     deploy(second);
-    assert.equal(server.sql("SELECT string_agg(left(name, 3), ',' ORDER BY name) FROM schema_migrations WHERE name >= '008'"), "008,010");
+    assert.equal(server.sql("SELECT string_agg(left(name, 3), ',' ORDER BY name) FROM schema_migrations WHERE name >= '008'"), "008,010,011");
     assert.equal(history(), kept);
     assert.deepEqual(issues(service.id), []);
     const { issueId } = stored(key, failed(3));

@@ -2,6 +2,28 @@
 
 Read this before upgrading an existing installation. The newest phase comes first. From a version before Phase 0, read both parts and do the steps of Phase 0 first.
 
+# Phase 4, "Investigator"
+
+## Before you upgrade
+
+**Add `AI_DATABASE_PASSWORD` to `.env.production`,** also if you never use AI: `echo "AI_DATABASE_PASSWORD=$(openssl rand -hex 24)" >> .env.production`. Two restricted database roles get it. Without it the new version refuses to start, and the running one stays as it is.
+
+## What you will notice
+
+- **A new container, `ai-worker`,** with at most 256 MB. It answers `/readyz` and `/metrics` on port 9105, inside the Compose network only.
+- **Each new incident gets an analysis** about a minute after it opens, from fixed rules. Older incidents get none.
+- **AI is off,** for the whole installation and for each service. Nothing is sent to Groq until you set `AI_ENABLED=true` and `GROQ_API_KEY` **and** tick "AI investigations" for a service. Read [what is sent](redesign/AI_DATA_SHARING.md) first.
+- **Slack gets one more message for an incident** when a model reported a cause with medium or high confidence. The first message never waits for it.
+- **Service keys can have the scope `deploys:write`.** Existing keys and SDK versions work as before.
+
+## Upgrading
+
+Follow section 7 of [the deployment guide](../deploy/DEPLOYMENT_GUIDE.md). Migration 011 only adds tables, columns and policies.
+
+## Rolling back to Phase 3
+
+Roll back as described in section 7 of the deployment guide. The `ai-worker` container goes away, and all reports stay in the database. Incidents that open meanwhile get no analysis. A waiting Slack message about a finished analysis is marked as failed by the older notifier. To stop only the AI, set `AI_ENABLED=false` and run `sentinel up -d --no-build --wait`.
+
 # Phase 3, "Error issues"
 
 Phase 3 follows Phase 1 directly. Phase 2 comes later.

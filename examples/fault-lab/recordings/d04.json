@@ -1,0 +1,110 @@
+{
+  "id": "d04",
+  "recordedAt": "2026-12-25T10:54:59.291Z",
+  "incidentId": "71fa37fa-5dc1-48ae-bee7-b508b4abbe51",
+  "serviceId": "527f2087-72a2-48f2-997a-bfb854f0e864",
+  "records": {
+    "services": [
+      {"id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","name":"Payments","url":"http://dep.d04.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-37797}},
+      {"id":"527f2087-72a2-48f2-997a-bfb854f0e864","name":"Subscriptions","url":"http://shop.d04.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-35392}}
+    ],
+    "service_dependencies": [
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","depends_on_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2"}
+    ],
+    "alert_rules": [
+      {"id":"1e421d03-0c78-40fa-95c5-b39e54144648","service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2},
+      {"id":"17a47256-95f8-461c-b474-24e50ed7069e","service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"71fa37fa-5dc1-48ae-bee7-b508b4abbe51","service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","rule_id":"17a47256-95f8-461c-b474-24e50ed7069e","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Subscriptions' breached rule 'error_rate_threshold' ({\"maxErrors\":5,\"windowSeconds\":60})","rule_snapshot":{"type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":-37117},"status_code":null,"latency_ms":128,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":-35234},"status_code":null,"latency_ms":12,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":-32160},"status_code":200,"latency_ms":80,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":-30220},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":-27201},"status_code":200,"latency_ms":14,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":-25203},"status_code":200,"latency_ms":2,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":-22180},"status_code":200,"latency_ms":9,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":-20168},"status_code":200,"latency_ms":7,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":-17147},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":-15146},"status_code":200,"latency_ms":3,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":-12121},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":-7124},"status_code":200,"latency_ms":999,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":-5103},"status_code":200,"latency_ms":27,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":-2099},"status_code":200,"latency_ms":997,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":-89},"status_code":200,"latency_ms":17,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":2925},"status_code":200,"latency_ms":994,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":4946},"status_code":200,"latency_ms":21,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":7956},"status_code":200,"latency_ms":992,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":9973},"status_code":200,"latency_ms":21,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":12993},"status_code":200,"latency_ms":993,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":14995},"status_code":200,"latency_ms":9,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":18022},"status_code":200,"latency_ms":995,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":20033},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":23049},"status_code":200,"latency_ms":999,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":25055},"status_code":200,"latency_ms":8,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":28073},"status_code":200,"latency_ms":1002,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":30077},"status_code":200,"latency_ms":7,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":33094},"status_code":200,"latency_ms":1002,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":35100},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":38112},"status_code":200,"latency_ms":998,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":40130},"status_code":200,"latency_ms":15,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":43140},"status_code":200,"latency_ms":996,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":45153},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":48161},"status_code":200,"latency_ms":995,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":50168},"status_code":200,"latency_ms":6,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":53185},"status_code":200,"latency_ms":997,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ecdf09c9-f055-48da-8298-78dbb3cd1cd2","checked_at":{"ms":55194},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","checked_at":{"ms":58207},"status_code":200,"latency_ms":997,"success":true,"error_message":null,"error_code":null}
+    ],
+    "issues": [
+      {"id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","title":"Error: Payment service answered 401 Unauthorized","culprit":"callService (shop/payments)","status":"open","event_count":36,"first_seen_at":{"ms":-10049},"last_seen_at":{"ms":59963}}
+    ],
+    "error_events": [
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":-10049},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":-8049},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":-6050},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":-4048},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":-2049},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":-49},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":1951},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":3953},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":5958},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":7957},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":9953},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":11954},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":13953},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":15956},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":17957},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":19957},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":21956},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":23957},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":25957},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":27956},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":29957},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":31957},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":33957},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":35959},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":37960},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":39960},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":41959},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":43960},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":45961},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":47961},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":49961},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":51962},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":53961},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":55962},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":57965},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"527f2087-72a2-48f2-997a-bfb854f0e864","issue_id":"1fb41a34-923b-47e3-b6e0-fe8dce5358e4","occurred_at":{"ms":59963},"route":"/renew","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"}
+    ],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": [
+    "Payment service answered 401 Unauthorized",
+    "Error: Payment service answered 401 Unauthorized\n    at callService (/app/src/shop/payments.js:12:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async handle (/app/src/shop.js:69:38)"
+  ]
+}

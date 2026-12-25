@@ -1,0 +1,90 @@
+{
+  "id": "h28",
+  "recordedAt": "2026-12-25T10:57:52.846Z",
+  "incidentId": "c04236c6-6ff6-47da-a7df-81de00ffcc40",
+  "serviceId": "07195bd5-0e72-4db9-8d3d-a601d2a5f840",
+  "records": {
+    "services": [
+      {"id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","name":"Live chat","url":"http://shop.h28.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-35287}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"f9662f4a-c7d8-4d75-a37c-3e4d215c8b5c","service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"c04236c6-6ff6-47da-a7df-81de00ffcc40","service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","rule_id":"f9662f4a-c7d8-4d75-a37c-3e4d215c8b5c","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Live chat' breached rule 'consecutive_failures' ({\"count\":3})","rule_snapshot":{"type":"consecutive_failures","config":{"count":3},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":-34189},"status_code":null,"latency_ms":99,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":-29039},"status_code":200,"latency_ms":237,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":-25230},"status_code":200,"latency_ms":33,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":-20185},"status_code":200,"latency_ms":13,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":-15157},"status_code":200,"latency_ms":16,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":-10109},"status_code":null,"latency_ms":19,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":-5098},"status_code":null,"latency_ms":17,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":-72},"status_code":null,"latency_ms":20,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":4951},"status_code":null,"latency_ms":17,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":9984},"status_code":null,"latency_ms":21,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":15001},"status_code":null,"latency_ms":14,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":20028},"status_code":null,"latency_ms":15,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":25044},"status_code":null,"latency_ms":11,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":30074},"status_code":null,"latency_ms":17,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":35105},"status_code":null,"latency_ms":19,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":40121},"status_code":null,"latency_ms":19,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":45142},"status_code":null,"latency_ms":16,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":50175},"status_code":null,"latency_ms":24,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","checked_at":{"ms":55193},"status_code":null,"latency_ms":15,"success":false,"error_message":"Request failed (UND_ERR_SOCKET)","error_code":"UND_ERR_SOCKET"}
+    ],
+    "issues": [
+      {"id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","title":"Error: Smiley is not supported","culprit":"renderMessage (shop/chat)","status":"open","event_count":40,"first_seen_at":{"ms":-506072462},"last_seen_at":{"ms":-633823}}
+    ],
+    "error_events": [
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-506072462},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-493112477},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-480152496},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-467192514},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-454232537},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-441272556},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-428312576},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-415352601},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-402392622},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-389432641},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-376472666},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-363512685},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-350552704},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-337592729},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-324632752},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-311672772},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-298712796},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-285752824},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-272792847},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-259832869},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-246872894},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-233912919},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-220952948},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-207992974},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-195032996},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-182073018},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-169113043},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-156153072},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-143193104},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-130233132},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-117273158},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-104313181},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-91353209},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-78393240},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-65433266},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-52473292},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-39513316},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-26553354},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-13593395},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"07195bd5-0e72-4db9-8d3d-a601d2a5f840","issue_id":"175377de-ce80-4a3f-8ecf-4bfd8830bfee","occurred_at":{"ms":-633823},"route":null,"message":"Smiley is not supported","stack_trace":{"text":0},"release":null,"error_type":"Error"}
+    ],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": [
+    "Error: Smiley is not supported\n    at renderMessage (/app/src/shop/chat.js:52:13)"
+  ]
+}

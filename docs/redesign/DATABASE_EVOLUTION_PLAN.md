@@ -268,7 +268,7 @@ CREATE INDEX idx_error_events_issue ON error_events (issue_id, occurred_at DESC)
 
 ### Phase 4: Deploys, runbooks and investigations
 
-`investigations` allows one active run per incident through a partial unique index.
+`investigations` allows one active run per incident through a partial unique index. `ai_spend` holds one row for each request to the model, in requests and tokens. Phase 4 replaced the dollar columns of the first version of this SQL (ADR-016).
 
 ```sql
 ALTER TABLE services ADD COLUMN ai_enabled BOOLEAN NOT NULL DEFAULT false;
@@ -331,7 +331,7 @@ CREATE TABLE investigations (
   input_tokens INTEGER NOT NULL DEFAULT 0,
   cached_input_tokens INTEGER NOT NULL DEFAULT 0,
   output_tokens INTEGER NOT NULL DEFAULT 0,
-  cost_usd NUMERIC(10,6) NOT NULL DEFAULT 0,
+  requests INTEGER NOT NULL DEFAULT 0,
   feedback TEXT CHECK (feedback IN ('correct','partly','wrong')),
   feedback_by UUID REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -357,12 +357,24 @@ CREATE TABLE ai_spend (
   purpose TEXT NOT NULL CHECK (purpose IN ('investigation','postmortem')),
   ref_id UUID NOT NULL,
   attempt INTEGER NOT NULL,
-  reserved_usd NUMERIC(10,6) NOT NULL,
-  spent_usd NUMERIC(10,6) NOT NULL DEFAULT 0,
+  reserved_requests INTEGER NOT NULL,
+  reserved_tokens INTEGER NOT NULL,
+  spent_requests INTEGER NOT NULL DEFAULT 0,
+  spent_tokens INTEGER NOT NULL DEFAULT 0,
+  -- The limits per minute need a time, and a Retry-After must hold for every worker and after a restart.
+  reserved_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  blocked_until TIMESTAMPTZ,
   settled_at TIMESTAMPTZ,
   UNIQUE (purpose, ref_id, attempt)
 );
 CREATE INDEX idx_ai_spend_day ON ai_spend (day);
+
+-- The AI worker's role sees and changes only its own queue. This never applies to the tables' owner, which
+-- every other process uses. The policies name no role, so a backup restores on a server without that role.
+ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY investigation_jobs ON jobs USING (queue = 'investigations') WITH CHECK (queue = 'investigations');
+CREATE POLICY investigation_notifications ON jobs FOR INSERT
+  WITH CHECK (queue = 'notifications' AND payload->>'event' = 'investigated');
 ```
 
 ### Phase 5: Suggestions and postmortems

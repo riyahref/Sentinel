@@ -4,7 +4,7 @@ export interface AuditEntry {
   /** Null for a maintenance script. */
   userId: string | null;
   action: string;
-  targetType: "user" | "service" | "alert_rule" | "api_key" | "incident" | "issue";
+  targetType: "user" | "service" | "alert_rule" | "api_key" | "incident" | "issue" | "runbook" | "investigation";
   targetId: string;
   /** Must not hold passwords, keys or URL query strings. */
   detail?: Record<string, unknown>;

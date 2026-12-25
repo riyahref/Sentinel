@@ -10,6 +10,7 @@ export type ServiceRow = {
   check_interval_seconds: number;
   expected_status_code: number;
   timeout_ms: number;
+  ai_enabled: boolean;
   api_key_hash?: string | null;
   created_at: string;
   updated_at: string;
@@ -18,7 +19,7 @@ export type ServiceRow = {
 const createServiceQuery = `
   INSERT INTO services (name, url, check_interval_seconds, expected_status_code, timeout_ms, api_key_hash)
   VALUES ($1, $2, $3, $4, $5, $6)
-  RETURNING id, name, url, check_interval_seconds, expected_status_code, timeout_ms, created_at, updated_at
+  RETURNING id, name, url, check_interval_seconds, expected_status_code, timeout_ms, ai_enabled, created_at, updated_at
 `;
 
 /** `api_key_hash` is only a copy for the previous release. Keys are looked up in service_api_keys. */
@@ -36,7 +37,7 @@ export async function createService(db: Queryable, input: CreateServiceInput, ap
 }
 
 const SERVICE_COLUMNS =
-  "id, name, url, check_interval_seconds, expected_status_code, timeout_ms, created_at, updated_at";
+  "id, name, url, check_interval_seconds, expected_status_code, timeout_ms, ai_enabled, created_at, updated_at";
 
 /** Reads the service and keeps the row locked until the transaction ends. */
 export async function lockService(db: Queryable, id: string): Promise<ServiceRow | null> {
@@ -51,9 +52,9 @@ export async function updateService(db: Queryable, id: string, change: UpdateSer
      SET name = coalesce($2, name), url = coalesce($3, url),
          check_interval_seconds = coalesce($4, check_interval_seconds),
          expected_status_code = coalesce($5, expected_status_code),
-         timeout_ms = coalesce($6, timeout_ms), updated_at = clock_timestamp()
+         timeout_ms = coalesce($6, timeout_ms), ai_enabled = coalesce($7, ai_enabled), updated_at = clock_timestamp()
      WHERE id = $1 RETURNING ${SERVICE_COLUMNS}`,
-    [id, change.name, change.url, change.checkIntervalSeconds, change.expectedStatusCode, change.timeoutMs]
+    [id, change.name, change.url, change.checkIntervalSeconds, change.expectedStatusCode, change.timeoutMs, change.aiEnabled]
   );
   return result.rows[0];
 }
@@ -78,7 +79,7 @@ export async function deleteService(db: Queryable, id: string): Promise<ServiceR
  * would hide older failures (E5).
  */
 const servicesWithHealthQuery = (filter: string) => `
-  SELECT s.id, s.name, s.url, s.check_interval_seconds, s.expected_status_code, s.timeout_ms,
+  SELECT s.id, s.name, s.url, s.check_interval_seconds, s.expected_status_code, s.timeout_ms, s.ai_enabled,
          s.created_at, s.updated_at,
          extract(epoch FROM now() - s.created_at)::float8 AS age_seconds,
          latest.id AS check_id, latest.checked_at, latest.status_code, latest.latency_ms, latest.success,
@@ -160,6 +161,7 @@ function toServiceHealth(row: ServiceHealthQueryRow): ServiceHealth {
       check_interval_seconds: row.check_interval_seconds,
       expected_status_code: row.expected_status_code,
       timeout_ms: row.timeout_ms,
+      ai_enabled: row.ai_enabled,
       created_at: row.created_at,
       updated_at: row.updated_at,
     },
@@ -200,4 +202,10 @@ export async function getServiceWithHealth(id: string): Promise<ServiceHealth | 
 
 export async function serviceExists(id: string): Promise<boolean> {
   return ((await pool.query("SELECT 1 FROM services WHERE id = $1", [id])).rowCount ?? 0) > 0;
+}
+
+/** The ones that exist, locked against deletion until the transaction ends. */
+export async function lockExisting(db: Queryable, ids: string[]): Promise<Set<string>> {
+  const { rows } = await db.query<{ id: string }>("SELECT id FROM services WHERE id = ANY($1::uuid[]) ORDER BY id FOR KEY SHARE", [ids]);
+  return new Set(rows.map(({ id }) => id));
 }

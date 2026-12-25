@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { IncidentBadge } from "@/components/IncidentBadge";
+import { Investigation } from "@/components/Investigation";
 import { useAuth } from "@/context/AuthContext";
 import { IncidentDetail, acknowledgeIncident, fetchIncident } from "@/lib/api";
 import { connectLiveUpdates } from "@/lib/liveUpdates";
@@ -15,7 +16,7 @@ const RESOLUTIONS = {
   rule_disabled: "The alert rule was disabled",
   rule_archived: "The alert rule was deleted",
 };
-const EVENTS: Record<string, string> = { opened: "Opened", acknowledged: "Acknowledged", resolved: "Resolved" };
+const EVENTS: Record<string, string> = { opened: "Opened", acknowledged: "Acknowledged", resolved: "Resolved", investigated: "Analysed by AI" };
 const DELIVERY_STYLES = { sent: "text-emerald-400", pending: "text-amber-400", failed: "text-red-400" };
 
 function describeEvent({ type, actor_type: actorType, actor_email: email, detail }: IncidentDetail["events"][number]): string {
@@ -30,6 +31,8 @@ export default function IncidentPage() {
   const [incident, setIncident] = useState<IncidentDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Counts up whenever the analysis may have changed. */
+  const [analysisVersion, setAnalysisVersion] = useState(0);
 
   /** Shows the incident that `request` returns. */
   const show = useCallback(async (request: Promise<IncidentDetail>) => {
@@ -45,7 +48,15 @@ export default function IncidentPage() {
     const load = () => void show(fetchIncident(id));
     load();
     return connectLiveUpdates({
-      onReconnect: load,
+      onReconnect: () => {
+        load();
+        setAnalysisVersion((version) => version + 1);
+      },
+      onInvestigationChange: (change) => {
+        if (change.incidentId !== id) return;
+        load();
+        setAnalysisVersion((version) => version + 1);
+      },
       onIncidentChange: (change) => {
         if (change.incidentId === id) load();
       },
@@ -102,6 +113,8 @@ export default function IncidentPage() {
               </p>
             )}
           </section>
+
+          <Investigation incident={incident} version={analysisVersion} canEdit={user?.role === "admin"} onIncident={setIncident} />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <section aria-label="Timeline" className="glass-panel p-6 rounded-2xl space-y-3">

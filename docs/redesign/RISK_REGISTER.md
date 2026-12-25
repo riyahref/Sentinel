@@ -14,7 +14,7 @@ L = likelihood, I = impact: low, medium or high. Ordered by priority.
 | R8 | Rolling back re-enables revoked keys or ignores roles | M | H | Clear the old key hash on revoke; minimum rollback version | Old image started | 0, 1 |
 | R9 | Prompt injection changes a report | M | M | Read-only scoped tools, plain text, hostile evals | Injection cases fail | 4 |
 | R10 | Personal data reaches the model provider | M | H | Off by default, redaction tests, published list | Pattern found in stored prompts | 4 |
-| R11 | AI costs more than expected | L | M | Reservation, daily cap, cooldown | 80% budget alert | 4 |
+| R11 | AI uses up the free quota | M | L | Reservation before each request, limits per run, minute and day, cooldown; then the heuristic report | Self-alert at 80% of the day | 4 |
 | R12 | Blocking private targets breaks self-hosters | M | M | Setting stays allowed on upgrades, with a warning | Checks refused after upgrade | 0 |
 | R13 | Slow targets fill collector capacity | M | M | Timeouts, per-host limit, delay metric | Schedule delay grows | 1 |
 | R14 | An error flood fills the disk or slows ingest | M | M | Key limits, size limits, retention | Table growth | 1, 3 |

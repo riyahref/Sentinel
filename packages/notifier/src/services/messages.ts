@@ -1,5 +1,5 @@
 import { Message } from "../channels/channelInterface";
-import { IncidentToAnnounce } from "../repositories/deliveriesRepository";
+import { Finding, IncidentToAnnounce } from "../repositories/deliveriesRepository";
 
 const RED = "#FF0000";
 const GREEN = "#36a64f";
@@ -37,6 +37,27 @@ export function incidentMessage(event: IncidentEvent, incident: IncidentToAnnoun
       ...(event === "opened" ? [] : [{ title: "Duration", value: durationOf(incident), short: true }]),
       { title: "Incident ID", value: incident.id, short: true },
       { title: "Opened", value: incident.openedAt.toISOString(), short: true },
+    ],
+  };
+}
+
+const CATEGORIES: Record<string, string> = {
+  bad_deploy: "a deploy", dependency_outage: "an outage of a dependency", database: "the database", resource_exhaustion: "a resource that ran out",
+  config_or_credentials: "a setting or credentials", network_or_dns: "network, DNS or a certificate", application_bug: "a bug in the application",
+};
+
+/** Slack makes a link of any address, and text from outside must not become one. */
+const withoutLinks = (text: string) => text.replace(/\b[a-z][a-z0-9+.-]{1,20}:\/\/\S{0,2000}/gi, "[link]").replace(/\bwww\.\S{1,500}/gi, "[link]");
+
+/** Built from claims that cite evidence, never from the free text of the summary. */
+export function findingMessage({ incidentId, serviceName, category, confidence, claims }: Finding): Message {
+  return {
+    text: `[SENTINEL] 🔎 Likely cause: ${CATEGORIES[category] ?? "unknown"} (${serviceName})`,
+    color: YELLOW,
+    fields: [
+      { title: "Written by AI, may be wrong", value: claims.slice(0, 2).map((claim) => `• ${withoutLinks(claim).slice(0, 300)}`).join("\n") },
+      { title: "Confidence", value: confidence, short: true },
+      { title: "Incident ID", value: incidentId, short: true },
     ],
   };
 }

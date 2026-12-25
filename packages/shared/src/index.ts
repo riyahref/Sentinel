@@ -13,3 +13,5 @@ export * from "./schemas/auth";
 export * from "./schemas/apiKey";
 export * from "./schemas/incident";
 export * from "./schemas/issue";
+export * from "./schemas/paging";
+export * from "./schemas/investigation";

@@ -1,4 +1,4 @@
-import { ListIncidentsInput, UserRole } from "@sentinel/shared";
+import { ConfirmCauseInput, ListIncidentsInput, UserRole } from "@sentinel/shared";
 import { addIncidentEvent } from "@sentinel/platform";
 import { withTransaction } from "../db/transaction";
 import { recordAudit } from "../repositories/auditRepository";
@@ -51,4 +51,15 @@ export async function acknowledgeIncident(userId: string, role: UserRole, id: st
     throw new AppError("The incident is already resolved", 409, "CONFLICT");
   }
   return incident;
+}
+
+/** The last answer counts. It works with or without an investigation, also after the incident is resolved. */
+export async function confirmCause(userId: string, role: UserRole, id: string, input: ConfirmCauseInput) {
+  await withTransaction(async (db) => {
+    if (!(await incidentsRepository.confirmCause(db, id, userId, input))) {
+      throw new NotFoundError("Incident not found");
+    }
+    await recordAudit(db, { userId, action: "incident.cause_confirmed", targetType: "incident", targetId: id, detail: { category: input.category } });
+  });
+  return getIncident(id, role);
 }

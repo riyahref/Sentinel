@@ -6,7 +6,6 @@ import { Pencil, Trash2 } from "lucide-react";
 import { Service, ServiceSettings, deleteService, updateService } from "@/lib/api";
 import { Dialog, FIELD, ICON_BUTTON } from "./Dialog";
 
-
 function settingsOf(service: Service): ServiceSettings {
   return {
     name: service.name,
@@ -14,6 +13,7 @@ function settingsOf(service: Service): ServiceSettings {
     checkIntervalSeconds: service.check_interval_seconds,
     expectedStatusCode: service.expected_status_code,
     timeoutMs: service.timeout_ms,
+    aiEnabled: service.ai_enabled,
   };
 }
 
@@ -53,7 +53,7 @@ function EditDialog({ service, onClose, onSaved }: { service: Service; onClose: 
     onClose();
   };
 
-  const field = (label: string, key: keyof ServiceSettings, type: "text" | "url" | "number") => (
+  const field = (label: string, key: Exclude<keyof ServiceSettings, "aiEnabled">, type: "text" | "url" | "number") => (
     <label className="block text-xs font-semibold text-slate-300 space-y-1">
       <span>{label}</span>
       <input
@@ -77,6 +77,19 @@ function EditDialog({ service, onClose, onSaved }: { service: Service; onClose: 
         {field("Expected Code", "expectedStatusCode", "number")}
         {field("Timeout (ms)", "timeoutMs", "number")}
       </div>
+      <label className="flex items-start gap-2 text-xs text-slate-300">
+        <input
+          type="checkbox"
+          checked={values.aiEnabled}
+          onChange={(event) => setValues({ ...values, aiEnabled: event.target.checked })}
+          className="mt-0.5"
+        />
+        <span>
+          <strong className="text-white">AI investigations.</strong> Sends redacted errors, deploy summaries, check results and
+          runbooks of this service to Groq when an incident opens, and the same of the services it depends on. Only works when the
+          server has AI switched on.
+        </span>
+      </label>
     </Dialog>
   );
 }

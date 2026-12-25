@@ -1,6 +1,7 @@
 import { CHECKS_STREAM_NAME, ERRORS_STREAM_NAME, NOTIFICATIONS_STREAM_NAME } from "@sentinel/shared";
-import { STREAM_MAX_LENGTH, apiStatsKey, deadLetterStream } from "@sentinel/platform";
+import { STREAM_MAX_LENGTH, apiStatsKey, deadLetterStream, usedTodayPercent } from "@sentinel/platform";
 import { pool } from "../config/db";
+import { env } from "../config/env";
 import { redis } from "../config/redis";
 import * as health from "../repositories/healthRepository";
 
@@ -64,7 +65,7 @@ async function apiErrorRate(): Promise<{ percent: number; errors: number }> {
 
 /** The table in SECURITY_AND_RELIABILITY_DESIGN.md, section 5. */
 export async function measureSignals(deadSince: Date): Promise<Signal[]> {
-  const [scheduleDelay, waiting, lengths, deadJobs, deadLetters, notificationDelay, api, backupAge] = await Promise.all([
+  const [scheduleDelay, waiting, lengths, deadJobs, deadLetters, notificationDelay, api, backupAge, aiQuota] = await Promise.all([
     health.getScheduleDelaySeconds(pool),
     Promise.all(STREAMS.map(oldestWaitingSeconds)),
     Promise.all(STREAMS.map(({ name }) => redis.xlen(name))),
@@ -73,6 +74,7 @@ export async function measureSignals(deadSince: Date): Promise<Signal[]> {
     health.getNotificationDelaySeconds(pool),
     apiErrorRate(),
     health.getBackupAgeHours(pool),
+    usedTodayPercent(pool, env.aiLimits),
   ]);
   const above = (value: number | null, limit: number) => value !== null && value > limit;
   const oldest = Math.max(...waiting);
@@ -107,6 +109,10 @@ export async function measureSignals(deadSince: Date): Promise<Signal[]> {
     {
       name: "Backup overdue", value: backupAge, breached: above(backupAge, 26), forMs: 0,
       text: `The last recorded backup is ${round(backupAge)} hours old (limit 26).`,
+    },
+    {
+      name: "AI quota", value: aiQuota, breached: above(aiQuota, 80), forMs: 0,
+      text: `AI investigations used ${round(aiQuota)}% of the limit for 24 hours (alert at 80%). At the limit, incidents get the analysis of fixed rules only.`,
     },
   ];
 }

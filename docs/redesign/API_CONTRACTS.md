@@ -146,12 +146,13 @@ New socket event: `incident:changed` with `{ incidentId, serviceId, status }`.
 | Endpoint | Auth | Contract |
 |---|---|---|
 | `GET /v1/services/:id/deploys` | viewer | Paged |
+| `GET /v1/services/:id/dependencies` | viewer | `{ dependsOn: [{ id, name }] }` |
 | `PUT /v1/services/:id/dependencies` | admin | `{ dependsOn: [serviceId] }` replaces the list, up to 20 |
 | `GET /v1/runbooks?q=`, `GET /v1/runbooks/:id` | viewer | Search and read |
 | `POST`, `PUT`, `DELETE /v1/runbooks/:id` | admin | `{ title, bodyMd (max 50000), ruleTypes[], serviceIds[], version }`. `PUT` returns 409 if `version` is out of date |
 | `POST /v1/incidents/:id/investigations` | admin | 202 with the run, or 200 with the run already active. 409 `AI_DISABLED`; 429 `AI_BUDGET_EXHAUSTED`. The heuristic report exists in both cases |
 | `GET /v1/incidents/:id/investigations` | viewer | List without steps |
-| `GET /v1/investigations/:id` | viewer | Both reports, saved evidence, steps (admin only), model, prompt version, cost |
+| `GET /v1/investigations/:id` | viewer | Both reports, saved evidence, steps (admin only), model, prompt version, requests and tokens |
 | `PUT /v1/investigations/:id/feedback` | admin | `{ verdict: "correct"\|"partly"\|"wrong" }` |
 | `PUT /v1/incidents/:id/confirmed-cause` | admin | `{ category, cause }`; works without an investigation |
 

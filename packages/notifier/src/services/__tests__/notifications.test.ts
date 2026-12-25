@@ -87,7 +87,7 @@ async function until(condition: () => boolean | Promise<boolean>, timeoutMs = 50
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
 }
-const settled = async () => (await pool.query("SELECT 1 FROM jobs WHERE status IN ('queued', 'running')")).rowCount === 0;
+const settled = async () => (await pool.query("SELECT 1 FROM jobs WHERE queue = 'notifications' AND status IN ('queued', 'running')")).rowCount === 0;
 const text = (index: number) => JSON.stringify(received[index].body);
 
 it("announces an incident and its recovery, in this order, each once", async () => {
@@ -291,4 +291,33 @@ it("ignores a job it doesn't understand, and says so", async () => {
   await until(settled);
   const { rows } = await pool.query("SELECT status, last_error FROM jobs");
   expect(rows).toEqual([{ status: "dead", last_error: "Unknown kind of notification" }]);
+});
+
+describe("What a model found", () => {
+  const report = (change = {}) => ({
+    category: "bad_deploy", categoryEvidence: ["E1"], summary: "SUMMARY-TEXT", confidence: "medium", alternatives: [], nextSteps: [], missingEvidence: [],
+    claims: [{ text: "Version 7 came 2 min before <!channel> https://evil.example/x?a=1", evidence: ["E1"] }, { text: "UNPROVEN", evidence: [] }], ...change,
+  });
+  async function announce(change = {}, status = "completed"): Promise<void> {
+    const incidentId = await open();
+    const { rows } = await pool.query("INSERT INTO investigations (incident_id, trigger, status, report) VALUES ($1, 'auto', $2, $3) RETURNING id", [incidentId, status, JSON.stringify(report(change))]);
+    await pool.query("DELETE FROM jobs");
+    await enqueueJob(pool, { queue: "notifications", payload: { event: "investigated", channel: "slack", incidentId, investigationId: rows[0].id } });
+    start();
+    await until(settled);
+  }
+
+  it("is sent as checked claims, without links, mentions or the free summary", async () => {
+    await announce();
+    expect(received).toHaveLength(1);
+    expect(text(0)).toContain("Likely cause: a deploy (Check &lt;out&gt;)");
+    expect(text(0)).toContain("Written by AI, may be wrong");
+    expect(text(0)).toContain("Version 7 came 2 min before &lt;!channel&gt; [link]");
+    for (const hidden of ["evil.example", "SUMMARY-TEXT", "UNPROVEN", "<!channel>"]) expect(text(0)).not.toContain(hidden);
+  });
+
+  it.each([[{ confidence: "low" }, "completed"], [{ claims: [] }, "completed"], [{}, "fallback"]])("is not sent for %j, %s", async (change, status) => {
+    await announce(change, status);
+    expect(received).toHaveLength(0);
+  });
 });

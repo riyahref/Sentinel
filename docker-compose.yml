@@ -47,6 +47,10 @@ services:
       # First account. Passed on only when set; otherwise the API prints a generated password once.
       SENTINEL_ADMIN_EMAIL:
       SENTINEL_ADMIN_PASSWORD:
+      # Off unless it is true. The API never gets the key of the model.
+      AI_ENABLED:
+      AI_REQUESTS_PER_DAY:
+      AI_TOKENS_PER_DAY:
     ports:
       - "3000:3000"
     depends_on:
@@ -84,6 +88,8 @@ services:
       dockerfile: packages/worker/Dockerfile
     container_name: sentinel-worker
     environment:
+      AI_REQUESTS_PER_DAY:
+      AI_TOKENS_PER_DAY:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/sentinel
       REDIS_URL: redis://redis:6379
     depends_on:
@@ -108,6 +114,31 @@ services:
       redis:
         condition: service_healthy
       # It creates the tables.
+      api:
+        condition: service_healthy
+
+  ai-worker:
+    build:
+      context: .
+      dockerfile: packages/ai-worker/Dockerfile
+    container_name: sentinel-ai-worker
+    environment:
+      # The image defaults to production, which needs an AI_DATABASE_PASSWORD.
+      NODE_ENV: development
+      DATABASE_URL: postgres://postgres:5432/sentinel
+      REDIS_URL: redis://redis:6379
+      # Each passed on only when it is set. Without them every incident gets the report of fixed rules.
+      AI_ENABLED:
+      GROQ_API_KEY:
+      GROQ_MODEL:
+      AI_REQUESTS_PER_MINUTE:
+      AI_TOKENS_PER_MINUTE:
+      AI_REQUESTS_PER_DAY:
+      AI_TOKENS_PER_DAY:
+    depends_on:
+      redis:
+        condition: service_healthy
+      # It creates the tables and the database roles.
       api:
         condition: service_healthy
 

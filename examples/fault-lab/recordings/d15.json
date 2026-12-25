@@ -1,0 +1,45 @@
+{
+  "id": "d15",
+  "recordedAt": "2026-12-25T10:57:58.099Z",
+  "incidentId": "b09a0219-c50e-4578-81ef-5b9c5399a9fb",
+  "serviceId": "e5e17a99-5005-43f7-a6a7-5c36b735ebbc",
+  "records": {
+    "services": [
+      {"id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","name":"Newsletter","url":"http://shop.d15.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-35295}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"2b354923-9577-4385-9f91-b6a5b6dd1b8e","service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"b09a0219-c50e-4578-81ef-5b9c5399a9fb","service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","rule_id":"2b354923-9577-4385-9f91-b6a5b6dd1b8e","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Newsletter' breached rule 'consecutive_failures' ({\"count\":3})","rule_snapshot":{"type":"consecutive_failures","config":{"count":3},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":-35170},"status_code":null,"latency_ms":59,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":-30150},"status_code":200,"latency_ms":45,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":-25145},"status_code":200,"latency_ms":17,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":-20124},"status_code":200,"latency_ms":13,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":-15093},"status_code":200,"latency_ms":19,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":-10078},"status_code":503,"latency_ms":9,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":-5049},"status_code":503,"latency_ms":15,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":-17},"status_code":503,"latency_ms":13,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":5010},"status_code":503,"latency_ms":13,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":10028},"status_code":503,"latency_ms":9,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":15048},"status_code":503,"latency_ms":10,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":20069},"status_code":503,"latency_ms":7,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":25091},"status_code":503,"latency_ms":6,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":30115},"status_code":503,"latency_ms":9,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":35138},"status_code":503,"latency_ms":6,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":40174},"status_code":503,"latency_ms":13,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":45182},"status_code":503,"latency_ms":5,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":50217},"status_code":503,"latency_ms":7,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"e5e17a99-5005-43f7-a6a7-5c36b735ebbc","checked_at":{"ms":55251},"status_code":503,"latency_ms":12,"success":false,"error_message":"Expected status code 200, got 503","error_code":null}
+    ],
+    "issues": [],
+    "error_events": [],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": []
+}

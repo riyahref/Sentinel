@@ -1,5 +1,5 @@
 import http from "http";
-import { INCIDENT_CHANGED_CHANNEL, STATUS_CHANGED_CHANNEL } from "@sentinel/shared";
+import { INCIDENT_CHANGED_CHANNEL, INVESTIGATION_CHANGED_CHANNEL, STATUS_CHANGED_CHANNEL } from "@sentinel/shared";
 import { Server, Socket } from "socket.io";
 import { logger } from "./config/logger";
 import { allowedOrigins, isAllowedOrigin } from "./config/origins";
@@ -49,7 +49,7 @@ export async function startLiveUpdates(server: http.Server): Promise<LiveUpdates
       logger.error({ err: error }, "Ignored an update that isn't valid JSON");
     }
   });
-  await subscriber.subscribe(STATUS_CHANGED_CHANNEL, INCIDENT_CHANGED_CHANNEL);
+  await subscriber.subscribe(STATUS_CHANGED_CHANNEL, INCIDENT_CHANGED_CHANNEL, INVESTIGATION_CHANGED_CHANNEL);
 
   return {
     async close() {

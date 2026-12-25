@@ -36,7 +36,7 @@ END`);
   const running = () =>
     server.compose("ps --format '{{.Service}} {{.Image}}'").split("\n").filter((line) => line.includes("sentinel/"));
   const assertRunning = (version) => {
-    assert.equal(running().length, 5);
+    assert.equal(running().length, 6);
     assert.ok(running().every((line) => line.endsWith(`:${version}`)), running().join("\n"));
     assert.equal(server.run("sed -n 's/^SENTINEL_VERSION=//p' .env.production"), version);
     assert.equal(server.run("git rev-parse HEAD"), version);

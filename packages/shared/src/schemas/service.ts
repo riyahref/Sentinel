@@ -36,7 +36,7 @@ export type CreateServiceInput = z.infer<typeof createServiceSchema>;
 
 /** The service layer compares timeout and interval, because one of them may only be in the database. */
 export const updateServiceSchema = z
-  .object({ name, url, checkIntervalSeconds, expectedStatusCode, timeoutMs })
+  .object({ name, url, checkIntervalSeconds, expectedStatusCode, timeoutMs, aiEnabled: z.boolean() })
   .partial()
   .refine((change) => Object.values(change).some((value) => value !== undefined), "Send at least one field to change");
 

@@ -44,3 +44,23 @@ export async function recordAttempt(
     [delivery.incidentId, delivery.channel, delivery.events, status, error]
   );
 }
+
+export interface Finding {
+  incidentId: string;
+  serviceName: string;
+  category: string;
+  confidence: string;
+  claims: string[];
+}
+
+/** What a model found out. Null without a checked claim, and for low confidence. */
+export async function loadFinding(db: Queryable, investigationId: string): Promise<Finding | null> {
+  const { rows } = await db.query<Finding>(
+    `SELECT v.incident_id AS "incidentId", s.name AS "serviceName", v.report->>'category' AS category, v.report->>'confidence' AS confidence,
+            ARRAY(SELECT claim->>'text' FROM jsonb_array_elements(v.report->'claims') AS claim WHERE jsonb_array_length(claim->'evidence') > 0) AS claims
+     FROM investigations v JOIN incidents i ON i.id = v.incident_id JOIN services s ON s.id = i.service_id
+     WHERE v.id = $1 AND v.status = 'completed' AND v.report->>'confidence' IN ('medium', 'high')`,
+    [investigationId]
+  );
+  return rows[0]?.claims.length ? rows[0] : null;
+}

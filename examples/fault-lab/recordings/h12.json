@@ -1,0 +1,45 @@
+{
+  "id": "h12",
+  "recordedAt": "2026-12-25T10:54:57.256Z",
+  "incidentId": "be8e6048-fa50-446a-9560-c9eabfd4c38d",
+  "serviceId": "f74e7412-9906-4a96-95e2-b450a87e8cef",
+  "records": {
+    "services": [
+      {"id":"f74e7412-9906-4a96-95e2-b450a87e8cef","name":"Back office","url":"http://shop.h12.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-35708}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"1a78c46d-aa57-4ba6-b427-c37a46c32f27","service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"be8e6048-fa50-446a-9560-c9eabfd4c38d","service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","rule_id":"1a78c46d-aa57-4ba6-b427-c37a46c32f27","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Back office' breached rule 'consecutive_failures' ({\"count\":3})","rule_snapshot":{"type":"consecutive_failures","config":{"count":3},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":-34965},"status_code":null,"latency_ms":263,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":-30164},"status_code":200,"latency_ms":65,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":-25192},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":-20165},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":-15136},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":-10111},"status_code":401,"latency_ms":11,"success":false,"error_message":"Expected status code 200, got 401","error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":-5085},"status_code":401,"latency_ms":18,"success":false,"error_message":"Expected status code 200, got 401","error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":-62},"status_code":401,"latency_ms":18,"success":false,"error_message":"Expected status code 200, got 401","error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":4968},"status_code":401,"latency_ms":18,"success":false,"error_message":"Expected status code 200, got 401","error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":9993},"status_code":401,"latency_ms":15,"success":false,"error_message":"Expected status code 200, got 401","error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":15012},"status_code":401,"latency_ms":11,"success":false,"error_message":"Expected status code 200, got 401","error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":20028},"status_code":401,"latency_ms":9,"success":false,"error_message":"Expected status code 200, got 401","error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":25048},"status_code":401,"latency_ms":10,"success":false,"error_message":"Expected status code 200, got 401","error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":30067},"status_code":401,"latency_ms":10,"success":false,"error_message":"Expected status code 200, got 401","error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":35101},"status_code":401,"latency_ms":13,"success":false,"error_message":"Expected status code 200, got 401","error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":40118},"status_code":401,"latency_ms":8,"success":false,"error_message":"Expected status code 200, got 401","error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":45143},"status_code":401,"latency_ms":10,"success":false,"error_message":"Expected status code 200, got 401","error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":50161},"status_code":401,"latency_ms":11,"success":false,"error_message":"Expected status code 200, got 401","error_code":null},
+      {"service_id":"f74e7412-9906-4a96-95e2-b450a87e8cef","checked_at":{"ms":55180},"status_code":401,"latency_ms":12,"success":false,"error_message":"Expected status code 200, got 401","error_code":null}
+    ],
+    "issues": [],
+    "error_events": [],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": []
+}

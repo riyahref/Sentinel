@@ -219,12 +219,13 @@ async function killWorkers() {
        (SELECT count(*) FROM (SELECT 1 FROM incident_events GROUP BY incident_id, type HAVING count(*) > 1) x)::int AS repeated_events,
        (SELECT count(*) FROM incidents i WHERE
           (SELECT count(*) FROM incident_events WHERE incident_id = i.id) <> CASE WHEN resolved_at IS NULL THEN 1 ELSE 2 END
-          OR (SELECT count(*) FROM jobs WHERE payload->>'incidentId' = i.id::text) <> CASE WHEN resolved_at IS NULL THEN 1 ELSE 2 END
+          OR (SELECT count(*) FROM jobs WHERE queue = 'investigations' AND payload->>'incidentId' = i.id::text) <> 1
+          OR (SELECT count(*) FROM jobs WHERE queue = 'notifications' AND payload->>'incidentId' = i.id::text) <> CASE WHEN resolved_at IS NULL THEN 1 ELSE 2 END
           OR (SELECT count(*) FROM notification_deliveries WHERE incident_id = i.id) <> CASE WHEN resolved_at IS NULL THEN 1 ELSE 2 END)::int AS inconsistent`
   );
   const [found] = rows;
   verify("incidents", found.incidents, found.incidents > 0);
-  verify("rules with two open incidents, repeated events, incidents without their notifications",
+  verify("rules with two open incidents, repeated events, incidents without their notifications or investigation",
     `${found.two_open}, ${found.repeated_events}, ${found.inconsistent}`, found.two_open + found.repeated_events + found.inconsistent === 0);
   verify("N1 with an interval of 5s, p95 at most", `${n1.p95}s over ${n1.total} checks`, Number(n1.p95) <= 5);
 }

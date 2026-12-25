@@ -18,6 +18,12 @@ export interface IncidentChange {
   status: "open" | "resolved";
 }
 
+export interface InvestigationChange {
+  investigationId: string;
+  incidentId: string;
+  status: string;
+}
+
 /**
  * Connects to the page's own origin. nginx, or Next.js without it, passes /socket.io on to the API.
  * Returns a function that disconnects.
@@ -25,10 +31,12 @@ export interface IncidentChange {
 export function connectLiveUpdates({
   onStatusChange,
   onIncidentChange,
+  onInvestigationChange,
   onReconnect,
 }: {
   onStatusChange?: (change: StatusChange) => void;
   onIncidentChange?: (change: IncidentChange) => void;
+  onInvestigationChange?: (change: InvestigationChange) => void;
   /** Changes in between were missed, so the page should load its data again. */
   onReconnect: () => void;
 }): () => void {
@@ -69,6 +77,7 @@ export function connectLiveUpdates({
   });
   if (onStatusChange) socket.on("service:status_changed", onStatusChange);
   if (onIncidentChange) socket.on("incident:changed", onIncidentChange);
+  if (onInvestigationChange) socket.on("investigation:changed", onInvestigationChange);
 
   return () => {
     stopped = true;

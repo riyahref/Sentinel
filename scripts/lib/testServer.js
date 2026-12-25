@@ -10,7 +10,7 @@ const { randomBytes } = require("crypto");
 const path = require("path");
 
 const ROOT = path.resolve(__dirname, "../..");
-const SERVICES = ["api", "collector", "worker", "notifier", "dashboard", "backup"];
+const SERVICES = ["api", "collector", "worker", "notifier", "ai-worker", "dashboard", "backup"];
 const BASE_IMAGES = ["nginx:1.28-alpine", "postgres:16-alpine", "redis:7-alpine", "registry:2"];
 const DOMAIN = "sentinel.test";
 const secret = () => randomBytes(24).toString("hex");
@@ -70,13 +70,13 @@ class TestServer {
     `);
   }
 
-  /** Commits a new version and publishes its images. `images` replaces some of the tested ones. */
-  release(message, images = {}) {
+  /** Commits a new version and publishes its images. `images` replaces some of the tested ones. An older version may have fewer `services`. */
+  release(message, images = {}, services = SERVICES) {
     return this.run(`
       set -e
       cd /srv/work && echo '# ${message}' >> compose.production.yml && git add -A && git commit -qm '${message}' && git push -q origin main
       version=$(git rev-parse HEAD)
-      ${SERVICES.map((service) => {
+      ${services.map((service) => {
         const target = `localhost:5000/sentinel/${service}:$version`;
         return `(docker tag ${images[service] ?? `sentinel-stack/${service}:test`} ${target} && docker push -q ${target} && docker rmi ${target}) >/dev/null`;
       }).join("\n")}
@@ -93,6 +93,7 @@ class TestServer {
       TLS_DIRECTORY: "/etc/sentinel/tls",
       POSTGRES_PASSWORD: secret(),
       REDIS_PASSWORD: secret(),
+      AI_DATABASE_PASSWORD: secret(),
       JWT_SECRET: secret(),
       SENTINEL_ADMIN_EMAIL: this.admin.email,
       SENTINEL_ADMIN_PASSWORD: this.admin.password,

@@ -30,3 +30,7 @@ export async function getIncident(req: AuthenticatedUserRequest, res: Response):
 export async function acknowledgeIncident(req: AuthenticatedUserRequest, res: Response): Promise<void> {
   res.json(await incidentsService.acknowledgeIncident(req.user!.userId, req.user!.role, req.params.id));
 }
+
+export async function confirmCause(req: AuthenticatedUserRequest, res: Response): Promise<void> {
+  res.json(await incidentsService.confirmCause(req.user!.userId, req.user!.role, req.params.id, req.body));
+}

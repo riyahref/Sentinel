@@ -81,7 +81,7 @@ describe("Migration 010 on a Phase 1 database", () => {
     await runMigrations(pool, withPhase2);
     await runMigrations(pool, withPhase2);
     const { rows } = await pool.query("SELECT name FROM schema_migrations WHERE name >= '008' ORDER BY applied_at, name");
-    expect(rows.map((row) => row.name.slice(0, 3))).toEqual(["008", "010", "009"]);
+    expect(rows.map((row) => row.name.slice(0, 3))).toEqual(["008", "010", "011", "009"]);
     expect(await tableNames()).toContain("later");
   });
 

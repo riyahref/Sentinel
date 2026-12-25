@@ -3,6 +3,13 @@ import { enqueueJob } from "./jobs";
 
 export const NOTIFICATIONS_QUEUE = "notifications";
 
+/** Fixed rules look at every incident, which takes a moment. */
+export const INVESTIGATIONS_QUEUE = "investigations";
+/** Runs with a model take minutes, so they have a queue of their own and never hold up the one above. */
+export const MODEL_RUNS_QUEUE = "model-runs";
+/** Long enough to collect some evidence, and for a short outage to end. */
+const INVESTIGATE_AFTER_MS = 60_000;
+
 /** Every incident is announced on each of these. A channel that isn't configured counts as failed, not as sent. */
 export const NOTIFICATION_CHANNELS = ["slack"] as const;
 
@@ -16,7 +23,7 @@ export interface RuleSnapshot {
 }
 
 export interface Actor {
-  type: "user" | "system";
+  type: "user" | "system" | "ai";
   id?: string;
 }
 
@@ -76,6 +83,7 @@ export async function openIncident(db: Queryable, incident: NewIncident): Promis
   const [{ id }] = rows;
   await addIncidentEvent(db, id, "opened", { summary: incident.summary });
   await announce(db, id, "opened");
+  await enqueueJob(db, { queue: INVESTIGATIONS_QUEUE, payload: { incidentId: id }, dedupeKey: `incident:${id}`, delayMs: INVESTIGATE_AFTER_MS });
   return id;
 }
 

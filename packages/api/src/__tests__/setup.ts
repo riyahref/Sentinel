@@ -16,7 +16,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE services, error_events, users, alert_rules, incidents, audit_log CASCADE;");
+  await pool.query("TRUNCATE services, error_events, users, alert_rules, incidents, runbooks, audit_log CASCADE;");
   await redis.flushdb();
   await ensureFirstAdmin();
 });

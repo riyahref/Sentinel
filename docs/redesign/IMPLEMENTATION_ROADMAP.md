@@ -110,7 +110,7 @@ Built directly after phase 1. Phase 2 is postponed.
 | **Security** | T10-T13; injection cases |
 | **Acceptance** | The **preview** stage of the eval gate in [TESTING_AND_EVALUATION_STRATEGY.md](TESTING_AND_EVALUATION_STRATEGY.md) passes. The "recommended" stage can follow later. With the provider blocked, alerts and heuristic reports still work |
 | **Risks** | The agent may not beat the heuristic. Then the heuristic ships alone, and the result is reported honestly |
-| **Rollback** | `AI_ENABLED=false` |
+| **Rollback** | `AI_ENABLED=false`, or the Phase 3 version, which works with the new tables |
 
 Build it in two releases: **4a** deploys, dependencies, runbooks and heuristic report, which use no model. **4b** agent and evals.
 

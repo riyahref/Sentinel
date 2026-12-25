@@ -101,6 +101,15 @@ async function prepare() {
     POSTGRES_PASSWORD: secret(),
     REDIS_PASSWORD: secret(),
     JWT_SECRET: secret(),
+    AI_DATABASE_PASSWORD: secret(),
+    // Never the real provider. See scripts/lib/fakeGroq.js.
+    AI_ENABLED: "true",
+    GROQ_API_KEY: secret(),
+    GROQ_BASE_URL: "http://fake-groq:8080/openai/v1",
+    AI_TOKENS_PER_MINUTE: "1000000",
+    AI_REQUESTS_PER_MINUTE: "1000",
+    AI_TOKENS_PER_DAY: "10000000",
+    AI_REQUESTS_PER_DAY: "10000",
     SENTINEL_ADMIN_EMAIL: admin.email,
     SENTINEL_ADMIN_PASSWORD: admin.password,
     MONITOR_ALLOWED_PRIVATE_CIDRS: "",
@@ -151,7 +160,7 @@ async function checkEntrance() {
   assert.equal((await call("GET", site("/v1/services"))).status, 401);
 
   step("/metrics and /readyz answer inside, and not through nginx");
-  for (const [service, port] of [["api", 9101], ["collector", 9102], ["worker", 9103], ["notifier", 9104]]) {
+  for (const [service, port] of [["api", 9101], ["collector", 9102], ["worker", 9103], ["notifier", 9104], ["ai-worker", 9105]]) {
     const inside = (pathname) => compose("exec", "-T", service, "wget", "-q", "-O", "-", `http://127.0.0.1:${port}${pathname}`);
     assert.equal(JSON.parse(inside("/readyz")).status, "ready", service);
     assert.match(inside("/metrics"), /process_cpu_seconds_total/, service);
@@ -223,7 +232,7 @@ function checkIsolation() {
 
   step("each container has only the secrets it needs");
   const holders = Object.fromEntries(
-    ["POSTGRES_PASSWORD", "REDIS_PASSWORD", "JWT_SECRET", "SENTINEL_ADMIN_PASSWORD"].map((name) => [
+    ["POSTGRES_PASSWORD", "AI_DATABASE_PASSWORD", "GROQ_API_KEY", "REDIS_PASSWORD", "JWT_SECRET", "SENTINEL_ADMIN_PASSWORD"].map((name) => [
       name,
       all
         .filter(({ ID }) => execFileSync("docker", ["inspect", ID], { encoding: "utf8" }).includes(settings[name]))
@@ -233,13 +242,15 @@ function checkIsolation() {
   );
   assert.deepEqual(holders, {
     POSTGRES_PASSWORD: ["api", "collector", "migrate", "notifier", "postgres", "worker"],
-    REDIS_PASSWORD: ["api", "collector", "notifier", "redis", "worker"],
+    AI_DATABASE_PASSWORD: ["ai-worker", "migrate"],
+    GROQ_API_KEY: ["ai-worker"],
+    REDIS_PASSWORD: ["ai-worker", "api", "collector", "notifier", "redis", "worker"],
     JWT_SECRET: ["api"],
     SENTINEL_ADMIN_PASSWORD: ["api"],
   });
 
   step("our containers don't run as root");
-  for (const service of ["api", "collector", "worker", "notifier", "dashboard"]) {
+  for (const service of ["api", "collector", "worker", "notifier", "ai-worker", "dashboard"]) {
     assert.notEqual(compose("exec", "-T", service, "id", "-u").trim(), "0", service);
   }
 
@@ -285,6 +296,24 @@ async function runBrowserTests(headers) {
   });
 }
 
+const FAKE_GROQ = `${PROJECT}-fake-groq`;
+
+function startFakeGroq() {
+  step("a stand-in for Groq");
+  const docker = (...args) => execFileSync("docker", args, { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, MSYS_NO_PATHCONV: "1" } });
+  docker("create", "--name", FAKE_GROQ, "--network", `${PROJECT}_egress`, "--network-alias", "fake-groq", "-e", `FAKE_GROQ_KEY=${settings.GROQ_API_KEY}`, "sentinel-stack/ai-worker:test", "node", "/tmp/fakeGroq.js");
+  docker("cp", path.join(__dirname, "lib/fakeGroq.js"), `${FAKE_GROQ}:/tmp/fakeGroq.js`);
+  docker("start", FAKE_GROQ);
+}
+
+/** The key must be in no table and no log. */
+function checkTheKeyStaysInside() {
+  step("the model was asked, and its key is in no log and not in the database");
+  assert.match(execFileSync("docker", ["logs", FAKE_GROQ], { encoding: "utf8" }), /request for the report/);
+  assert.ok(!compose("logs").includes(settings.GROQ_API_KEY));
+  assert.ok(!compose("exec", "-T", "postgres", "pg_dump", "-U", "postgres", "sentinel").includes(settings.GROQ_API_KEY));
+}
+
 function start(...args) {
   compose("up", "-d", "--no-build", "--wait", "--wait-timeout", "180", ...args);
 }
@@ -309,7 +338,9 @@ async function main() {
     await checkLiveUpdatesWithoutNginx(headers, "polling");
     await checkLiveUpdatesWithoutNginx(headers, "websocket");
     checkIsolation();
+    startFakeGroq();
     await runBrowserTests(headers);
+    checkTheKeyStaysInside();
     await checkRedeploy(serviceId);
     console.log("Stack test passed.");
   } catch (error) {
@@ -320,6 +351,7 @@ async function main() {
     if (process.argv.includes("--keep")) {
       console.log(`Kept project ${PROJECT}, settings in ${envFile}`);
     } else {
+      execFileSync("docker", ["rm", "-f", FAKE_GROQ], { stdio: "ignore" });
       compose("down", "-v", "--remove-orphans");
       fs.rmSync(work, { recursive: true, force: true });
     }
