@@ -1,3 +1,4 @@
+import { readAiLimits } from "@sentinel/platform";
 import { z } from "zod";
 
 const envSchema = z.object({
@@ -22,4 +23,5 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = parsed.data;
+/** The limits only serve to warn before they are reached. */
+export const env = { ...parsed.data, aiLimits: readAiLimits() };

@@ -63,6 +63,13 @@ async function sumOf(db: Queryable, where: string, params: unknown[] = []): Prom
 /** Any 24 hours, which is stricter than a calendar day in every time zone. */
 const usedToday = (db: Queryable) => sumOf(db, "reserved_at > now() - interval '1 day'");
 
+/** Of the limit that is closer. Null when nothing was used in the last 24 hours. */
+export async function usedTodayPercent(db: Queryable, limits: AiLimits): Promise<number | null> {
+  const used = await usedToday(db);
+  if (used.requests === 0) return null;
+  return 100 * Math.max(used.requests / Math.max(1, limits.requestsPerDay), used.tokens / Math.max(1, limits.tokensPerDay));
+}
+
 /** Whether a whole investigation still fits into the day. A run that has to stop halfway only wastes the rest. */
 export async function hasRoomForRun(db: Queryable, limits: AiLimits): Promise<boolean> {
   const used = await usedToday(db);

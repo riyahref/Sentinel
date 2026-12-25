@@ -18,7 +18,7 @@ beforeAll(async () => {
   await runMigrations(pool, path.resolve(__dirname, "../../../../api/src/db/migrations"));
 });
 beforeEach(async () => {
-  await pool.query("TRUNCATE services, jobs, audit_log CASCADE");
+  await pool.query("TRUNCATE services, jobs, audit_log, ai_spend CASCADE");
   await redis.flushdb();
   alerts = new SelfAlerts();
 });
@@ -55,6 +55,20 @@ it("late checks alert after 5 minutes, and their end is announced", async () => 
   await pool.query("UPDATE check_schedules SET next_check_at = now() + interval '1 minute'");
   await evaluate(7 * MINUTE);
   expect(await sent()).toEqual(["Late checks firing", "Late checks resolved"]);
+});
+
+it.each([
+  ["requests", 81, 100, true],
+  ["tokens", 5, 170_000, true],
+  ["neither", 80, 150_000, false],
+])("warns before the AI quota is used up: %s", async (_limit, requests, tokens, alerts) => {
+  await pool.query(
+    `INSERT INTO ai_spend (day, purpose, ref_id, attempt, reserved_requests, reserved_tokens, spent_requests, spent_tokens, settled_at)
+     VALUES (current_date, 'investigation', gen_random_uuid(), 1, 1, 1, $1, $2, now())`,
+    [requests, tokens]
+  );
+  await evaluate();
+  expect(await sent()).toEqual(alerts ? ["AI quota firing"] : []);
 });
 
 it("a short delay in between starts the 5 minutes again", async () => {

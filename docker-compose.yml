@@ -88,6 +88,8 @@ services:
       dockerfile: packages/worker/Dockerfile
     container_name: sentinel-worker
     environment:
+      AI_REQUESTS_PER_DAY:
+      AI_TOKENS_PER_DAY:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/sentinel
       REDIS_URL: redis://redis:6379
     depends_on:

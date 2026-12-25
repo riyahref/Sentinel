@@ -80,7 +80,7 @@ Used by the collector and by any outgoing webhook.
 | Dead-letter or dead jobs | any new one |
 | Notification delay | p95 over 60s |
 | API 5xx rate | over 1% for 5 minutes |
-| AI spend | over 80% of the daily budget |
+| AI quota | over 80% of the requests or tokens for 24 hours |
 | Backup age | over 26 hours |
 
 These alerts must not travel only through Sentinel. An external heartbeat service, if one is configured (an optional URL, off by default), receives a ping from the worker each minute, but only if the database answers, the newest check is recent, and no due notification is older than 5 minutes. A dead collector or notifier therefore stops the pings. A weekly test message proves the real channel still works.

@@ -133,6 +133,9 @@ services:
       REDIS_URL: *redis-url
       HEARTBEAT_URL: ${HEARTBEAT_URL:-}
       WEEKLY_TEST_MESSAGE: ${WEEKLY_TEST_MESSAGE:-true}
+      # Only to warn before the limits are reached.
+      AI_REQUESTS_PER_DAY: ${AI_REQUESTS_PER_DAY:-100}
+      AI_TOKENS_PER_DAY: ${AI_TOKENS_PER_DAY:-200000}
     # egress, because the heartbeat goes to a service outside.
     networks: [data, egress]
     depends_on:
