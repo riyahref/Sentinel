@@ -15,7 +15,7 @@ Order: 4.1, then 4.3 (scenarios and labels), then 4.2, 4.4, 4.5 to 4.7, 4.8. The
 | 4.7 Report checks and storage | Done | `npm test -w @sentinel/ai-worker -- checkReport investigationService`, `npm test -w @sentinel/api -- investigations` | False evidence IDs removed | |
 | 4.8 Dashboard report, feedback, Slack update | Done | `npm run test:stack` (with a stand-in for Groq), `npm test -w @sentinel/notifier` | 18 of 18 browser tests | Deploys, dependencies and runbooks have an API but no page |
 | Rollback to Phase 3 and forward | Done | `npm run test:rollback:investigations` | Passes, also with a model that can't be reached | |
-| Final verification from a clean clone; completion report | Next | | | |
+| Final verification from a clean clone; completion report | Done | See [the report](PHASE_4_COMPLETION_REPORT.md) | CONDITIONAL PASS | Independent review, CI, task 4.9 |
 
 **Heuristic on the held-out set.** One run, at `afd0f04`, stored in `packages/ai-worker/evals/heuristic-held-out.jsonl`. Nothing was changed afterwards.
 
