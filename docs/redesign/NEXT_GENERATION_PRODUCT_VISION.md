@@ -48,7 +48,7 @@ Targets are proposals to confirm. "Today" values are measured only where shown.
 | Events per issue in the fault lab | 1 | report measured value | 3 |
 | Correct root-cause category | none | beats the heuristic baseline by 15 points or more | 4 |
 | Unsupported claims | none | under 5% | 4 |
-| Cost per investigation | none | under $0.30 average | 4 |
+| Tokens per investigation | none | at most 15,000, on a free plan | 4 |
 
 ## Limits to state openly
 

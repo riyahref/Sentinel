@@ -32,6 +32,7 @@ Status: ADR-001 and ADR-011 to ADR-015 are **accepted** by the owner and impleme
 **Cost.** One more container.
 
 ## ADR-006: Own the agent loop
+**Status.** Superseded by ADR-016. The loop stays our own; the SDK and the provider change.
 **Options.** (a) An agent framework. (b) A provider-hosted agent. (c) A loop on the official SDK. (d) Fixed prompt with no tools.
 **Decision.** (c). The loop is small, and budgets, evidence IDs and read-only scoping are the core of the feature. (b) moves data and control out of a self-hosted product. (d) must send all data every time, but remains the simplest fallback design if tool use shows no benefit in evals.
 **Cost.** Changes in the API must be followed by hand.
@@ -42,6 +43,7 @@ Status: ADR-001 and ADR-011 to ADR-015 are **accepted** by the owner and impleme
 **Cost.** Two reports to store and show.
 
 ## ADR-008: Start with the strongest model, then test cheaper ones
+**Status.** Superseded by ADR-016.
 **Options.** (a) Cheapest first. (b) Route each request by difficulty. (c) Opus 5.6 as reference, then compare.
 **Decision.** (c). If the strongest model fails, the problem is the tools or data. (b) adds a second decision that also needs evaluation.
 **Cost.** About $0.22 a run during tuning, by estimate.
@@ -80,6 +82,21 @@ Status: ADR-001 and ADR-011 to ADR-015 are **accepted** by the owner and impleme
 ## ADR-015: Stay on API v1
 **Decision.** Add to `/v1`. Version 2 would be needed only for a change that breaks the SDK contract, and none is planned.
 **Cost.** A few documented behaviour changes for dashboard clients.
+
+## ADR-016: A free model provider and small investigations
+Supersedes ADR-006 and ADR-008.
+
+**Context.** The project uses only free services, so the paid Claude API is ruled out. An installation may have no key at all.
+**Options.** (a) Groq's free plan. (b) A model that runs on the operator's server. (c) No model, only the heuristic report.
+**Decision.** (a), off by default, with (c) as the state every installation starts in. (b) needs far more memory than a small server has.
+- Groq's HTTP API is called with `fetch`, without a package. One interface has two implementations: Groq, and a scripted fake for tests.
+- The model is a setting, by default `openai/gpt-oss-120b`. It supports tools and strict schemas, but Groq doesn't allow both in one request. So tools are used first, and the report is written in a last request of its own.
+- The free plan allows 10 requests and 8,000 tokens a minute, and 100 requests and 200,000 tokens a day. Requests and tokens replace dollars as the budget. They are counted in Postgres, so a restart or a second worker can't exceed them.
+- Investigations are small. Code collects a compact bundle of evidence, the model may ask for more in two rounds, and a run ends at 20,000 tokens or 6 minutes.
+
+**Why the loop stays our own.** Limits, evidence IDs and read-only access are the core of the feature.
+**Cost.** About 10 to 13 investigations a day, limited by tokens. A weaker model than planned, whose accuracy is unknown until task 4.9. Changes in Groq's API or free plan have to be followed by hand. Redacted incident data leaves the installation when AI is turned on.
+**Revisit** when evals show that the model doesn't beat the heuristic, or when the free plan changes.
 
 ## Review conflicts and how they were settled
 

@@ -24,7 +24,7 @@ flowchart TB
   CI[CI pipeline] -->|deploy events| S
   S[Sentinel] -->|HTTP checks| T[(Monitored services)]
   S -->|alerts| SL[Slack, later email and webhook]
-  S -.->|optional, redacted| LLM[Claude API]
+  S -.->|optional, redacted| LLM[Groq API]
   HB[External heartbeat monitor] -->|is Sentinel alive?| S
 ```
 
@@ -60,7 +60,7 @@ flowchart LR
   PG -->|jobs: investigate| AI
   NT --> SLACK[Slack]
   COL --> TG[(Targets)]
-  AI --> LLM[Claude API]
+  AI --> LLM[Groq API]
 ```
 
 ## 4. Components
@@ -71,7 +71,7 @@ flowchart LR
 | **collector** | Run due checks | `check_schedules` → `checks:raw` | Crash after claim, or Postgres down: shown as a coverage gap | Add replicas; `SKIP LOCKED` splits the work | Schedule delay, in-flight checks, blocked targets |
 | **worker** | Ingest checks, update rollups, run rules, manage incidents, maintenance | `checks:raw`, `errors:raw` → Postgres | Postgres down: stop reading, leave messages pending | Add consumers; work is serial per service only | Stream lag, pending age, dead-letters |
 | **notifier** | Deliver notifications | `notify` jobs → channels | Channel down: backoff, then `dead` and visible | Add replicas | Delivery delay, retries, dead jobs |
-| **ai-worker** (new) | Investigations, later embeddings and drafts | jobs → reports | Provider down or over budget: heuristic report stands | Concurrency 2 by default | Cost, tokens, duration, fallback rate |
+| **ai-worker** (new) | Investigations, later embeddings and drafts | jobs → reports | Provider down or over budget: heuristic report stands | Concurrency 2 by default | Requests, tokens, duration, fallback rate |
 | **dashboard** (Next.js) | Operator interface | API → browser | Shows "data is stale" when live updates stop | Stateless | Client errors |
 | **Postgres 16** | Source of truth and job queue | | Backups and tested restore | Vertical | Connections, slow queries, job age |
 | **Redis 7** | Streams, pub/sub, rate limits | | See the reliability design | Vertical | Memory, stream length |
@@ -149,7 +149,7 @@ sequenceDiagram
 sequenceDiagram
   participant P as Postgres
   participant A as ai-worker
-  participant M as Claude API
+  participant M as Groq API
   participant U as Operator
   A->>P: claim investigate job (60s after open)
   A->>P: save heuristic report
@@ -162,7 +162,7 @@ sequenceDiagram
   end
   M-->>A: structured report
   A->>A: check schema and every citation
-  A->>P: save report, tokens, cost
+  A->>P: save report, requests, tokens
   U->>P: feedback: correct, partly or wrong
 ```
 
@@ -201,7 +201,7 @@ flowchart LR
     RO[(read-only DB role)]
   end
   subgraph E[External]
-    LLM[Claude API]
+    LLM[Groq API]
     CHN[Channels]
   end
   B -->|JWT, rate limit| API
@@ -223,7 +223,7 @@ Check response bodies are never stored or sent to the model.
 | Sentinel SDK | in | service key, `errors:write` | exists |
 | CI deploy event | in | service key, `deploys:write` | 4 |
 | Slack | out | webhook URL secret | exists |
-| Claude API | out | API key held only by `ai-worker` | 4 |
+| Groq API | out | API key held only by `ai-worker` | 4 |
 | Metrics scraper, trace collector | out | private network | 2 |
 | Email, signed webhook | out | SMTP secret; HMAC-SHA256 | 5 |
 | MCP client | in | personal token; needs design first | 5 |

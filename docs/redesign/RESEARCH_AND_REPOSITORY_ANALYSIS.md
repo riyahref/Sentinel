@@ -13,7 +13,7 @@
 - **Approvals:** `holmes/utils/approval_tokens.py` signs a token bound to the call ID, tool name and a hash of its arguments. The file says this closes a published forgery advisory.
 - **Evals:** `tests/llm/fixtures/test_ask_holmes` has 294 entries. Cases set up a fault, list expected findings and are scored by a model judge (`tests/llm/utils/classifiers.py`).
 - **Gap seen:** a text search of its Python and prompt templates found no prompt instruction about untrusted tool output. That is a search result, not proof of absence.
-- **Use:** loop shape, repeat guard, result caps, fault-based evals. Not its toolset or disk storage, and not its last-step tool removal, which Claude Opus 5.6 would reject (GenAI design, section 4).
+- **Use:** loop shape, repeat guard, result caps, fault-based evals. Not its toolset or disk storage, and not its last-step tool removal.
 
 ### Gatus - health checks as code
 <https://github.com/TwiN/gatus> · Go · Apache-2.0 · 13.2k stars · `CODE`
@@ -60,7 +60,8 @@
 | Combined read and claim | `XREADGROUP ... CLAIM` needs Redis 8.4; Sentinel uses 7 | [Redis blog](https://redis.io/blog/single-shot-reliable-consumers-with-xreadgroup-claim-in-redis-84/) `SEARCH` |
 | Burn-rate tiers | 14.4x over 1h with 5m, and 6x over 6h with 30m, for a 99.9% SLO over 30 days | [Google SRE Workbook](https://sre.google/workbook/alerting-on-slos/) `SEARCH` |
 | Vector filtering | With a selective filter, exact search over a B-tree is recommended over an approximate index | [pgvector README](https://github.com/pgvector/pgvector) `DOCS` |
-| Claude API | Structured outputs, strict tools, refusal and schema-failure stop reasons, caching and prices | Bundled Claude API reference dated 10 December 2026 `DOCS` |
+| Claude API | No longer used, see ADR-016 | Bundled Claude API reference dated 10 December 2026 `DOCS` |
+| Groq API | Tool use, strict schemas, reasoning, errors, limits of the free plan, data retention | console.groq.com/docs, read on 25 December 2026 `DOCS` |
 
 ## 3. Conclusions
 
