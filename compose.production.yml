@@ -20,7 +20,7 @@ x-redis-url: &redis-url redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:637
 services:
   nginx:
     <<: *service
-    image: nginx:1.28-alpine
+    image: nginx:1.31-alpine
     environment:
       SENTINEL_DOMAIN: ${SENTINEL_DOMAIN:?Set SENTINEL_DOMAIN}
     ports:
