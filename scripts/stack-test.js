@@ -13,95 +13,28 @@
 
 const assert = require("assert/strict");
 const { execFileSync } = require("child_process");
-const { randomBytes } = require("crypto");
-const fs = require("fs");
-const http = require("http");
-const https = require("https");
-const net = require("net");
-const os = require("os");
 const path = require("path");
 const { io } = require("socket.io-client");
+const { DOMAIN, Stack, secret } = require("./lib/stack");
 
 const ROOT = path.resolve(__dirname, "..");
-const DOMAIN = "sentinel.test";
-const PROJECT = `sentinel-stack-test-${process.pid}`;
-const secret = () => randomBytes(24).toString("hex");
-
-const work = fs.mkdtempSync(path.join(os.tmpdir(), "sentinel-stack-"));
-const envFile = path.join(work, "env");
-const admin = { email: "admin@sentinel.test", password: secret() };
+const stack = new Stack("sentinel-stack-test");
+const PROJECT = stack.project;
+const compose = stack.compose.bind(stack);
+const call = stack.call.bind(stack);
+const site = stack.site.bind(stack);
+const signIn = () => stack.signIn();
+const start = stack.start.bind(stack);
+const containers = () => stack.containers();
+/** Set by prepare(). */
 let settings;
-let certificate;
-let agent;
-
-function freePort() {
-  return new Promise((resolve) => {
-    const server = net.createServer().listen(0, () => {
-      const { port } = server.address();
-      server.close(() => resolve(port));
-    });
-  });
-}
-
-/** The caller's environment is left out, because it would win over the file. */
-function compose(...args) {
-  const { PATH, Path, HOME, USERPROFILE, SystemRoot, ProgramFiles, ProgramData, APPDATA, LOCALAPPDATA, TEMP, DOCKER_HOST } = process.env;
-  return execFileSync(
-    "docker",
-    ["compose", "-p", PROJECT, "--env-file", envFile, "-f", path.join(ROOT, "compose.production.yml"), ...args],
-    {
-      cwd: ROOT,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-      maxBuffer: 64 * 1024 * 1024,
-      env: { PATH: PATH ?? Path, HOME, USERPROFILE, SystemRoot, ProgramFiles, ProgramData, APPDATA, LOCALAPPDATA, TEMP, DOCKER_HOST },
-    }
-  );
-}
-
-const toThisMachine = (_host, options, done) =>
-  options.all ? done(null, [{ address: "127.0.0.1", family: 4 }]) : done(null, "127.0.0.1", 4);
-
-function call(method, url, { headers = {}, body } = {}) {
-  return new Promise((resolve, reject) => {
-    const isTls = url.startsWith("https:");
-    const request = (isTls ? https : http).request(
-      url,
-      { method, headers: { ...(body && { "Content-Type": "application/json" }), ...headers }, lookup: toThisMachine, ...(isTls && { agent }) },
-      (response) => {
-        let text = "";
-        response.on("data", (chunk) => (text += chunk));
-        response.on("end", () => resolve({ status: response.statusCode, headers: response.headers, text }));
-      }
-    );
-    request.on("error", reject);
-    request.end(body && JSON.stringify(body));
-  });
-}
-
-const site = (pathname) => `https://${DOMAIN}:${settings.HTTPS_PORT}${pathname}`;
-const signIn = async () => {
-  const response = await call("POST", site("/v1/auth/login"), { body: admin });
-  assert.equal(response.status, 200, response.text);
-  return { Authorization: `Bearer ${JSON.parse(response.text).accessToken}` };
-};
 
 function step(name) {
   console.log(`- ${name}`);
 }
 
 async function prepare() {
-  settings = {
-    SENTINEL_DOMAIN: DOMAIN,
-    SENTINEL_IMAGE_PREFIX: "sentinel-stack",
-    SENTINEL_VERSION: "test",
-    TLS_DIRECTORY: path.join(work, "tls").replace(/\\/g, "/"),
-    HTTP_PORT: await freePort(),
-    HTTPS_PORT: await freePort(),
-    POSTGRES_PASSWORD: secret(),
-    REDIS_PASSWORD: secret(),
-    JWT_SECRET: secret(),
-    AI_DATABASE_PASSWORD: secret(),
+  await stack.prepare({
     // Never the real provider. See scripts/lib/fakeGroq.js.
     AI_ENABLED: "true",
     GROQ_API_KEY: secret(),
@@ -110,28 +43,9 @@ async function prepare() {
     AI_REQUESTS_PER_MINUTE: "1000",
     AI_TOKENS_PER_DAY: "10000000",
     AI_REQUESTS_PER_DAY: "10000",
-    SENTINEL_ADMIN_EMAIL: admin.email,
-    SENTINEL_ADMIN_PASSWORD: admin.password,
-    MONITOR_ALLOWED_PRIVATE_CIDRS: "",
-    SLACK_WEBHOOK_URL: "",
-  };
-  settings.ALLOWED_ORIGINS = `https://${DOMAIN}:${settings.HTTPS_PORT}`;
-  fs.writeFileSync(envFile, Object.entries(settings).map(([name, value]) => `${name}=${value}\n`).join(""), { mode: 0o600 });
-
-  const live = path.join(work, "tls", "live", DOMAIN);
-  fs.mkdirSync(live, { recursive: true });
-  execFileSync("openssl", [
-    "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "2",
-    "-subj", `/CN=${DOMAIN}`, "-addext", `subjectAltName=DNS:${DOMAIN}`,
-    "-keyout", path.join(live, "privkey.pem"), "-out", path.join(live, "fullchain.pem"),
-  ], { stdio: "ignore", env: { ...process.env, MSYS_NO_PATHCONV: "1" } });
-  certificate = fs.readFileSync(path.join(live, "fullchain.pem"));
-  // The certificate is verified, so a wrong or missing one fails the test.
-  agent = new https.Agent({ ca: certificate, lookup: toThisMachine });
+  });
+  settings = stack.settings;
 }
-
-const containers = () =>
-  compose("ps", "-a", "--format", "json").trim().split(/\r?\n/).map((line) => JSON.parse(line));
 
 async function checkEntrance() {
   step("HTTP redirects to HTTPS on the configured name");
@@ -174,7 +88,7 @@ async function checkLiveUpdates(headers) {
   step("a new service is checked and its result arrives as a live update");
   const socket = io(`https://${DOMAIN}:${settings.HTTPS_PORT}`, {
     transports: ["websocket"],
-    agent,
+    agent: stack.agent,
     auth: { token: headers.Authorization.replace("Bearer ", "") },
     extraHeaders: { Origin: settings.ALLOWED_ORIGINS },
   });
@@ -280,7 +194,7 @@ async function checkRedeploy(serviceId) {
 
 async function runBrowserTests(headers) {
   step("browser tests");
-  const accounts = [...Array(15).fill("admin"), ...Array(5).fill("viewer")].map((role, n) => ({
+  const accounts = [...Array(15).fill("admin"), ...Array(8).fill("viewer")].map((role, n) => ({
     email: `browser-${n}@sentinel.test`,
     password: secret(),
     role,
@@ -314,10 +228,6 @@ function checkTheKeyStaysInside() {
   assert.ok(!compose("exec", "-T", "postgres", "pg_dump", "-U", "postgres", "sentinel").includes(settings.GROQ_API_KEY));
 }
 
-function start(...args) {
-  compose("up", "-d", "--no-build", "--wait", "--wait-timeout", "180", ...args);
-}
-
 async function main() {
   await prepare();
   if (!process.argv.includes("--skip-build")) {
@@ -349,11 +259,10 @@ async function main() {
     throw error;
   } finally {
     if (process.argv.includes("--keep")) {
-      console.log(`Kept project ${PROJECT}, settings in ${envFile}`);
+      console.log(`Kept project ${PROJECT}, settings in ${stack.envFile}`);
     } else {
       execFileSync("docker", ["rm", "-f", FAKE_GROQ], { stdio: "ignore" });
-      compose("down", "-v", "--remove-orphans");
-      fs.rmSync(work, { recursive: true, force: true });
+      stack.remove();
     }
   }
 }

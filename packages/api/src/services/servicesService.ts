@@ -5,10 +5,10 @@ import { withTransaction } from "../db/transaction";
 import { createApiKey } from "../repositories/apiKeysRepository";
 import { recordAudit } from "../repositories/auditRepository";
 import * as servicesRepository from "../repositories/servicesRepository";
-import { ServiceHealth } from "../repositories/servicesRepository";
+import { CheckCounts, ServiceHealth } from "../repositories/servicesRepository";
 import { AppError, NotFoundError, ValidationError } from "../utils/errors";
 import { generateApiKey, hashApiKey } from "../utils/crypto";
-import { calculateCoverage, calculateUptimePercentage, determineStatus } from "./metricsCalculator";
+import { calculateUptimePercentage, determineStatus, shareCovered } from "./metricsCalculator";
 
 const DAY_SECONDS = 86_400;
 
@@ -104,13 +104,8 @@ export async function deleteService(userId: string, serviceId: string): Promise<
 
 function presentService(health: ServiceHealth, role: UserRole) {
   const { service, latestCheck, counts, ageSeconds } = health;
-  const coverage = (total: number, days: number) =>
-    calculateCoverage({
-      total,
-      intervalSeconds: service.check_interval_seconds,
-      windowSeconds: days * DAY_SECONDS,
-      ageSeconds,
-    });
+  const coverage = ({ coveredSeconds }: CheckCounts, days: number) =>
+    shareCovered({ coveredSeconds, windowSeconds: days * DAY_SECONDS, ageSeconds });
   // 0 means no data here, as before. Only uptime may be null in the API contract.
   const [p50, p95, p99] = health.percentiles ?? [0, 0, 0];
 
@@ -127,9 +122,9 @@ function presentService(health: ServiceHealth, role: UserRole) {
       "30d": calculateUptimePercentage(counts["30d"]),
     },
     coverage: {
-      "24h": coverage(counts["24h"].total, 1),
-      "7d": coverage(counts["7d"].total, 7),
-      "30d": coverage(counts["30d"].total, 30),
+      "24h": coverage(counts["24h"], 1),
+      "7d": coverage(counts["7d"], 7),
+      "30d": coverage(counts["30d"], 30),
     },
     latency: { p50, p95, p99 },
   };

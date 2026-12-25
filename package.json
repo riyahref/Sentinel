@@ -30,7 +30,11 @@
     "test:rollback": "node scripts/rollback-test.js",
     "test:rollback:issues": "node scripts/rollback-issues-test.js",
     "test:rollback:investigations": "node scripts/rollback-investigations-test.js",
-    "test:ingest": "node scripts/ingest-test.js"
+    "test:rollback:rollups": "node scripts/rollback-rollups-test.js",
+    "test:ingest": "node scripts/ingest-test.js",
+    "test:reads": "node scripts/read-test.js",
+    "test:load": "node scripts/load-test.js",
+    "test:scale": "node scripts/scale-test.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"

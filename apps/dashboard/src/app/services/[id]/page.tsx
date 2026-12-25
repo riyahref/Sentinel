@@ -8,8 +8,10 @@ import {
   fetchServiceChecks,
   fetchServiceErrors,
   fetchServiceIncidents,
+  fetchServiceMetrics,
   formatUptime,
   Service,
+  ServiceMetrics,
   Check,
   ErrorEvent,
   Incident,
@@ -53,6 +55,8 @@ export default function ServiceDetailPage() {
 
   const [service, setService] = useState<Service | null>(null);
   const [checks, setChecks] = useState<Check[]>([]);
+  /** Only for 7 and 30 days, which have too many checks to draw each one. */
+  const [metrics, setMetrics] = useState<ServiceMetrics | null>(null);
   const [errors, setErrors] = useState<ErrorEvent[]>([]);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,16 +67,18 @@ export default function ServiceDetailPage() {
     if (!id) return;
     try {
       setLoading(true);
-      const [svcData, checksData, errorsData, incData] = await Promise.all([
+      const [svcData, checksData, errorsData, incData, metricsData] = await Promise.all([
         fetchServiceDetails(id),
         fetchServiceChecks(id, timeRange),
         fetchServiceErrors(id, timeRange),
         fetchServiceIncidents(id),
+        timeRange === "7d" || timeRange === "30d" ? fetchServiceMetrics(id, timeRange) : null,
       ]);
       setService(svcData);
       setChecks(checksData);
       setErrors(errorsData);
       setIncidents(incData);
+      setMetrics(metricsData);
     } catch (err) {
       console.error("Failed to load service detail:", err);
     } finally {
@@ -115,20 +121,26 @@ export default function ServiceDetailPage() {
   }
 
   // Format checks data for Recharts latency chart
-  const chartData = [...checks]
-    .reverse()
-    .map((c) => ({
-      time: new Date(c.checked_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      latency: c.latency_ms ?? 0,
-      p50: service.latency?.p50 || c.latency_ms || 0,
-      p95: service.latency?.p95 || (c.latency_ms ? c.latency_ms * 1.2 : 0),
-      p99: service.latency?.p99 || (c.latency_ms ? c.latency_ms * 1.5 : 0),
-    }));
+  const chartData: { time: string; latency: number | null }[] = metrics
+    ? metrics.series.map(({ t, p95 }) => ({
+        time: new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+        latency: p95,
+      }))
+    : [...checks].reverse().map((c) => ({
+        time: new Date(c.checked_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        latency: c.latency_ms ?? 0,
+      }));
+  const hasChart = chartData.some(({ latency }) => latency !== null);
+  const latencyName = metrics ? "p95, estimate (ms)" : "Latency (ms)";
 
   const isUp = service.status === "UP";
   const isDown = service.status === "DOWN";
   const isUnknown = service.status === "UNKNOWN";
-  const latencyText = (value: number | undefined) => (service.uptime?.["24h"] === null ? "–" : value ?? 0);
+  const latencyText = (name: "p50" | "p95" | "p99") => {
+    if (metrics) return metrics.latency[name] === null ? "–" : `~${metrics.latency[name]}`;
+    return service.uptime?.["24h"] === null ? "–" : service.latency?.[name] ?? 0;
+  };
+  const latencyWindow = metrics ? `Estimate, last ${metrics.range === "7d" ? 7 : 30} days` : "Last 24h";
 
   return (
     <div className="space-y-8">
@@ -212,9 +224,9 @@ export default function ServiceDetailPage() {
             P50 Latency
           </div>
           <div className="text-2xl font-extrabold text-blue-400">
-            {latencyText(service.latency?.p50)} <span className="text-xs text-slate-400 font-normal">ms</span>
+            {latencyText("p50")} <span className="text-xs text-slate-400 font-normal">ms</span>
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">Median response time</div>
+          <div className="text-[11px] text-slate-500 mt-1">Median response time. {latencyWindow}</div>
         </div>
 
         <div className="glass-panel p-5 rounded-2xl border-slate-800">
@@ -222,9 +234,9 @@ export default function ServiceDetailPage() {
             P95 Latency
           </div>
           <div className="text-2xl font-extrabold text-amber-400">
-            {latencyText(service.latency?.p95)} <span className="text-xs text-slate-400 font-normal">ms</span>
+            {latencyText("p95")} <span className="text-xs text-slate-400 font-normal">ms</span>
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">95th percentile latency</div>
+          <div className="text-[11px] text-slate-500 mt-1">95% of checks were faster. {latencyWindow}</div>
         </div>
 
         <div className="glass-panel p-5 rounded-2xl border-slate-800">
@@ -232,9 +244,9 @@ export default function ServiceDetailPage() {
             P99 Latency
           </div>
           <div className="text-2xl font-extrabold text-purple-400">
-            {latencyText(service.latency?.p99)} <span className="text-xs text-slate-400 font-normal">ms</span>
+            {latencyText("p99")} <span className="text-xs text-slate-400 font-normal">ms</span>
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">99th percentile worst latency</div>
+          <div className="text-[11px] text-slate-500 mt-1">99% of checks were faster. {latencyWindow}</div>
         </div>
       </div>
 
@@ -246,11 +258,13 @@ export default function ServiceDetailPage() {
               <BarChart2 className="w-5 h-5 text-blue-400" />
               Latency Timeline (ms)
             </h3>
-            <p className="text-xs text-slate-400">Response time trends across check executions</p>
+            <p className="text-xs text-slate-400">
+              {metrics ? `Estimated p95 per ${metrics.range === "7d" ? "30 minutes" : "2 hours"}. Gaps had no checks.` : "Response time of each check, the latest 500 at most"}
+            </p>
           </div>
         </div>
 
-        {chartData.length === 0 ? (
+        {!hasChart ? (
           <div className="h-48 flex items-center justify-center text-slate-500 text-sm">
             No latency checks recorded for this time range.
           </div>
@@ -283,7 +297,7 @@ export default function ServiceDetailPage() {
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#latencyGradient)"
-                  name="Latency (ms)"
+                  name={latencyName}
                 />
               </AreaChart>
             </ResponsiveContainer>
