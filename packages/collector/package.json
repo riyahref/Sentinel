@@ -11,7 +11,7 @@
   "dependencies": {
     "@sentinel/platform": "0.1.0",
     "@sentinel/shared": "0.1.0",
-    "dotenv": "^16.4.5",
+    "dotenv": "^18.0.10",
     "ioredis": "^5.4.1",
     "pg": "^8.13.1",
     "pino": "^9.5.0",
