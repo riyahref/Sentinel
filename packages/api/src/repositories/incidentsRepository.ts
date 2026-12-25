@@ -1,4 +1,4 @@
-import { ListIncidentsInput } from "@sentinel/shared";
+import { CauseCategory, ConfirmCauseInput, ListIncidentsInput } from "@sentinel/shared";
 import { pool } from "../config/db";
 import { Queryable } from "../db/transaction";
 
@@ -22,6 +22,9 @@ export interface IncidentWithServiceRow extends IncidentRow {
 export interface IncidentDetailRow extends IncidentWithServiceRow {
   /** The rule when the incident opened. Null for incidents from before Phase 1. */
   rule: { type: string; config: unknown; recoveryCount: number } | null;
+  confirmed_category: CauseCategory | null;
+  confirmed_cause: string | null;
+  confirmed_at: string | null;
 }
 
 export interface IncidentEventRow {
@@ -70,7 +73,7 @@ export async function listIncidents({ status, serviceId, limit, before }: ListIn
 
 export async function getIncidentById(id: string): Promise<IncidentDetailRow | null> {
   const { rows } = await pool.query<IncidentDetailRow>(
-    `SELECT ${COLUMNS}, i.rule_snapshot AS rule FROM incidents i JOIN services s ON s.id = i.service_id WHERE i.id = $1`,
+    `SELECT ${COLUMNS}, i.rule_snapshot AS rule, i.confirmed_category, i.confirmed_cause, i.confirmed_at FROM incidents i JOIN services s ON s.id = i.service_id WHERE i.id = $1`,
     [id]
   );
   return rows[0] ?? null;
@@ -108,4 +111,14 @@ export async function acknowledgeIncident(db: Queryable, id: string, userId: str
 export async function findOpenIncidentOfRule(db: Queryable, ruleId: string): Promise<string | null> {
   const { rows } = await db.query<{ id: string }>("SELECT id FROM incidents WHERE rule_id = $1 AND resolved_at IS NULL", [ruleId]);
   return rows[0]?.id ?? null;
+}
+
+/** False for an unknown incident. */
+export async function confirmCause(db: Queryable, id: string, userId: string, { category, cause }: ConfirmCauseInput): Promise<boolean> {
+  const { rowCount } = await db.query(
+    `UPDATE incidents SET confirmed_category = $3, confirmed_cause = $4, confirmed_by = $2, confirmed_at = now(), updated_at = now()
+     WHERE id = $1`,
+    [id, userId, category, cause]
+  );
+  return rowCount === 1;
 }

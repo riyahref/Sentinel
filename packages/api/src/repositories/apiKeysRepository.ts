@@ -54,7 +54,7 @@ export async function revokeApiKey(db: Queryable, id: string): Promise<boolean> 
 /** The service a key belongs to, if the key is valid for this scope. */
 export async function findServiceByApiKey(keyHash: string, scope: ApiKeyScope): Promise<ServiceRow | null> {
   const { rows } = await pool.query<ServiceRow & { key_id: string; is_use_due: boolean }>(
-    `SELECT s.id, s.name, s.url, s.check_interval_seconds, s.expected_status_code, s.timeout_ms, s.created_at, s.updated_at,
+    `SELECT s.id, s.name, s.url, s.check_interval_seconds, s.expected_status_code, s.timeout_ms, s.ai_enabled, s.created_at, s.updated_at,
             k.id AS key_id, coalesce(k.last_used_at < now() - interval '1 minute', true) AS is_use_due
      FROM service_api_keys k JOIN services s ON s.id = k.service_id
      WHERE k.key_hash = $1 AND k.revoked_at IS NULL AND $2 = ANY(k.scopes)`,

@@ -13,6 +13,7 @@ const READS_PER_USER = perMinute("read", 300);
 const WRITES_PER_USER = perMinute("write", 60);
 const PASSWORD_CHECKS_PER_USER = perMinute("password", 5);
 const ERRORS_PER_KEY = perMinute("errors", 600, 100);
+const DEPLOYS_PER_KEY = perMinute("deploys", 30);
 
 // Twice what one network may try, so only several of them together can exhaust it.
 const FAILURES_PER_ACCOUNT = perMinute("login-failures", 10);
@@ -59,3 +60,5 @@ export const limitUser = (userId: string, writes: boolean) => enforce(writes ? W
 export const limitPasswordCheck = (userId: string) => enforce(PASSWORD_CHECKS_PER_USER, userId);
 
 export const limitErrorIngest = (serviceId: string) => enforce(ERRORS_PER_KEY, serviceId);
+
+export const limitDeployIngest = (serviceId: string) => enforce(DEPLOYS_PER_KEY, serviceId);

@@ -30,3 +30,6 @@ export const limitPasswordCheck = limitBy((req: AuthenticatedUserRequest) => lim
 
 /** After apiKeyAuth. */
 export const limitErrorIngest = limitBy((req: AuthenticatedRequest) => limits.limitErrorIngest(req.service!.id));
+
+/** After apiKeyAuth. */
+export const limitDeployIngest = limitBy((req: AuthenticatedRequest) => limits.limitDeployIngest(req.service!.id));
