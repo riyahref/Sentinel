@@ -8,6 +8,7 @@ import { evaluateRulesForService } from "./alertService";
 import { sendHeartbeat } from "./heartbeat";
 import { repairServices } from "./repair";
 import { deleteOldRows } from "./retention";
+import { finishDays } from "./rollups";
 import { SelfAlerts } from "./selfAlerts";
 import { measureSignals } from "./signals";
 import { publishIncidents } from "./workerService";
@@ -44,12 +45,23 @@ async function sendWeeklyTest(): Promise<void> {
   }
 }
 
+/** Verifies yesterday soon after midnight. Once an hour, and at the start, also the last days again. */
+function rollupTask(): MaintenanceTask["run"] {
+  let nextRecheck = 0;
+  return async (signal) => {
+    const recheck = Date.now() >= nextRecheck;
+    await finishDays(signal, recheck ? 3 : 0);
+    if (recheck) nextRecheck = Date.now() + 60 * MINUTE;
+  };
+}
+
 function defaultTasks(selfAlerts: SelfAlerts): MaintenanceTask[] {
   return [
     { name: "error rules", everyMs: 30 * SECOND, run: evaluateErrorRules },
     { name: "self-alerts", everyMs: 30 * SECOND, run: async () => selfAlerts.update(await measureSignals(await selfAlerts.lastDeadAlert())) },
     { name: "heartbeat", everyMs: MINUTE, run: () => sendHeartbeat(env.HEARTBEAT_URL) },
     { name: "repair", everyMs: MINUTE, run: repairServices },
+    { name: "rollups", everyMs: MINUTE, run: rollupTask() },
     { name: "retention", everyMs: 60 * MINUTE, run: (signal) => deleteOldRows(signal) },
     { name: "weekly test message", everyMs: 60 * MINUTE, run: sendWeeklyTest },
   ];

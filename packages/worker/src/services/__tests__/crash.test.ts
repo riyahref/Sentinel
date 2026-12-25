@@ -68,6 +68,8 @@ it("a worker killed at any step loses no check and repeats none", async () => {
     if (Date.now() > deadline) throw new Error(`${stored} of ${total} stored, ${pending} pending`);
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
+  const { rows: rollups } = await pool.query("SELECT sum(total)::int AS total, sum(ok)::int AS ok FROM check_rollups_5m");
+  expect(rollups).toEqual([{ total, ok: 0 }]);
   const { rows: opened } = await pool.query(
     `SELECT (SELECT count(*) FROM incidents)::int AS incidents, (SELECT count(*) FROM jobs WHERE queue = 'notifications')::int AS jobs,
             (SELECT count(*) FROM incident_events)::int AS events`

@@ -203,6 +203,21 @@ async function killWorkers() {
   const sentKeys = new Set(sent.map((check) => key(check.serviceId, check.checkedAt)));
   const doubled = storedKeys.length - new Set(storedKeys).size + storedKeys.filter((stored) => !sentKeys.has(stored)).length;
   verify("doubled checks", doubled, doubled === 0);
+  // By bucket, and counted here without the SQL that wrote them.
+  const FIVE_MINUTES = 5 * 60_000;
+  const perBucket = (rows, time, count) => {
+    const totals = new Map();
+    for (const row of rows) {
+      const bucket = key(row.service_id, Math.floor(new Date(row[time]).getTime() / FIVE_MINUTES) * FIVE_MINUTES);
+      totals.set(bucket, (totals.get(bucket) ?? 0) + count(row));
+    }
+    return totals;
+  };
+  const fromChecks = perBucket(stored, "checked_at", () => 1);
+  const { rows: rollups } = await pool.query("SELECT service_id, bucket, total FROM check_rollups_5m");
+  const fromRollups = perBucket(rollups, "bucket", (row) => row.total);
+  const wrong = [...new Set([...fromChecks.keys(), ...fromRollups.keys()])].filter((bucket) => fromChecks.get(bucket) !== fromRollups.get(bucket));
+  verify("5-minute rollups that differ from the checks", `${wrong.length} of ${fromRollups.size}`, wrong.length === 0 && fromRollups.size > 0);
   verify("dead letters", await redis.xlen("dlq:checks:raw"), (await redis.xlen("dlq:checks:raw")) === 0);
 
   const made = [...target.requests.values()].reduce((sum, times) => sum + times.length, 0);

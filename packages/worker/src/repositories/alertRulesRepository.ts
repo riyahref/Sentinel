@@ -16,6 +16,7 @@ export interface OpenIncidentRow {
 export interface ServiceRow {
   id: string;
   name: string;
+  check_interval_seconds: number;
 }
 
 /**
@@ -23,7 +24,7 @@ export interface ServiceRow {
  * are still possible, because their foreign key takes a compatible lock. Null when the service is gone.
  */
 export async function lockService(db: Queryable, serviceId: string): Promise<ServiceRow | null> {
-  const { rows } = await db.query<ServiceRow>("SELECT id, name FROM services WHERE id = $1 FOR NO KEY UPDATE", [serviceId]);
+  const { rows } = await db.query<ServiceRow>("SELECT id, name, check_interval_seconds FROM services WHERE id = $1 FOR NO KEY UPDATE", [serviceId]);
   return rows[0] ?? null;
 }
 

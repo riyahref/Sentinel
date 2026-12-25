@@ -251,6 +251,22 @@ export async function fetchServiceDetails(id: string): Promise<Service> {
   return res.json();
 }
 
+export interface ServiceMetrics {
+  range: "24h" | "7d" | "30d";
+  uptime: number | null;
+  coverage: number;
+  /** Null without checks. Estimates come from histograms: right about the range of a value, not about each millisecond. */
+  latency: { p50: number | null; p95: number | null; p99: number | null; estimated: boolean };
+  /** One point per step. `p95` is null when no check ran. */
+  series: { t: string; total: number; ok: number; p95: number | null }[];
+}
+
+export async function fetchServiceMetrics(id: string, range: ServiceMetrics["range"]): Promise<ServiceMetrics> {
+  const res = await authenticatedFetch(`/v1/services/${id}/metrics?range=${range}`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch service metrics");
+  return res.json();
+}
+
 export async function fetchServiceChecks(id: string, range: string = "24h"): Promise<Check[]> {
   const res = await authenticatedFetch(`/v1/services/${id}/checks?range=${range}`, { cache: "no-store" });
   if (!res.ok) throw new Error("Failed to fetch service checks");

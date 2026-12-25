@@ -47,6 +47,8 @@ Size: **S** one focused change, **M** several files with tests, **L** should be 
 
 ## Phase 2
 
+Built after phase 4, and only tasks 2.1, 2.2, 2.3 and 2.7, plus a test with two APIs. The others are not started. See the [completion report](PHASE_2_COMPLETION_REPORT.md).
+
 | ID | Task | Needs | Size | Check |
 |---|---|---|---|---|
 | 2.1 | Migration 009; rollup write in ingestion | 1.4 | M | Random inputs match raw |

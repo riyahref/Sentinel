@@ -10,8 +10,14 @@ say() { echo "$NAME: $*"; }
 fail() { say "$*" >&2; exit 1; }
 
 # $VERSION wins over the version in the file, which only changes after a success.
-compose() { SENTINEL_VERSION=$VERSION docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"; }
 setting() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1; }
+compose() {
+  local files=(-f "$COMPOSE_FILE") override
+  # For example compose.scale.yml. A version from before that file runs without it.
+  override=$(setting SENTINEL_COMPOSE_OVERRIDE)
+  [ -z "$override" ] || [ ! -f "$override" ] || files+=(-f "$override")
+  SENTINEL_VERSION=$VERSION docker compose --env-file "$ENV_FILE" "${files[@]}" "$@"
+}
 query() { compose exec -T postgres psql -U postgres -d sentinel -XAtc "$1"; }
 
 start() {
@@ -39,7 +45,12 @@ expect() {
 smoke_test() {
   local before since frequent deadline
   before=$(restarts) || return 1
-  expect 200 /healthz || return 1
+  # nginx needs a few seconds to find the new container.
+  deadline=$((SECONDS + 15))
+  until expect 200 /healthz 2>/dev/null; do
+    [ "$SECONDS" -lt "$deadline" ] || { expect 200 /healthz; return 1; }
+    sleep 1
+  done
   expect 200 /login || return 1
   # Reaches Postgres and Redis. 503 would mean that one of them is out of reach.
   expect 401 /v1/auth/login -H 'Content-Type: application/json' -d '{"email":"deploy-check@example.invalid","password":"not-a-password"}' || return 1

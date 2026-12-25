@@ -1,3 +1,4 @@
+import { ROLLUP_WIDTH_SQL, startOfDaySql, timeSlotSql } from "@sentinel/platform";
 import { CreateServiceInput, UpdateServiceInput } from "@sentinel/shared";
 import { pool } from "../config/db";
 import { Queryable } from "../db/transaction";
@@ -74,11 +75,77 @@ export async function deleteService(db: Queryable, id: string): Promise<ServiceR
   return result.rows[0] || null;
 }
 
+const FROM_7D = "now() - interval '7 days'";
+const FROM_30D = "now() - interval '30 days'";
+const TODAY = startOfDaySql("now()");
+const isVerified = (time: string) =>
+  `EXISTS (SELECT 1 FROM check_rollups_1d d WHERE d.service_id = s.id AND d.bucket = ${startOfDaySql(time)})`;
+
+/**
+ * The day in which a window begins, when it is verified: the raw checks until the next 5-minute row, and those
+ * rows until midnight. A window that begins at midnight has none, because its first day has a daily row.
+ */
+const firstDaySql = (from: string, columns: string) => {
+  const firstRollup = timeSlotSql(ROLLUP_WIDTH_SQL, `${from} + ${ROLLUP_WIDTH_SQL} - interval '1 microsecond'`);
+  return `
+      SELECT total, ok, covered_seconds, ${columns} FROM check_rollups_5m
+      WHERE service_id = s.id AND bucket >= ${firstRollup} AND bucket < ${startOfDaySql(from)} + interval '24 hours'
+        AND ${from} > ${startOfDaySql(from)} AND ${isVerified(from)}
+      UNION ALL
+      SELECT 1, success::int, s.check_interval_seconds, ${columns} FROM checks
+      WHERE service_id = s.id AND checked_at >= ${from} AND checked_at < ${firstRollup}
+        AND ${from} > ${startOfDaySql(from)} AND ${isVerified(from)}`;
+};
+
+const COUNTS_7D_30D = `
+  count(*) AS total_30d, count(*) FILTER (WHERE success) AS ok_30d,
+  count(*) FILTER (WHERE checked_at >= ${FROM_7D}) AS total_7d, count(*) FILTER (WHERE success AND checked_at >= ${FROM_7D}) AS ok_7d
+`;
+
 /**
  * One statement for any number of services. Counts cover every check in the window: a row limit here
- * would hide older failures (E5).
+ * would hide older failures (E5). They are exact: daily rows count only once they were verified, and
+ * everything that no such row covers is counted from the raw checks. That is always so for today.
+ *
+ * Raw checks are read for all services together. They are stored in order of time, so reading them service
+ * by service would visit each page once for every service. Unverified days are usually one or two and are
+ * read one by one. Right after an upgrade it is all of them, and then one scan in parallel is several times faster.
  */
 const servicesWithHealthQuery = (filter: string) => `
+  WITH picked AS MATERIALIZED (
+    SELECT * FROM services s ${filter}
+  ), recent AS (
+    SELECT service_id, count(*)::int AS total_24h, (count(*) FILTER (WHERE success))::int AS ok_24h,
+           (count(*) FILTER (WHERE checked_at >= (SELECT ${TODAY})))::int AS total_today,
+           (count(*) FILTER (WHERE success AND checked_at >= (SELECT ${TODAY})))::int AS ok_today,
+           percentile_disc(ARRAY[0.5, 0.95, 0.99]) WITHIN GROUP (ORDER BY latency_ms) AS percentiles
+    FROM checks WHERE service_id = ANY(ARRAY(SELECT id FROM picked)) AND checked_at >= now() - interval '24 hours'
+    GROUP BY service_id
+  ), unverified_days AS MATERIALIZED (
+    SELECT s.id, day FROM picked s CROSS JOIN generate_series(${startOfDaySql(FROM_30D)}, ${TODAY} - interval '24 hours', interval '24 hours') day
+    WHERE NOT ${isVerified("day")}
+  ), many AS MATERIALIZED (
+    SELECT count(DISTINCT day) > 7 AND count(DISTINCT id) > 1 AS days FROM unverified_days
+  ), counted AS (
+    SELECT counted.* FROM (SELECT DISTINCT day FROM unverified_days WHERE NOT (SELECT days FROM many)) days
+    CROSS JOIN LATERAL (
+      SELECT service_id, days.day, ${COUNTS_7D_30D} FROM checks
+      WHERE service_id = ANY(ARRAY(SELECT id FROM unverified_days u WHERE u.day = days.day))
+        AND checked_at >= greatest(days.day, ${FROM_30D}) AND checked_at < days.day + interval '24 hours'
+      GROUP BY service_id
+    ) counted
+    UNION ALL
+    SELECT * FROM (
+      SELECT service_id, ${startOfDaySql("checked_at")} AS day, ${COUNTS_7D_30D} FROM checks
+      WHERE checked_at >= ${FROM_30D} AND checked_at < ${TODAY}
+      GROUP BY 1, 2
+    ) counted
+    WHERE (SELECT days FROM many)
+  ), unverified AS (
+    SELECT service_id, sum(total_30d)::int AS total_30d, sum(ok_30d)::int AS ok_30d, sum(total_7d)::int AS total_7d, sum(ok_7d)::int AS ok_7d
+    FROM counted JOIN unverified_days u ON u.id = service_id AND u.day = counted.day
+    GROUP BY service_id
+  )
   SELECT s.id, s.name, s.url, s.check_interval_seconds, s.expected_status_code, s.timeout_ms, s.ai_enabled,
          s.created_at, s.updated_at,
          extract(epoch FROM now() - s.created_at)::float8 AS age_seconds,
@@ -86,32 +153,32 @@ const servicesWithHealthQuery = (filter: string) => `
          latest.error_message, latest.error_code, latest.created_at AS check_created_at,
          coalesce(latest.checked_at < now() - 3 * s.check_interval_seconds * interval '1 second', true) AS is_stale,
          EXISTS (SELECT 1 FROM incidents i WHERE i.service_id = s.id AND i.resolved_at IS NULL) AS has_open_incident,
-         coalesce(counts.total_24h, 0)::int AS total_24h, coalesce(counts.ok_24h, 0)::int AS ok_24h,
-         coalesce(counts.total_7d, 0)::int AS total_7d, coalesce(counts.ok_7d, 0)::int AS ok_7d,
-         coalesce(counts.total_30d, 0)::int AS total_30d, coalesce(counts.ok_30d, 0)::int AS ok_30d,
-         latency.percentiles
-  FROM services s
+         counts.*, recent.percentiles
+  FROM picked s
+  LEFT JOIN recent ON recent.service_id = s.id
+  LEFT JOIN unverified ON unverified.service_id = s.id
   LEFT JOIN LATERAL (
     SELECT * FROM checks WHERE service_id = s.id ORDER BY checked_at DESC LIMIT 1
   ) latest ON true
-  LEFT JOIN (
-    SELECT service_id,
-           count(*) FILTER (WHERE checked_at >= now() - interval '24 hours') AS total_24h,
-           count(*) FILTER (WHERE success AND checked_at >= now() - interval '24 hours') AS ok_24h,
-           count(*) FILTER (WHERE checked_at >= now() - interval '7 days') AS total_7d,
-           count(*) FILTER (WHERE success AND checked_at >= now() - interval '7 days') AS ok_7d,
-           count(*) AS total_30d,
-           count(*) FILTER (WHERE success) AS ok_30d
-    FROM checks
-    WHERE checked_at >= now() - interval '30 days'
-    GROUP BY service_id
-  ) counts ON counts.service_id = s.id
-  LEFT JOIN LATERAL (
-    SELECT percentile_disc(ARRAY[0.5, 0.95, 0.99]) WITHIN GROUP (ORDER BY latency_ms) AS percentiles
-    FROM checks
-    WHERE service_id = s.id AND checked_at >= now() - interval '24 hours'
-  ) latency ON true
-  ${filter}
+  CROSS JOIN LATERAL (
+    SELECT coalesce(sum(total) FILTER (WHERE in_24h), 0)::int AS total_24h, coalesce(sum(ok) FILTER (WHERE in_24h), 0)::int AS ok_24h,
+           coalesce(sum(covered_seconds) FILTER (WHERE in_24h), 0)::float8 AS covered_24h,
+           coalesce(sum(total) FILTER (WHERE in_7d), 0)::int AS total_7d, coalesce(sum(ok) FILTER (WHERE in_7d), 0)::int AS ok_7d,
+           coalesce(sum(covered_seconds) FILTER (WHERE in_7d), 0)::float8 AS covered_7d,
+           coalesce(sum(total) FILTER (WHERE in_30d), 0)::int AS total_30d, coalesce(sum(ok) FILTER (WHERE in_30d), 0)::int AS ok_30d,
+           coalesce(sum(covered_seconds) FILTER (WHERE in_30d), 0)::float8 AS covered_30d
+    FROM (
+      SELECT total, ok, covered_seconds, false AS in_24h, bucket >= ${FROM_7D} AS in_7d, true AS in_30d FROM check_rollups_1d
+      WHERE service_id = s.id AND bucket >= ${FROM_30D} AND bucket < ${TODAY}
+      UNION ALL ${firstDaySql(FROM_30D, "false, false, true")}
+      UNION ALL ${firstDaySql(FROM_7D, "false, true, false")}
+      UNION ALL
+      SELECT total, ok, total * s.check_interval_seconds, in_24h, in_7d, in_30d
+      FROM (VALUES (recent.total_24h, recent.ok_24h, true, false, false), (recent.total_today, recent.ok_today, false, true, true),
+                   (unverified.total_7d, unverified.ok_7d, false, true, false), (unverified.total_30d, unverified.ok_30d, false, false, true)
+           ) raw (total, ok, in_24h, in_7d, in_30d)
+    ) parts
+  ) counts
   ORDER BY s.created_at DESC
 `;
 
@@ -133,12 +200,17 @@ type ServiceHealthQueryRow = ServiceRow & {
   ok_7d: number;
   total_30d: number;
   ok_30d: number;
+  covered_24h: number;
+  covered_7d: number;
+  covered_30d: number;
   percentiles: [number, number, number] | null;
 };
 
 export interface CheckCounts {
   total: number;
   ok: number;
+  /** Time that the checks stand for: each one counts for the interval that was in force. */
+  coveredSeconds: number;
 }
 
 export interface ServiceHealth {
@@ -182,9 +254,9 @@ function toServiceHealth(row: ServiceHealthQueryRow): ServiceHealth {
     isStale: row.is_stale,
     hasOpenIncident: row.has_open_incident,
     counts: {
-      "24h": { total: row.total_24h, ok: row.ok_24h },
-      "7d": { total: row.total_7d, ok: row.ok_7d },
-      "30d": { total: row.total_30d, ok: row.ok_30d },
+      "24h": { total: row.total_24h, ok: row.ok_24h, coveredSeconds: row.covered_24h },
+      "7d": { total: row.total_7d, ok: row.ok_7d, coveredSeconds: row.covered_7d },
+      "30d": { total: row.total_30d, ok: row.ok_30d, coveredSeconds: row.covered_30d },
     },
     percentiles: row.percentiles,
   };
@@ -208,4 +280,9 @@ export async function serviceExists(id: string): Promise<boolean> {
 export async function lockExisting(db: Queryable, ids: string[]): Promise<Set<string>> {
   const { rows } = await db.query<{ id: string }>("SELECT id FROM services WHERE id = ANY($1::uuid[]) ORDER BY id FOR KEY SHARE", [ids]);
   return new Set(rows.map(({ id }) => id));
+}
+
+export async function getServiceAge(id: string): Promise<{ check_interval_seconds: number; age_seconds: number } | null> {
+  const { rows } = await pool.query("SELECT check_interval_seconds, extract(epoch FROM now() - created_at)::float8 AS age_seconds FROM services WHERE id = $1", [id]);
+  return rows[0] ?? null;
 }
