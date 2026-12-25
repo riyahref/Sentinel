@@ -124,14 +124,14 @@ New socket event: `incident:changed` with `{ incidentId, serviceId, status }`.
 
 ## 5. Phase 3
 
-`POST /v1/errors` keeps its contract and returns `issueId` as well. New optional fields: `release` (64 characters) and `errorType` (128), both stored. Limits: message 2,000 characters and stack 32,000. Longer values are cut and marked, not rejected.
+`POST /v1/errors` keeps its contract and returns `issueId` as well. An `occurredAt` more than 5 minutes in the future is replaced by the server's time, and the answer is still 201. New optional fields: `release` (64 characters) and `errorType` (128), both stored. Limits: message 2,000 characters and stack 32,000. Route 2,048. Longer values are cut and marked, not rejected, and zero bytes are replaced. The body may be 1 MB. A `release` or `errorType` that isn't text is ignored, because older clients could send any field.
 
 | Endpoint | Auth | Contract |
 |---|---|---|
 | `GET /v1/services/:id/issues?status=&sort=priority\|recent` | viewer | `recent` is paged. `priority` returns the top 100 only, because the score changes with time. Items have title, counts, first and last seen, `isNew`, `isRegressed`, `priority` |
-| `GET /v1/issues/:id` | viewer | Issue with fingerprints and releases |
-| `GET /v1/issues/:id/events` | viewer | Paged events |
-| `PATCH /v1/issues/:id` | admin | `{ status: "open"\|"resolved"\|"ignored" }` |
+| `GET /v1/issues/:id` | viewer | Issue with fingerprints and releases. The releases come from its newest 1,000 events |
+| `GET /v1/issues/:id/events` | viewer | Paged events, 20 by default and at most 50, because each can hold a long stack |
+| `PATCH /v1/issues/:id` | admin | `{ status: "open"\|"resolved"\|"ignored" }`. Returns the issue. Any change ends `isRegressed` |
 
 ## 6. Phase 4
 

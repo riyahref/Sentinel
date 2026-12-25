@@ -269,7 +269,7 @@ async function checkRedeploy(serviceId) {
 
 async function runBrowserTests(headers) {
   step("browser tests");
-  const accounts = [...Array(14).fill("admin"), ...Array(4).fill("viewer")].map((role, n) => ({
+  const accounts = [...Array(15).fill("admin"), ...Array(5).fill("viewer")].map((role, n) => ({
     email: `browser-${n}@sentinel.test`,
     password: secret(),
     role,

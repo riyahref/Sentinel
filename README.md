@@ -85,10 +85,11 @@ const app = express();
 app.use(createSentinelMiddleware({
   sentinelUrl: "http://localhost:3000",
   apiKey: process.env.SENTINEL_API_KEY, // from the dashboard, per service
+  release: "1.4.2", // optional, or set SENTINEL_RELEASE
 }));
 ```
 
-The middleware passes the error on to your own handlers first, then reports it in the background.
+The middleware passes the error on to your own handlers first, then reports it in the background. Sentinel groups the same error into one issue.
 
 ## API
 
@@ -103,6 +104,8 @@ All routes are under `/v1`. Operator routes use `Authorization: Bearer <jwt>`: v
 | GET | `/services/:serviceId/checks` | Recent check results |
 | POST | `/errors` | Ingest an error event (API key) |
 | GET | `/services/:serviceId/errors` | Errors for a service |
+| GET | `/services/:serviceId/issues` | Issues of a service, by last seen or by priority |
+| GET / PATCH | `/issues/:id` · GET `/issues/:id/events` | One issue and its errors. Admins resolve, ignore or reopen it |
 | CRUD | `/services/:serviceId/alert-rules`, `/alert-rules/:id` | Alert rules |
 | GET | `/services/:serviceId/incidents` | Incidents of a service |
 | GET | `/incidents`, `/incidents/:id` | All incidents, and one with its timeline and notifications |
@@ -130,13 +133,15 @@ npx playwright install chromium
 npm run test:stack     # through nginx with HTTPS, in a real browser
 npm run test:deploy    # upgrade and going back, on a throwaway server
 npm run test:backup    # backup, total loss, restore
-npm run test:rollback  # from the previous phase to this one, back, and forward again
+npm run test:rollback         # from Phase 0 to this version, back, and forward again
+npm run test:rollback:issues  # the same from Phase 1, with errors and issues
 ```
 
-Two longer checks need `test:infra:up` and `npm run build`:
+Three longer checks need `test:infra:up` and `npm run build`:
 
 ```bash
 npm run test:chaos                   # 100 random worker kills with 3 collectors, then the delays; about 4 minutes
+npm run test:ingest                  # how long storing an error takes at 10 a second; about 1 minute
 npm run test:notification-outage     # a real 10-minute outage of the channel
 ```
 
@@ -144,6 +149,8 @@ npm run test:notification-outage     # a real 10-minute outage of the channel
 
 - Slack is the only notification channel.
 - History is limited: checks are kept for 35 days and error events for 30.
+- Errors are grouped by fixed rules. On the newest 83 held-out pairs, 92% of the errors put together belonged together, and 81% of those that belong together were found. The pairs are invented.
+- Issues are never deleted. Messages with changing names that aren't in quotes make a new issue for each name, so the table can grow without limit.
 - Single tenant: one operator team per deployment.
 
 ## Repo notes

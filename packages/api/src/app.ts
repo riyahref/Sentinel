@@ -6,6 +6,7 @@ import { servicesRouter } from "./routes/servicesRoutes";
 import { errorsRouter, serviceErrorsRouter } from "./routes/errorsRoutes";
 import { alertRulesRouter, singleAlertRuleRouter } from "./routes/alertRulesRoutes";
 import { incidentsRouter, serviceIncidentsRouter } from "./routes/incidentsRoutes";
+import { issuesRouter, serviceIssuesRouter } from "./routes/issuesRoutes";
 import { apiKeysRouter, serviceApiKeysRouter } from "./routes/apiKeysRoutes";
 import { checksRouter } from "./routes/checksRoutes";
 import { authRouter } from "./routes/authRoutes";
@@ -26,6 +27,8 @@ app.set("trust proxy", env.TRUST_PROXY_HOPS);
 app.use(requestId);
 app.use(requestMetrics);
 app.use(cors({ origin: [...allowedOrigins], credentials: true, exposedHeaders: ["X-Next-Cursor"] }));
+// Before express.json(), because it reads its body itself.
+app.use("/v1/errors", errorsRouter);
 app.use(express.json());
 app.use("/v1/auth", cookieParser());
 
@@ -44,11 +47,12 @@ app.use("/v1/services/:serviceId/alert-rules", signedIn, alertRulesRouter);
 app.use("/v1/services/:serviceId/incidents", signedIn, serviceIncidentsRouter);
 app.use("/v1/services/:serviceId/checks", signedIn, checksRouter);
 app.use("/v1/services/:serviceId/errors", signedIn, serviceErrorsRouter);
+app.use("/v1/services/:serviceId/issues", signedIn, serviceIssuesRouter);
 app.use("/v1/services/:serviceId/api-keys", signedIn, serviceApiKeysRouter);
 app.use("/v1/incidents", signedIn, incidentsRouter);
+app.use("/v1/issues", signedIn, issuesRouter);
 app.use("/v1/api-keys", signedIn, apiKeysRouter);
 app.use("/v1/alert-rules", signedIn, singleAlertRuleRouter);
-app.use("/v1/errors", errorsRouter);
 
 app.use((_req, _res, next) => {
   next(new NotFoundError("Route not found"));

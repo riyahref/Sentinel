@@ -232,7 +232,7 @@ ALTER TABLE alert_rules ADD CONSTRAINT alert_rules_type_check
 
 ### Phase 3: Issues
 
-Events recorded before this phase keep `issue_id` empty. A script can fill in the last 30 days.
+Events recorded before this phase keep `issue_id` empty. `backfillIssues` fills in the last 30 days. This is migration 010. It is applied before 009, which belongs to the postponed phase 2.
 
 ```sql
 CREATE TABLE issues (

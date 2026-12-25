@@ -53,6 +53,28 @@ describe("Error rules without their trigger", () => {
     expect(await count("incidents WHERE resolved_at IS NOT NULL")).toBe(1);
   });
 
+  it("ignore errors dated in the future, which older versions stored", async () => {
+    await addRule();
+    await addErrors("-1 year");
+    await evaluateErrorRules();
+    expect(await count("incidents")).toBe(0);
+    // An incident that such errors kept open ends.
+    await addErrors();
+    await evaluateErrorRules();
+    expect(await count("incidents WHERE resolved_at IS NULL")).toBe(1);
+    await pool.query("DELETE FROM error_events WHERE occurred_at <= now()");
+    await pool.query("UPDATE incidents SET last_evaluated_check_at = now() - interval '1 minute'");
+    await evaluateErrorRules();
+    expect(await count("incidents WHERE resolved_at IS NOT NULL")).toBe(1);
+  });
+
+  it("still count at once when the sender's clock is a little fast", async () => {
+    await addRule();
+    await addErrors("-3 minutes");
+    await evaluateErrorRules();
+    expect(await count("incidents WHERE resolved_at IS NULL")).toBe(1);
+  });
+
   it("leave other services alone", async () => {
     await addErrors();
     await pool.query("INSERT INTO alert_rules (service_id, type, config, enabled) VALUES ($1, 'error_rate_threshold', '{\"maxErrors\": 2}', false)", [serviceId]);

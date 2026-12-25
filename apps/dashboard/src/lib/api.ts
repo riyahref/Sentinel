@@ -120,6 +120,39 @@ export interface ApiKey {
   created_at: string;
 }
 
+export type IssueStatus = "open" | "resolved" | "ignored";
+
+/** Errors with the same cause. Title and culprit come from outside: show them as text only. */
+export interface Issue {
+  id: string;
+  service_id: string;
+  title: string;
+  culprit: string | null;
+  status: IssueStatus;
+  event_count: number;
+  first_seen_at: string;
+  last_seen_at: string;
+  resolved_at: string | null;
+  isNew: boolean;
+  isRegressed: boolean;
+  priority: number;
+}
+
+export interface IssueDetail extends Issue {
+  service_name: string;
+  releases: Array<{ release: string; events: number; first_seen_at: string; last_seen_at: string }>;
+}
+
+export interface IssueEvent {
+  id: string;
+  occurred_at: string;
+  route: string | null;
+  message: string;
+  stack_trace: string | null;
+  release: string | null;
+  error_type: string | null;
+}
+
 /** The API's message plus the first field it complained about. */
 async function readError(res: Response, fallback: string): Promise<string> {
   const { error } = await res.json().catch(() => ({ error: undefined }));
@@ -291,4 +324,32 @@ export async function createApiKey(serviceId: string, name: string): Promise<str
 export async function revokeApiKey(id: string): Promise<void> {
   const res = await send("DELETE", `/v1/api-keys/${id}`);
   if (!res.ok && res.status !== 404) throw new Error(await readError(res, "Failed to revoke the API key"));
+}
+
+export async function fetchIssues(
+  serviceId: string,
+  { status, sort, before }: { status?: IssueStatus; sort: "recent" | "priority"; before?: string }
+): Promise<{ issues: Issue[]; nextCursor: string | null }> {
+  const query = new URLSearchParams({ sort, ...(status && { status }), ...(before && { before }) });
+  const res = await get(`/v1/services/${serviceId}/issues?${query}`);
+  if (!res.ok) throw new Error(await readError(res, "Failed to load the issues"));
+  return { issues: await res.json(), nextCursor: res.headers.get("X-Next-Cursor") };
+}
+
+export async function fetchIssue(id: string): Promise<IssueDetail> {
+  const res = await get(`/v1/issues/${id}`);
+  if (!res.ok) throw new Error(await readError(res, "Failed to load the issue"));
+  return res.json();
+}
+
+export async function fetchIssueEvents(id: string, before?: string): Promise<{ events: IssueEvent[]; nextCursor: string | null }> {
+  const res = await get(`/v1/issues/${id}/events${before ? `?${new URLSearchParams({ before })}` : ""}`);
+  if (!res.ok) throw new Error(await readError(res, "Failed to load the errors"));
+  return { events: await res.json(), nextCursor: res.headers.get("X-Next-Cursor") };
+}
+
+export async function setIssueStatus(id: string, status: IssueStatus): Promise<IssueDetail> {
+  const res = await send("PATCH", `/v1/issues/${id}`, { status });
+  if (!res.ok) throw new Error(await readError(res, "Failed to change the issue"));
+  return res.json();
 }

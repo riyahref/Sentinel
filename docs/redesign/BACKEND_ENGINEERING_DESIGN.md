@@ -103,6 +103,8 @@ FROM j WHERE jobs.id = j.id RETURNING jobs.*;
 
 A delivery row is unique per incident, channel and event. The notifier marks it sent only after a 2xx response. `429` honours `Retry-After`; other `4xx` codes fail at once; `5xx` and network errors retry.
 
+**Rate.** At most 20 messages a minute for each channel in each notifier process; the rest become one summary. Several notifiers don't share this limit, so two can send 40. It exists to keep an alert storm from getting the webhook blocked, and one notifier is enough for that.
+
 This is **at-least-once**. A crash after Slack accepts and before the update can repeat a message. Incoming webhooks have no idempotency key, so the message shows the incident ID to make a repeat recognisable. **Order.** The "resolved" job waits while "opened" for the same incident and channel is unsettled. The "opened" job re-reads the incident just before sending; if it has already resolved, one combined message goes out and the "resolved" job finishes without sending.
 
 **A channel with no configuration is a failure**, not a success. Today a missing webhook URL only logs a warning.
@@ -144,9 +146,21 @@ Two failed checks in an hour is too weak a signal, so both tiers also need **at 
 
 On ingest, in one transaction that first takes an advisory lock on service and fingerprint: normalise, fingerprint, find or create the issue, insert the event, update the counts.
 
-**Fingerprint v1** is SHA-256 of the error type, plus up to 5 in-app frames as `function@file` without line numbers, plus the normalised message only when there are no usable frames. Normalising replaces UUIDs, hex strings, numbers, quoted values, URLs and emails. `algo_version` and the stored `error_type` allow later changes without breaking old groups. The lock stops two parallel first events from creating two issues.
+**Fingerprint v1** is SHA-256 of three things:
 
-A new event on a resolved issue marks it regressed. Priority is a formula using regression, new in the last 24h, and event rate. It uses no model.
+- the error type. A client that sends none gets the one its trace starts with
+- the normalised message. URLs, email addresses, UUIDs, quoted values, paths, addresses and every word with a digit become one placeholder, and several in a row count as one. What stays: status and exit codes, a port below 32768, and the name in some fixed messages: `constraint "…"`, `relation "…"` and `column "…"` of Postgres, `(reading '…')`, `(setting '…')` and `Cannot read property '…' of` of V8, and `Cannot find module '…'` or `package` of Node.js. A name with a digit, and the absolute path of a module, are replaced all the same
+- the innermost in-app frame as `function@file`, without line numbers and without the receiver. When that is shared code (`lib`, `util`, `common`, `db`, `storage`, `queue` and similar folders, or a function named `assert…`, `ensure…` or `require…`), the next frame counts too
+
+Files are read from the source folder on, without their extension, so builds and folders don't matter. Only V8 traces are read; for others the type and message decide. `algo_version` and the stored `error_type` allow later changes without breaking old groups. The lock stops two parallel first events from creating two issues.
+
+The first design used up to 5 frames, and the message only without frames. It missed the target on held-out pairs, so the owner approved using the message and fewer frames. The price: a changing name without quotes, as in "Dr. Weber is not available", makes an issue for each name. A property, table or module that is chosen at run time, such as `texts[language]`, does the same. The measurements are in the phase 3 report.
+
+**Issues are never deleted,** also when their events are. So messages with changing names that aren't in quotes can make the table grow without limit. The rate limit slows this down but doesn't stop it. Retention for issues isn't designed yet.
+
+A new event on a resolved issue opens it again and marks it regressed, unless the event happened more than 5 minutes before the resolution and only arrived late. An ignored issue stays ignored.
+
+Priority goes from 0 to 100: 40 for a regressed issue, 20 for one first seen in the last 24 hours, and up to 40 for the events of the last hour (`10 * log10(1 + events)`). Issues that aren't open get 0. It uses no model.
 
 ## 10. API design
 
