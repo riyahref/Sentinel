@@ -11,6 +11,7 @@
     "dev:collector": "npm run dev --workspace @sentinel/collector",
     "dev:worker": "npm run dev --workspace @sentinel/worker",
     "dev:notifier": "npm run dev --workspace @sentinel/notifier",
+    "dev:ai-worker": "npm run dev --workspace @sentinel/ai-worker",
     "dev:dashboard": "npm run dev --workspace @sentinel/dashboard",
     "build": "npm run build:packages && npm run build --workspaces --if-present",
     "build:packages": "npm run build:shared && npm run build:platform",

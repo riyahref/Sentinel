@@ -2,11 +2,19 @@ import { Evidence } from "@sentinel/shared";
 import { CheckBucket, CheckFacts, DeployFacts, IssueDetail, IssueFacts, PastCause, RelatedIncident, RunbookSection, TimeRange } from "./queries";
 import { cleanText } from "./redact";
 
-/** A service as the model knows it: "S1" is the one with the incident. It never sees a real ID. */
+/** A service as the model knows it: "SVC1" is the one with the incident. It never sees a real ID. */
 export interface KnownService {
   id: string;
   name: string;
   alias: string;
+}
+
+/** Puts the names back into text that is shown to people. */
+export function withNames(text: string, services: KnownService[]): string {
+  return services.reduce((result, { alias, name }) => {
+    const shown = cleanText(name, 80);
+    return result.split(`${alias} (${shown})`).join(shown).replace(new RegExp(`\\b${alias}\\b`, "g"), () => shown);
+  }, text);
 }
 
 const TITLE_LENGTH = 220;

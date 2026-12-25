@@ -96,9 +96,12 @@ CREATE TABLE ai_spend (
 );
 CREATE INDEX idx_ai_spend_day ON ai_spend (day);
 
--- The AI worker's role sees and changes only its own queue. This never applies to the tables' owner, which
+-- The AI worker's role sees and changes only its own two queues. This never applies to the tables' owner, which
 -- every other process uses. The policies name no role, so a backup restores on a server without that role.
 ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
-CREATE POLICY investigation_jobs ON jobs USING (queue = 'investigations') WITH CHECK (queue = 'investigations');
+CREATE POLICY investigation_jobs ON jobs USING (queue IN ('investigations','model-runs')) WITH CHECK (queue IN ('investigations','model-runs'));
 CREATE POLICY investigation_notifications ON jobs FOR INSERT
   WITH CHECK (queue = 'notifications' AND payload->>'event' = 'investigated');
+-- ON CONFLICT also needs to see the row that it would collide with.
+CREATE POLICY investigation_notifications_seen ON jobs FOR SELECT
+  USING (queue = 'notifications' AND payload->>'event' = 'investigated');

@@ -63,7 +63,7 @@ main() {
   fi
 
   say "replacing the current database"
-  compose stop api collector worker notifier
+  compose stop api collector worker notifier ai-worker
   if swap_databases "$restored" "$old" && start && smoke_test; then
     say "done. Everyone has to sign in again"
     say "check users and service keys that were removed or replaced since the backup: they are back"
@@ -73,7 +73,7 @@ main() {
   fi
 
   say "the restored database does not work. Going back to the current one" >&2
-  compose stop api collector worker notifier
+  compose stop api collector worker notifier ai-worker
   if [ "$(admin_query "SELECT 'found' FROM pg_database WHERE datname = '$old'" | grep -c found)" = 1 ]; then
     swap_databases "$old" "$restored" || fail "the databases could not be swapped back: $old is the current one"
   fi

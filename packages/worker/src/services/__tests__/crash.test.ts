@@ -69,7 +69,7 @@ it("a worker killed at any step loses no check and repeats none", async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
   const { rows: opened } = await pool.query(
-    `SELECT (SELECT count(*) FROM incidents)::int AS incidents, (SELECT count(*) FROM jobs)::int AS jobs,
+    `SELECT (SELECT count(*) FROM incidents)::int AS incidents, (SELECT count(*) FROM jobs WHERE queue = 'notifications')::int AS jobs,
             (SELECT count(*) FROM incident_events)::int AS events`
   );
   expect(opened[0]).toEqual({ incidents: 1, jobs: 1, events: 1 });

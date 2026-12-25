@@ -14,14 +14,16 @@ export interface NewJob {
   /** A second job with the same key in the same queue is not created. */
   dedupeKey?: string;
   maxAttempts?: number;
+  /** Not started before this has passed. */
+  delayMs?: number;
 }
 
 /** Takes the transaction of whatever caused the job, so neither exists without the other. Returns false for a duplicate. */
-export async function enqueueJob(db: Queryable, { queue, payload, dedupeKey, maxAttempts = 8 }: NewJob): Promise<boolean> {
+export async function enqueueJob(db: Queryable, { queue, payload, dedupeKey, maxAttempts = 8, delayMs = 0 }: NewJob): Promise<boolean> {
   const { rowCount } = await db.query(
-    `INSERT INTO jobs (queue, dedupe_key, payload, max_attempts) VALUES ($1, $2, $3, $4)
+    `INSERT INTO jobs (queue, dedupe_key, payload, max_attempts, run_at) VALUES ($1, $2, $3, $4, now() + $5 * interval '1 millisecond')
      ON CONFLICT (queue, dedupe_key) DO NOTHING`,
-    [queue, dedupeKey ?? null, JSON.stringify(payload), maxAttempts]
+    [queue, dedupeKey ?? null, JSON.stringify(payload), maxAttempts, delayMs]
   );
   return rowCount === 1;
 }

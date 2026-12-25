@@ -5,7 +5,7 @@ import http from "http";
 // Load environment variables relative to this file's location BEFORE importing application dependencies
 dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 
-import { startOpsServer } from "@sentinel/platform";
+import { aiDatabasePassword, startOpsServer } from "@sentinel/platform";
 import app from "./app";
 import { env, isProduction } from "./config/env";
 import { logger } from "./config/logger";
@@ -14,6 +14,7 @@ import { redis } from "./config/redis";
 import { warnIfPrivateTargetsAreOpen } from "./config/targets";
 import { startLiveUpdates } from "./liveUpdates";
 import { startRequestStats } from "./services/requestStats";
+import { setUpAiRoles } from "./db/aiRoles";
 import { assertMigrated, runMigrations } from "./db/migrate";
 import { assertNoPublishedPassword, ensureFirstAdmin } from "./services/accountsService";
 
@@ -37,6 +38,7 @@ async function start() {
       await assertMigrated(pool);
     } else {
       await runMigrations(pool);
+      await setUpAiRoles(pool, aiDatabasePassword());
     }
 
     await ensureFirstAdmin();

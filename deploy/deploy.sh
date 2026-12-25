@@ -57,7 +57,7 @@ main() {
   fi
 
   say "$new failed. Its last log lines:" >&2
-  compose logs --tail 20 migrate api collector worker notifier dashboard >&2 || true
+  compose logs --tail 20 migrate api collector worker notifier ai-worker dashboard >&2 || true
   # Versions from before Phase 0 ignore roles, so they are never started again. They lack this file.
   if [ -z "$previous" ] || [ "$previous" = "$new" ] || ! git cat-file -e "$previous:$COMPOSE_FILE" 2>/dev/null; then
     fail "there is no earlier version to go back to"

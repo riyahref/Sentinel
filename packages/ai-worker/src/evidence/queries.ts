@@ -235,7 +235,7 @@ export async function searchRunbooks(db: Queryable, words: string, serviceId: st
   const { rows } = await db.query<RunbookSection>(
     `WITH query AS (SELECT replace(plainto_tsquery('english', $1)::text, '&', '|')::tsquery AS q),
      allowed AS (
-       SELECT r.* FROM runbooks r, query WHERE r.search @@ query.q AND (
+       SELECT r.id, r.title, r.body_md, r.version, r.search FROM runbooks r, query WHERE r.search @@ query.q AND (
          EXISTS (SELECT 1 FROM runbook_services s WHERE s.runbook_id = r.id AND s.service_id = $2)
          OR $3::text = ANY(r.rule_types)
          OR (r.rule_types = '{}' AND NOT EXISTS (SELECT 1 FROM runbook_services s WHERE s.runbook_id = r.id)))

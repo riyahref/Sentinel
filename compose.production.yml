@@ -62,7 +62,10 @@ services:
     command: ["node", "packages/api/dist/scripts/migrate.js"]
     restart: "no"
     environment:
+      NODE_ENV: production
       DATABASE_URL: *database-url
+      # For the two restricted database roles of the ai-worker.
+      AI_DATABASE_PASSWORD: ${AI_DATABASE_PASSWORD:?Set AI_DATABASE_PASSWORD}
     networks: [data]
     depends_on:
       postgres: { condition: service_healthy }
@@ -83,6 +86,12 @@ services:
       # nginx is the only way in, and it replaces X-Forwarded-For.
       TRUST_PROXY_HOPS: 1
       MONITOR_ALLOWED_PRIVATE_CIDRS: ${MONITOR_ALLOWED_PRIVATE_CIDRS-}
+      # Only to refuse a manual investigation at once. The API never calls a model and has no key for one.
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-10}
+      AI_TOKENS_PER_MINUTE: ${AI_TOKENS_PER_MINUTE:-8000}
+      AI_REQUESTS_PER_DAY: ${AI_REQUESTS_PER_DAY:-100}
+      AI_TOKENS_PER_DAY: ${AI_TOKENS_PER_DAY:-200000}
     # egress, because saving a service resolves its name.
     networks: [edge, data, egress]
     depends_on:
@@ -141,6 +150,32 @@ services:
       DATABASE_URL: *database-url
       REDIS_URL: *redis-url
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    networks: [data, egress]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    mem_limit: 256m
+
+  # Explains incidents with fixed rules, and with a model when AI_ENABLED is true.
+  ai-worker:
+    <<: *service
+    image: ${SENTINEL_IMAGE_PREFIX:-ghcr.io/riyahref/sentinel}/ai-worker:${SENTINEL_VERSION}
+    build: { context: ., dockerfile: packages/ai-worker/Dockerfile }
+    environment:
+      NODE_ENV: production
+      # Without a user: it signs in with its own two restricted roles, and never gets POSTGRES_PASSWORD.
+      DATABASE_URL: postgres://postgres:5432/sentinel
+      AI_DATABASE_PASSWORD: ${AI_DATABASE_PASSWORD}
+      REDIS_URL: *redis-url
+      AI_ENABLED: ${AI_ENABLED:-false}
+      # No other container may get this key.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+      GROQ_BASE_URL: ${GROQ_BASE_URL:-https://api.groq.com/openai/v1}
+      AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-10}
+      AI_TOKENS_PER_MINUTE: ${AI_TOKENS_PER_MINUTE:-8000}
+      AI_REQUESTS_PER_DAY: ${AI_REQUESTS_PER_DAY:-100}
+      AI_TOKENS_PER_DAY: ${AI_TOKENS_PER_DAY:-200000}
     networks: [data, egress]
     depends_on:
       migrate: { condition: service_completed_successfully }

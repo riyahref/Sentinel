@@ -4,8 +4,8 @@ import { heuristicReport } from "../report";
 
 const OPENED = new Date("2026-12-25T10:00:00Z");
 const ago = (minutes: number) => new Date(OPENED.getTime() - minutes * 60_000);
-const shop = { id: "shop", name: "Shop", alias: "S1" };
-const payments = { id: "payments", name: "Payments", alias: "S2" };
+const shop = { id: "shop", name: "Shop", alias: "SVC1" };
+const payments = { id: "payments", name: "Payments", alias: "SVC2" };
 
 function facts(changes: Partial<Facts> = {}): Facts {
   return {

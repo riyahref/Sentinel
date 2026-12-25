@@ -41,8 +41,8 @@ export async function collectFacts(db: Queryable, incidentId: string, ledger: Ev
   const incident = await queries.getIncident(db, incidentId);
   if (!incident) return null;
   const { serviceId, openedAt } = incident;
-  const service: KnownService = { id: serviceId, name: incident.serviceName, alias: "S1" };
-  const dependencies = (await queries.listDependencies(db, serviceId)).map(({ id, name }, n): KnownService => ({ id, name, alias: `S${n + 2}` }));
+  const service: KnownService = { id: serviceId, name: incident.serviceName, alias: "SVC1" };
+  const dependencies = (await queries.listDependencies(db, serviceId)).map(({ id, name }, n): KnownService => ({ id, name, alias: `SVC${n + 2}` }));
   const nameOf = new Map([service, ...dependencies].map((known) => [known.id, known]));
   const searched = { from: new Date(openedAt.getTime() - LOOKBACK_MS), to: now };
 
@@ -59,7 +59,7 @@ export async function collectFacts(db: Queryable, incidentId: string, ledger: Ev
     const text = [issue.title, detail?.sample?.message, detail?.sample?.stackTrace].filter(Boolean).join("\n");
     issues.push(cited({ ...issue, service, isNew: isNew(issue), text }, ledger.add(describeIssue(service, issue, searched, detail))));
   }
-  if (issues.length === 0) ledger.add(describeNone("issue", service, `S1 reported no errors from ${range(searched)}. It may not report errors to Sentinel at all.`));
+  if (issues.length === 0) ledger.add(describeNone("issue", service, `SVC1 reported no errors from ${range(searched)}. It may not report errors to Sentinel at all.`));
 
   const begins = [failingSince, ...issues.filter((issue) => issue.isNew).map((issue) => issue.firstInRange)].filter((at): at is Date => at !== null && at <= openedAt);
   const onset = new Date(Math.min(openedAt.getTime(), ...begins.map((at) => at.getTime())));
@@ -83,7 +83,7 @@ export async function collectFacts(db: Queryable, incidentId: string, ledger: Ev
       const since = (await queries.getFailingSince(db, related.serviceId, related.openedAt)) ?? related.openedAt;
       incidents.push(cited({ ...related, service: known, since }, ledger.add(describeIncident(known, related, onset))));
     }
-    if (incidents.length === 0) ledger.add(describeNone("incident", null, `None of the services that S1 depends on had an incident from ${range(searched)}.`));
+    if (incidents.length === 0) ledger.add(describeNone("incident", null, `None of the services that SVC1 depends on had an incident from ${range(searched)}.`));
   }
 
   const pastCauses = (await queries.getPastCauses(db, incident, 2)).map((past) => cited(past, ledger.add(describePastCause(service, past))));

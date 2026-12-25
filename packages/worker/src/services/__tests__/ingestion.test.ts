@@ -33,7 +33,7 @@ const failure = (agoMs = 1000) => ({
 async function counts() {
   const { rows } = await pool.query(
     `SELECT (SELECT count(*) FROM checks)::int AS checks, (SELECT count(*) FROM incidents)::int AS incidents,
-            (SELECT count(*) FROM incident_events)::int AS events, (SELECT count(*) FROM jobs)::int AS jobs,
+            (SELECT count(*) FROM incident_events)::int AS events, (SELECT count(*) FROM jobs WHERE queue = 'notifications')::int AS jobs,
             (SELECT count(*) FROM notification_deliveries)::int AS deliveries`
   );
   return rows[0];
