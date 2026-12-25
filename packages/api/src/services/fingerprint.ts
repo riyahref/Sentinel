@@ -1,6 +1,6 @@
 import { createHash } from "crypto";
 
-/** Raise it with every change of the result, so old groups stay and new errors form new ones. */
+/** Raise it with every change of the result after a release, so old groups stay and new errors form new ones. */
 export const FINGERPRINT_VERSION = 1;
 
 const MAX_FRAMES = 2;
@@ -122,8 +122,13 @@ export function normalizeMessage(message: string): string {
     .replace(/\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s"'<>]+/gi, "<?>")
     .replace(/[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}/g, "<?>")
     .replace(/\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b/gi, "<?>")
-    // The name of a database constraint tells which rule was broken.
-    .replace(/\bconstraint "([^"\n\d]{1,63})"/g, "constraint $1")
+    // Names from the code or the schema, in fixed messages of Postgres, V8 and Node.js. They tell two bugs apart.
+    // One with a digit may be generated, and an absolute path depends on the server, so both are replaced below.
+    .replace(/\b(constraint|relation|column) "([^"\n\d]{1,63})"/g, "$1 $2")
+    .replace(/\((reading|setting) '([^'\n\d]{1,100})'\)/g, "($1 $2)")
+    .replace(/\bCannot (read|set) property '([^'\n\d]{1,100})' of\b/g, "Cannot $1 property $2 of")
+    // Without slashes, so the rule for paths leaves the name alone.
+    .replace(/\bCannot find (module|package) '(?![/\\]|[a-z]:)([^'\n\d]{1,214})'/gi, (_all, kind: string, name: string) => `Cannot find ${kind} ${name.replace(/\//g, ":")}`)
     // An apostrophe within a word, as in "can't", doesn't open a quotation.
     .replace(/"[^"\n]*"|(?<!\w)'[^'\n]*'(?!\w)|`[^`\n]*`/g, "<?>")
     .replace(/(?<![\w.<])(?:\/[\w.@+-]{1,255}){2,}/g, "<?>")

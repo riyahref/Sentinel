@@ -69,6 +69,41 @@ it.each([
   ["decade facade", "decade facade"],
 ])("normalises %j", (message, expected) => expect(normalizeMessage(message)).toBe(expected));
 
+it.each([
+  ["Cannot read properties of undefined (reading 'street')", "Cannot read properties of undefined (reading 'country')"],
+  ["Cannot set properties of null (setting 'street')", "Cannot set properties of null (setting 'country')"],
+  ["Cannot read property 'street' of undefined", "Cannot read property 'country' of undefined"],
+  ["Cannot set property 'street' of undefined", "Cannot set property 'country' of undefined"],
+  ['relation "carts" does not exist', 'relation "orders" does not exist'],
+  ['relation "shop.carts" does not exist', 'relation "shop.orders" does not exist'],
+  ['column "nickname" does not exist', 'column "avatar" does not exist'],
+  ['column "name" of relation "carts" does not exist', 'column "name" of relation "orders" does not exist'],
+  ["Cannot find module './mailer'", "Cannot find module 'sharp'"],
+  ["Cannot find module '@/lib/mail/send'", "Cannot find module '@/lib/mail/queue'"],
+  ["Cannot find module '../../lib/a'", "Cannot find module '../../lib/b'"],
+  ["Cannot find package '@shop/icons' imported from /srv/a/b.js", "Cannot find package 'marked' imported from /srv/a/b.js"],
+])("tells %j and %j apart", (a, b) => {
+  const load = "load (/app/src/a.ts:1:1)";
+  expect(value(a, load)).not.toBe(value(b, load));
+  expect(value(a, load)).toBe(value(a, "load (/app/src/a.ts:7:7)"));
+});
+
+it.each([
+  ["Cannot read properties of undefined (reading '0')", "Cannot read properties of undefined (reading '17')"],
+  ["Cannot read properties of undefined (reading 'user_81')", "Cannot read properties of undefined (reading 'user_9')"],
+  ["Cannot set properties of undefined (setting 'a1')", "Cannot set properties of undefined (setting 'b2')"],
+  ['relation "checks_2026_01" does not exist', 'relation "checks_2026_02" does not exist'],
+  ['column "day1" does not exist', 'column "day2" does not exist'],
+  ["Cannot find module './chunk-81.js'", "Cannot find module './chunk-9f.js'"],
+  ["Cannot find module '/srv/shop/dist/server.js'", "Cannot find module '/app/dist/server.js'"],
+  ["Cannot find module '/server.js'", "Cannot find module '/main.js'"],
+  ["Cannot find module 'C:\\shop\\server.js'", "Cannot find module 'D:\\work\\shop\\server.js'"],
+  ["Cannot find module '\\\\nas\\shop\\server.js'", "Cannot find module '\\\\backup\\server.js'"],
+  ["Cannot find module 'file:///srv/a.js'", "Cannot find module 'file:///app/a.js'"],
+  ["User 'anna' not found", "User 'ben' not found"],
+  ['Coupon "SPRING" has expired', 'Coupon "WINTER" has expired'],
+])("still groups %j and %j", (a, b) => expect(value(a)).toBe(value(b)));
+
 it("takes the type from the client, or else from the trace", () => {
   const type = (stackTrace: string | null, errorType?: string) => fingerprint({ message: "x", stackTrace, errorType }).errorType;
   expect(type("TypeError: x")).toBe("TypeError");
@@ -90,6 +125,7 @@ describe("Hostile text of 32,000 characters", () => {
   const pieces = [
     "a", "1", " ", "\t", "\n", "(", ")", ":", ":1", "/", "\\", ".", "-", "@", "a@", "a.", "'", "\"", "`", "' '", "0x", "f0", "<?>", "<?> ", "1.1.1.1:", "1, ", "code ", "a1", "/a", "ENOTFOUND ",
     "at ", "    at ", "at (", "at a (", "at a (/b", "    at a (/b.js:1:1)\n", "at async ", " [as ", "/src", "http://", "a://", "a@a.", "\u0000", "\ud800", "🎈",
+    "(reading '", "(reading 'a", "(setting 'a')", "Cannot read property '", "relation \"", "relation \"a\" ", "column \"a", "column ", "Cannot find module '", "Cannot find module './a", "Cannot find package ",
     "aaaaaaaa-aaaa-", "12345678-", "Error: ", "Error [", "node_modules/", "?", "\r\n",
   ];
   it.each(pieces)("%j repeated takes no longer than a normal error may", (piece) => {
