@@ -243,7 +243,7 @@ services:
 
   redis:
     <<: *service
-    image: redis:7-alpine
+    image: redis:8-alpine
     # noeviction: dropping a stream under memory pressure would lose check results without a trace.
     command: ["sh", "-c", 'exec redis-server --requirepass "$$REDISCLI_AUTH" --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction']
     environment:
