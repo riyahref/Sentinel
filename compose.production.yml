@@ -45,7 +45,7 @@ services:
   # Renews certificates from Let's Encrypt. Enabled by COMPOSE_PROFILES=letsencrypt.
   certbot:
     <<: *service
-    image: certbot/certbot:v2.11.0
+    image: certbot/certbot:v5.12.1
     profiles: [letsencrypt]
     entrypoint: ["/bin/sh", "-c", "while :; do certbot renew --quiet --webroot -w /var/www/certbot; sleep 12h; done"]
     volumes:
