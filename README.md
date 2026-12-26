@@ -37,7 +37,7 @@ flowchart LR
 | `packages/shared` | Shared types, schemas and stream names. |
 | `packages/platform` | Stream consumer, job queue, incident lifecycle, metrics server, the HTTP client that refuses internal addresses, and the shared logger. |
 | `packages/sentinel-sdk` | Express error middleware that reports errors to Sentinel. |
-| `apps/dashboard` | Next.js dashboard: service health, latency, errors and incidents. |
+| `apps/dashboard` | Public home page at `/`, and the dashboard behind the sign-in: service health, latency, errors and incidents. |
 
 A few design choices:
 - **Redis Streams with consumer groups** decouple collection from evaluation, so the worker can restart without losing results. Another worker takes over what a dead one had read, and what nobody can handle goes to a dead-letter stream.
@@ -63,7 +63,7 @@ cp .env.example .env          # works as it is; SLACK_WEBHOOK_URL is optional
 docker compose up --build
 ```
 
-- Dashboard: http://localhost:3001
+- Home page: http://localhost:3001, and the dashboard at http://localhost:3001/overview
 - API: http://localhost:3000
 
 On first start the API runs migrations and creates an admin account, `admin@sentinel.local`, with a generated password that it prints once: `docker compose logs api`. To choose your own, set `SENTINEL_ADMIN_EMAIL` and `SENTINEL_ADMIN_PASSWORD` (at least 12 characters) before the first start.

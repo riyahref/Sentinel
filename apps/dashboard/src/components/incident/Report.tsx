@@ -27,13 +27,13 @@ export function ReportText({ report, evidence }: { report: Report; evidence: Evi
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xl font-semibold leading-snug">{report.category === "insufficient_evidence" ? "No cause found" : `Likely cause: ${CAUSES[report.category]}`}</p>
+        <p className="text-2xl font-light leading-snug">{report.category === "insufficient_evidence" ? "No cause found" : `Likely cause: ${CAUSES[report.category]}`}</p>
         <p className="mt-0.5 text-sm text-muted">Confidence: {report.confidence}</p>
         <p className="mt-3 max-w-[68ch] whitespace-pre-wrap break-words">{report.summary}</p>
       </div>
 
       {report.nextSteps.length > 0 && (
-        <div className="rounded-md bg-accent-soft p-4">
+        <div className="rounded-md border border-line bg-sunken p-4">
           <h3 className="font-semibold">What to do next</h3>
           <ol className="mt-2 list-decimal space-y-2 pl-5 marker:font-semibold">
             {report.nextSteps.map((step, n) => (

@@ -51,7 +51,7 @@ export function ServiceList({ services, incidents, history, historyFailed, isLoa
   return (
     <section aria-label="Services">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <h2 className="mr-auto text-lg font-semibold">Services</h2>
+        <h2 className="mr-auto text-lg font-medium">Services</h2>
         <button type="button" onClick={onRefresh} disabled={isLoading} aria-busy={isLoading} className="flex min-h-[32px] items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-muted hover:bg-sunken hover:text-ink">
           <RotateCw aria-hidden className="h-3.5 w-3.5" />
           Refresh
@@ -78,7 +78,7 @@ export function ServiceList({ services, incidents, history, historyFailed, isLoa
               type="button"
               aria-pressed={filter === value}
               onClick={() => setFilter(value)}
-              className={`min-h-[32px] rounded-md px-2.5 text-[13px] ${filter === value ? "bg-accent-soft font-semibold text-accent-ink" : "font-medium text-muted hover:bg-sunken hover:text-ink"}`}
+              className={`min-h-[32px] rounded-md px-2.5 text-[13px] ${filter === value ? "bg-sunken font-semibold text-ink" : "font-medium text-muted hover:bg-sunken hover:text-ink"}`}
             >
               {label} <span className={filter === value ? "" : "opacity-90"}>{count}</span>
             </button>

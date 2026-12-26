@@ -5,24 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut, Menu, Search, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { Brand } from "./Brand";
 import { LiveStatus } from "./LiveStatus";
-import { ThemeSwitch } from "./ThemeSwitch";
 import { PAGES } from "./pages";
-
-function Brand() {
-  return (
-    <Link href="/" className="inline-flex items-center gap-2 text-base font-bold tracking-tight">
-      {/* Three days: good, good, and one that needs a look. */}
-      <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4">
-        <rect x="0" y="0" width="4" height="16" rx="1" fill="var(--ink)" />
-        <rect x="6" y="0" width="4" height="16" rx="1" fill="var(--ink)" />
-        <rect x="12" y="0" width="4" height="7" rx="1" fill="var(--accent-ink)" />
-        <rect x="12" y="9" width="4" height="7" rx="1" fill="var(--ink)" />
-      </svg>
-      Sentinel
-    </Link>
-  );
-}
 
 function PageLinks({ onOpen }: { onOpen?: () => void }) {
   const path = usePathname() ?? "/";
@@ -62,9 +47,6 @@ function Account() {
         <LogOut aria-hidden className="h-[18px] w-[18px]" />
         Sign out
       </button>
-      <div className="px-3">
-        <ThemeSwitch />
-      </div>
     </div>
   );
 }
@@ -73,7 +55,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
   return (
     <div className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-surface px-3 py-5 lg:flex">
       <div className="flex items-center justify-between px-3">
-        <Brand />
+        <Brand href="/overview" />
         <LiveStatus />
       </div>
       <button type="button" onClick={onSearch} className="mt-5 flex min-h-[38px] items-center gap-2 rounded-md border border-edge px-3 text-sm text-muted hover:bg-sunken">
@@ -104,7 +86,7 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
   return (
     <div onKeyDown={closeOnEscape} className="sticky top-0 z-20 border-b border-line bg-surface lg:hidden">
       <div className="flex h-14 items-center gap-1 px-4 md:px-6">
-        <Brand />
+        <Brand href="/overview" />
         <span className="ml-auto mr-2">
           <LiveStatus />
         </span>
@@ -124,7 +106,7 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
         </button>
       </div>
       {isOpen && (
-        <div id="menu" className="animate-appear absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] space-y-4 overflow-y-auto border-b border-line bg-surface px-3 py-4 shadow-lg md:px-5">
+        <div id="menu" className="animate-appear absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] space-y-4 overflow-y-auto border-b border-line bg-surface px-3 py-4 md:px-5">
           <nav aria-label="Main">
             <PageLinks onOpen={() => setIsOpen(false)} />
           </nav>

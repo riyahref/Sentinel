@@ -82,7 +82,7 @@ export default function IncidentsPage() {
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-semibold leading-tight tracking-tight sm:text-[30px]">Incidents</h1>
+          <h1 className="title">Incidents</h1>
           <p className="mt-1.5 text-muted">An incident opens when an alert rule is broken, and resolves when the service is healthy again.</p>
         </div>
         <div role="group" aria-label="Show" className="flex gap-1.5">
@@ -92,7 +92,7 @@ export default function IncidentsPage() {
               type="button"
               aria-pressed={filter === value}
               onClick={() => choose(value)}
-              className={`min-h-[36px] rounded-md px-3 text-sm ${filter === value ? "bg-accent-soft font-semibold text-accent-ink" : "font-medium text-muted hover:bg-sunken hover:text-ink"}`}
+              className={`min-h-[36px] rounded-md px-3 text-sm ${filter === value ? "bg-sunken font-semibold text-ink" : "font-medium text-muted hover:bg-sunken hover:text-ink"}`}
             >
               {label}
             </button>

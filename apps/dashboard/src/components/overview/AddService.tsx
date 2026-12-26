@@ -24,7 +24,7 @@ export function AddService({ onClose, onAdded }: { onClose: () => void; onAdded:
     return (
       <Modal title="Service added" onClose={onClose}>
         <div className="space-y-4 p-5 sm:p-6">
-          <h2 className="text-lg font-semibold">{name} is being checked</h2>
+          <h2 className="text-lg font-medium">{name} is being checked</h2>
           <p className="text-sm text-muted">
             This is its API key, for reporting errors from your application. Save it now: it is not shown again. You don&apos;t need it for the checks.
           </p>

@@ -3,42 +3,39 @@
 @tailwind utilities;
 
 /*
- * The only place with colours. light-dark() picks the first or second one by `color-scheme`, which follows the
- * system unless somebody chose a theme: that sets data-theme, see src/lib/theme.ts.
- * Green, amber and red mean status and nothing else. The accent marks what can be pressed.
+ * The only place with colours. Lime marks what can be pressed and highlighted words, and never a status. A status is
+ * teal, amber, red or grey, and always comes with a text or an icon. The three colours of the art mean nothing.
  */
 @layer base {
   :root {
-    color-scheme: light dark;
-
-    --canvas: light-dark(#f5f7f6, #111514);
-    --surface: light-dark(#ffffff, #191e1d);
-    --sunken: light-dark(#ebefed, #222927);
-    --line: light-dark(#dce2df, #2c3432);
-    /* Around fields and buttons, where the edge itself has to be seen. */
-    --edge: light-dark(#7e8a85, #6c7975);
-    --ink: light-dark(#17201d, #e7ecea);
-    --muted: light-dark(#54605b, #a0aca8);
-
-    --accent: light-dark(#3446bf, #a3b0ff);
-    --on-accent: light-dark(#ffffff, #12162e);
-    --accent-ink: light-dark(#3446bf, #a9b5ff);
-    --accent-soft: light-dark(#e6e9fa, #262c4a);
-
-    --ok: light-dark(#1b7049, #74cda1);
-    --ok-fill: light-dark(#62ab87, #46906c);
-    --warn: light-dark(#875000, #efb64f);
-    --warn-fill: light-dark(#d68400, #e3a02c);
-    --warn-soft: light-dark(#fbf0dc, #33291a);
-    --bad: light-dark(#b0241c, #ff978d);
-    --bad-fill: light-dark(#cf3428, #f2645a);
-    --bad-soft: light-dark(#fbe9e7, #3a201e);
-  }
-  :root[data-theme="light"] {
-    color-scheme: light;
-  }
-  :root[data-theme="dark"] {
     color-scheme: dark;
+
+    --canvas: #000000;
+    --surface: #0e1211;
+    --sunken: #171d1b;
+    --line: #2a322f;
+    /* Around fields and buttons, where the edge itself has to be seen. */
+    --edge: #65726c;
+    --ink: #f2f5f3;
+    --muted: #9ba8a2;
+
+    --accent: #7df06a;
+    --on-accent: #041006;
+    --accent-ink: #7df06a;
+    --accent-soft: #1d2623;
+
+    --ok: #74bfb4;
+    --ok-fill: #3d857c;
+    --warn: #efb45b;
+    --warn-fill: #e0a03a;
+    --warn-soft: #2a2114;
+    --bad: #ff8d83;
+    --bad-fill: #f0574c;
+    --bad-soft: #2d1715;
+
+    --art-1: #7df06a;
+    --art-2: #f4d35e;
+    --art-3: #4fd8d0;
   }
 
   body {
@@ -56,11 +53,22 @@
     border-radius: 4px;
   }
   dialog::backdrop {
-    background: rgb(8 12 11 / 0.55);
+    background: rgb(0 0 0 / 0.72);
   }
 }
 
 @layer components {
+  .title {
+    @apply font-light;
+    font-size: 28px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  @media (min-width: 640px) {
+    .title {
+      font-size: 34px;
+    }
+  }
   .panel {
     @apply bg-surface border border-line rounded-lg;
   }
@@ -78,15 +86,15 @@
     @apply opacity-60 cursor-not-allowed;
   }
   .btn-primary, .btn-primary:hover:not(:disabled) {
-    @apply bg-accent border-accent text-accent-on;
+    @apply bg-accent border-accent text-accent-on rounded-full px-4;
   }
   .btn-primary:hover:not(:disabled) {
     filter: brightness(1.08);
   }
   .btn-danger, .btn-danger:hover:not(:disabled) {
-    background: light-dark(#b0241c, #ff978d);
+    background: #ff978d;
     border-color: transparent;
-    color: light-dark(#ffffff, #2b0b08);
+    color: #2b0b08;
   }
   .btn-icon {
     @apply px-0 w-[38px];

@@ -28,7 +28,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-40 flex justify-center">
         {toast && (
-          <p key={toast.id} className="animate-rise flex items-center gap-2 rounded-md bg-ink px-4 py-2.5 text-sm font-medium text-canvas shadow-lg">
+          <p key={toast.id} className="animate-rise flex items-center gap-2 rounded-md bg-ink px-4 py-2.5 text-sm font-medium text-canvas">
             {toast.tone === "ok" ? <Check aria-hidden className="h-4 w-4 shrink-0" /> : <TriangleAlert aria-hidden className="h-4 w-4 shrink-0" />}
             {toast.text}
           </p>

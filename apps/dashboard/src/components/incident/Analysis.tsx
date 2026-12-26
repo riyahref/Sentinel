@@ -139,7 +139,7 @@ export function Analysis({
     <section aria-label="Analysis" className="panel">
       <div className="space-y-5 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Why it happened</h2>
+          <h2 className="text-lg font-medium">Why it happened</h2>
           {canEdit && (
             <button type="button" onClick={() => void change(() => startInvestigation(incident.id), "Investigation started")} disabled={busy || isActive} aria-busy={busy} className="btn btn-small">
               <Search aria-hidden className="h-3.5 w-3.5" />

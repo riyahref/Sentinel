@@ -107,13 +107,13 @@ export const UptimeStrip = memo(function UptimeStrip({ name, from, counts, pitch
       {active !== null && (
         <span
           aria-hidden
-          className="pointer-events-none absolute bottom-full z-10 mb-2 w-max rounded-md bg-ink px-3 py-2 text-left text-[13px] leading-5 text-canvas shadow-lg"
+          className="pointer-events-none absolute bottom-full z-10 mb-2 w-max rounded-md border border-edge bg-sunken px-3 py-2 text-left text-[13px] leading-5 text-ink"
           // Near an edge of the strip the box moves inwards, so it never leaves the screen.
           style={{ left: center, transform: `translateX(${-(center / width) * 100}%)` }}
         >
           <span className="block font-semibold">{dayName(from, active, count)}</span>
           <span className="block">{day.uptime}</span>
-          <span className="block opacity-80">{day.checks}</span>
+          <span className="block text-muted">{day.checks}</span>
         </span>
       )}
     </span>

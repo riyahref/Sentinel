@@ -45,7 +45,7 @@ export const ServiceRow = memo(function ServiceRow({ service, incident, counts, 
   const uptime = formatUptimeShort(service.uptime["30d"]);
   const response = service.uptime["24h"] === null || !service.latency ? "–" : formatMs(service.latency.p50);
   return (
-    <div className={`group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 px-4 py-3 md:min-h-[62px] md:gap-x-5 md:py-2 ${ROW_GRID}`}>
+    <div className={`group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 px-4 py-3 md:min-h-[54px] md:gap-x-5 md:py-1.5 ${ROW_GRID}`}>
       {changes > 0 && <span key={changes} aria-hidden className={`animate-highlight pointer-events-none absolute inset-0 ${tone === "ok" ? "bg-accent-soft" : tone === "warn" ? "bg-warn-soft" : tone === "bad" ? "bg-bad-soft" : "bg-sunken"}`} />}
       <div className="relative flex min-w-0 items-center gap-3">
         <StatusIcon tone={tone} />

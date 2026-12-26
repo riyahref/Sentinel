@@ -44,7 +44,7 @@ export function Modal({
         event.preventDefault();
         onClose();
       }}
-      className={`animate-rise m-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-line bg-surface p-0 text-ink shadow-2xl ${className}`}
+      className={`animate-rise m-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-line bg-surface p-0 text-ink ${className}`}
     >
       {children}
     </dialog>,
@@ -88,7 +88,7 @@ export function Dialog({
   return (
     <Modal title={title} onClose={() => !busy && onClose()}>
       <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-6">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="text-lg font-medium">{title}</h2>
         {children}
         {error && (
           <p role="alert" className="text-sm font-medium text-bad">

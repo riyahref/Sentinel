@@ -34,7 +34,7 @@ export function OpenIncidents({ incidents }: { incidents: IncidentOverview[] }) 
   if (incidents.length === 0) return null;
   return (
     <section aria-label="Open incidents">
-      <h2 className="text-lg font-semibold">{incidents.length === 1 ? "Open incident" : `${incidents.length} open incidents`}</h2>
+      <h2 className="text-lg font-medium">{incidents.length === 1 ? "Open incident" : `${incidents.length} open incidents`}</h2>
       <ul className="panel mt-3 divide-y divide-line">
         {incidents.map((incident, n) => (
           <li key={incident.id} className="animate-appear group relative flex flex-col gap-x-6 gap-y-3 p-4 sm:flex-row sm:items-center">

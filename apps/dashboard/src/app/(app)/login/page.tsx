@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { Block } from "@/components/art/Block";
 import { useAuth } from "@/context/AuthContext";
 import { messageOf } from "@/lib/format";
 import { useTitle } from "@/lib/hooks";
@@ -27,7 +28,8 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center py-12">
-      <h1 className="text-[26px] font-semibold leading-tight tracking-tight">Sign in to Sentinel</h1>
+      <Block height={60} className="mb-7 w-20" />
+      <h1 className="title">Sign in to Sentinel</h1>
       <p className="mt-1.5 text-muted">See whether your services work, and why not.</p>
       <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
         <label className="label">

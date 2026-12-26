@@ -100,7 +100,7 @@ function DeleteDialog({ service, onClose }: { service: Service; onClose: () => v
 
   const remove = async () => {
     await deleteService(service.id);
-    router.push("/");
+    router.push("/overview");
   };
 
   return (

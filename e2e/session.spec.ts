@@ -27,7 +27,7 @@ async function expireToken(page: Page) {
 }
 
 test("the login form holds no default credentials", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.locator("input[type=email]")).toHaveValue("");
   await expect(page.locator("input[type=password]")).toHaveValue("");
@@ -52,7 +52,7 @@ test("signs in, stays signed in after a reload, and signs out for good", async (
   await expect(page).toHaveURL(/\/login$/);
   // The old cookie is worthless even for someone who kept a copy.
   await context.addCookies([cookie]);
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page).toHaveURL(/\/login$/);
 });
 
@@ -77,7 +77,7 @@ test("parallel 401s cause one refresh, and every request succeeds afterwards", a
 test("two tabs reloading together both stay signed in", async ({ page, context }) => {
   await signIn(page);
   const second = await context.newPage();
-  await second.goto("/");
+  await second.goto("/overview");
   for (let round = 0; round < 3; round++) {
     await Promise.all([page.reload(), second.reload()]);
     await expect(services(page)).toBeVisible();

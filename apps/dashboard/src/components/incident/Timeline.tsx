@@ -72,7 +72,7 @@ export function Timeline({ incident }: { incident: IncidentDetail }) {
   const entries = timelineOf(incident);
   return (
     <section aria-label="Timeline">
-      <h2 className="text-lg font-semibold">Timeline</h2>
+      <h2 className="text-lg font-medium">Timeline</h2>
       {entries.length === 0 ? (
         <p className="mt-2 text-sm text-muted">Nothing was recorded for this older incident.</p>
       ) : (

@@ -58,7 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (user === null && !onLoginPage) router.replace("/login");
-    if (user && onLoginPage) router.replace("/");
+    if (user && onLoginPage) router.replace("/overview");
   }, [user, onLoginPage, router]);
 
   const login = useCallback(async (email: string, password: string) => {

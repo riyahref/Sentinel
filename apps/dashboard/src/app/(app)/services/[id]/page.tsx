@@ -106,7 +106,7 @@ export default function ServiceDetailPage() {
     return (
       <div className="panel p-12 rounded-lg text-center">
         <h2 className="text-xl font-bold text-ink mb-2">Service Not Found</h2>
-        <Link href="/" className="text-sm text-accent-ink hover:underline">
+        <Link href="/overview" className="text-sm text-accent-ink hover:underline">
           Return to Services Overview
         </Link>
       </div>
@@ -140,7 +140,7 @@ export default function ServiceDetailPage() {
       {/* Navigation & Header */}
       <div>
         <Link
-          href="/"
+          href="/overview"
           className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-ink transition-colors mb-4"
         >
           <ArrowLeft className="w-4 h-4" />

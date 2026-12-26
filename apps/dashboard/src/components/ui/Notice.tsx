@@ -1,4 +1,5 @@
 import React from "react";
+import { Block } from "@/components/art/Block";
 import { RotateCw, TriangleAlert } from "lucide-react";
 
 /** Something didn't load. Says what, and offers to try again. */
@@ -22,6 +23,7 @@ export function ErrorNotice({ title, message, onRetry }: { title: string; messag
 export function EmptyNotice({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="panel animate-appear px-5 py-10 text-center">
+      <Block height={44} className="mx-auto mb-4 w-16" />
       <p className="font-semibold">{title}</p>
       {children && <div className="mx-auto mt-1 max-w-md text-sm text-muted">{children}</div>}
     </div>

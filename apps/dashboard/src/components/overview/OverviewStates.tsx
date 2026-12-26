@@ -11,7 +11,7 @@ export function OverviewSkeleton() {
       <Skeleton className="mt-12 h-7 w-28" />
       <div className="panel mt-[60px] divide-y divide-line">
         {Array.from({ length: 6 }, (_, n) => (
-          <div key={n} className="flex flex-wrap items-center gap-x-6 gap-y-2.5 px-4 py-3 md:h-[62px]">
+          <div key={n} className="flex flex-wrap items-center gap-x-6 gap-y-2.5 px-4 py-3 md:h-[54px]">
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-[26px] w-full md:ml-auto md:w-[178px]" />
             <Skeleton className="hidden h-5 w-56 md:block" />
@@ -32,7 +32,7 @@ const STEPS = [
 export function FirstSteps({ onAdd }: { onAdd: (() => void) | null }) {
   return (
     <div className="animate-appear max-w-xl py-4 lg:py-10">
-      <h1 className="text-[28px] font-semibold leading-tight tracking-tight">Nothing is being checked yet</h1>
+      <h1 className="title">Nothing is being checked yet</h1>
       <p className="mt-2 text-muted">Sentinel calls your services regularly, tells you when one fails, and helps to find out why.</p>
       <ol className="mt-8 space-y-6">
         {STEPS.map(([title, text], n) => (
