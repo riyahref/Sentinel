@@ -116,6 +116,7 @@ New socket event: `incident:changed` with `{ incidentId, serviceId, status }`.
 
 | Endpoint | Auth | Contract |
 |---|---|---|
+| `GET /v1/services/daily` | viewer | `{ from, days: 30, services: [{ id, total: number[], ok: number[] }] }`: the exact numbers of checks and successful checks of every service per day in UTC, oldest first. The last entry is today, so far. A `total` of 0 means that no check ran. Added for the redesign of the dashboard |
 | `GET /v1/services/:id/metrics?range=24h\|7d\|30d` | viewer | `{ range, uptime, coverage, latency: { p50, p95, p99, estimated }, series: [{ t, total, ok, p95 }] }`, at most 362 points, one per 5 minutes, 30 minutes or 2 hours. Default `24h`. Uptime and numbers of checks are exact. Percentiles are exact for `24h` and `estimated: true` otherwise. They and `uptime` are null without checks |
 | `GET /v1/services/:id/slo` (not built) | viewer | `{ objective, windowDays, actual, coverage, budgetRemaining, burnRate: { "1h", "6h" } }`; 404 if not set |
 | `PUT /v1/services/:id/slo` (not built) | admin | `{ objective: 0.9 to below 1, windowDays: 7\|28\|30 }`; creates or replaces. 400 on the burn-rate rule when it could never fire |

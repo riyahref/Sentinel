@@ -64,3 +64,48 @@ export async function getDays(serviceId: string, days: number, stepSeconds: numb
   );
   return rows;
 }
+
+export interface DayRow {
+  service_id: string;
+  /** Start of the day in UTC. */
+  day: Date;
+  total: number;
+  ok: number;
+}
+
+/**
+ * The checks of each service per day in UTC, for today and the days before it. Days without checks have no row.
+ * As in getDays, a day counts from its daily row only when it has one, which says that it was verified. Today
+ * and every other day come from the raw checks, which are read for all services together.
+ */
+export async function getDailyCounts(days: number): Promise<DayRow[]> {
+  const first = `${TODAY} - ($1::int - 1) * interval '24 hours'`;
+  const { rows } = await pool.query<DayRow>(
+    `WITH verified AS MATERIALIZED (
+       SELECT service_id, bucket AS day, total, ok FROM check_rollups_1d WHERE bucket >= ${first} AND bucket < ${TODAY}
+     ), unverified AS MATERIALIZED (
+       SELECT s.id AS service_id, day FROM services s CROSS JOIN generate_series(${first}, ${TODAY}, interval '24 hours') AS d (day)
+       WHERE NOT EXISTS (SELECT 1 FROM verified v WHERE v.service_id = s.id AND v.day = d.day)
+     )
+     SELECT service_id, day, total, ok FROM verified WHERE total > 0
+     UNION ALL
+     SELECT u.service_id, u.day, raw.total, raw.ok
+     FROM (SELECT DISTINCT day FROM unverified) days
+     CROSS JOIN LATERAL (
+       SELECT service_id, count(*)::int AS total, (count(*) FILTER (WHERE success))::int AS ok FROM checks
+       WHERE service_id = ANY(ARRAY(SELECT w.service_id FROM unverified w WHERE w.day = days.day))
+         AND checked_at >= days.day AND checked_at < days.day + interval '24 hours'
+       GROUP BY service_id
+     ) raw
+     JOIN unverified u ON u.service_id = raw.service_id AND u.day = days.day`,
+    [days]
+  );
+  return rows;
+}
+
+export async function listServiceIds(): Promise<{ ids: string[]; today: Date }> {
+  const { rows } = await pool.query<{ ids: string[]; today: Date }>(
+    `SELECT coalesce(array_agg(id ORDER BY created_at DESC, id), '{}') AS ids, ${TODAY} AS today FROM services`
+  );
+  return rows[0];
+}

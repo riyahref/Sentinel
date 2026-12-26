@@ -106,6 +106,85 @@ describe("Numbers of checks", () => {
   });
 });
 
+describe("GET /v1/services/daily", () => {
+  const DAYS = 30;
+  /** What the endpoint has to answer, counted without the database. */
+  function expected(checks: Check[], now = Date.now()) {
+    const first = (Math.floor(now / DAY) - DAYS + 1) * DAY;
+    const count = (matches: (check: Check) => boolean) =>
+      Array.from({ length: DAYS }, (_, n) => checks.filter((check) => Math.floor((check.at - first) / DAY) === n && matches(check)).length);
+    return { total: count(() => true), ok: count(({ success }) => success) };
+  }
+  const someChecks = (now: number) => {
+    const first = (Math.floor(now / DAY) - DAYS + 1) * DAY;
+    // On both sides of the first and last midnight, and at random times, also before the window.
+    const edges = [first - 1, first, first + 1, midnight() - 1, midnight(), now - 1];
+    const times = [...new Set([...edges, ...Array.from({ length: 300 }, () => now - Math.floor(Math.random() * 33 * DAY))])];
+    return times.map((at) => ({ at, success: Math.random() < 0.7, latency: 5 }));
+  };
+
+  it("counts every check of each service on its day, whichever days are verified", async () => {
+    const now = Date.now();
+    const all = Array.from({ length: 33 }, (_, n) => n + 1);
+    const services = [];
+    for (const verified of [[], all, all.filter((day) => day % 2 === 0), all.slice(1), [1]]) {
+      const id = await addService();
+      const checks = someChecks(now);
+      await addChecks(id, checks);
+      await verify(id, verified);
+      services.push({ id, ...expected(checks, now) });
+    }
+    const { status, body } = await get("/v1/services/daily");
+    expect(status).toBe(200);
+    expect(body.from).toBe(new Date(midnight() - 29 * DAY).toISOString().slice(0, 10));
+    expect(body.days).toBe(DAYS);
+    const byId = (list: { id: string }[]) => [...list].sort((a, b) => a.id.localeCompare(b.id));
+    expect(byId(body.services)).toEqual(byId(services));
+  });
+
+  it("reads verified days from their daily rows, and today from the raw checks", async () => {
+    const id = await addService();
+    const checks = [{ at: midnight() - 3 * DAY, success: false, latency: 5 }, { at: Date.now() - 1, success: true, latency: 5 }];
+    await addChecks(id, checks);
+    await verify(id, all30());
+    // As after the retention. Only today still has its checks.
+    await pool.query("DELETE FROM checks WHERE checked_at < $1", [new Date(midnight())]);
+    const [service] = (await get("/v1/services/daily")).body.services;
+    expect(service).toEqual({ id, ...expected(checks) });
+    expect(service.total[26]).toBe(1);
+    expect(service.ok[26]).toBe(0);
+    expect(service.total[29]).toBe(1);
+  });
+
+  it("adds a late check to a day that is verified already", async () => {
+    const id = await addService();
+    await addChecks(id, [{ at: midnight() - 2 * DAY, success: true, latency: 5 }]);
+    await verify(id, [2]);
+    await addChecks(id, [{ at: midnight() - 2 * DAY + MINUTE, success: false, latency: 5 }]);
+    await verify(id, [2]);
+    const [service] = (await get("/v1/services/daily")).body.services;
+    expect([service.total[27], service.ok[27]]).toEqual([2, 1]);
+  });
+
+  it("shows a service without checks as no data, and nothing without services", async () => {
+    expect((await get("/v1/services/daily")).body.services).toEqual([]);
+    const id = await addService("1 minute");
+    await verify(id, [1, 2]);
+    expect((await get("/v1/services/daily")).body.services).toEqual([{ id, total: Array(DAYS).fill(0), ok: Array(DAYS).fill(0) }]);
+  });
+
+  it("is open to viewers, gives them no address, and is closed to everyone else", async () => {
+    await addService();
+    const viewer = await get("/v1/services/daily", (await signInAs("viewer")).headers);
+    expect(viewer.status).toBe(200);
+    expect(Object.keys(viewer.body.services[0])).toEqual(["id", "total", "ok"]);
+    expect((await get("/v1/services/daily", (await signInAs("admin")).headers)).body).toEqual(viewer.body);
+    expect((await request(app).get("/v1/services/daily")).status).toBe(401);
+  });
+
+  const all30 = () => Array.from({ length: 30 }, (_, n) => n + 1);
+});
+
 describe("GET /v1/services/:id/metrics", () => {
   it("gives exact percentiles for 24 hours, and a point every 5 minutes", async () => {
     const serviceId = await addService();
