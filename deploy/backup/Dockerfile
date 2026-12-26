@@ -1,5 +1,5 @@
 # Tools for backups and restores, so nothing has to be installed on the server.
-FROM alpine:3.22
+FROM alpine:3.25
 
 RUN apk add --no-cache postgresql16-client age rclone
 
