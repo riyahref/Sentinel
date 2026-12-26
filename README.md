@@ -45,6 +45,15 @@ A few design choices:
 - **API keys are stored as SHA-256 hashes**. The plaintext key is shown once. A service can have several, so keys can be replaced without a gap.
 - **Rules are small, pure functions**, unit-tested without a database (`packages/worker/src/rules`).
 
+## Look around first
+
+```bash
+npm run demo             # http://localhost:4310, needs only Docker and Node
+npm run demo:remove      # removes the demo and nothing else
+```
+
+Twelve invented services with 30 days of history, one of them failing now. It prints the accounts to sign in with. It has no way to the internet, so nothing leaves your computer.
+
 ## Quick start (Docker)
 
 ```bash

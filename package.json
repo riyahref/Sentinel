@@ -20,6 +20,8 @@
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test:support && npm test --workspaces --if-present",
     "test:support": "jest -c test-support/jest.config.js",
+    "demo": "node scripts/demo.js up",
+    "demo:remove": "node scripts/demo.js remove",
     "test:stack": "node scripts/stack-test.js",
     "test:infra:up": "node scripts/test-infra.js up",
     "test:infra:down": "node scripts/test-infra.js down",
