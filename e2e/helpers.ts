@@ -27,5 +27,11 @@ export async function submitLogin(page: Page, account: Account = takeAccount("ad
   await page.locator("input[type=email]").fill(account.email);
   await page.locator("input[type=password]").fill(account.password);
   await page.getByRole("button", { name: /sign in/i }).click();
-  await expect(page.getByRole("heading", { name: "Service Health & Monitoring" })).toBeVisible();
+  await expect(services(page)).toBeVisible();
 }
+
+/** The list on the overview, which only signed-in people see. */
+export const services = (page: Page) => page.getByRole("region", { name: "Services" });
+
+/** The open incidents above the list link to the same service names. */
+export const serviceLink = (page: Page, name: string) => services(page).getByRole("link", { name });

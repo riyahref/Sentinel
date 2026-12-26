@@ -1,7 +1,6 @@
 import { Page, expect, test } from "@playwright/test";
-import { signIn, submitLogin } from "./helpers";
+import { serviceLink, services, signIn, submitLogin } from "./helpers";
 
-const services = (page: Page) => page.getByRole("heading", { name: "Service Health & Monitoring" });
 const REFRESH = "**/v1/auth/refresh";
 
 /** Counts refresh requests from now on. */
@@ -49,7 +48,7 @@ test("signs in, stays signed in after a reload, and signs out for good", async (
   const [cookie] = await context.cookies(new URL("/v1/auth/refresh", page.url()).href);
   expect(cookie).toMatchObject({ name: "sentinel_refresh", httpOnly: true, secure: true, sameSite: "Strict", path: "/v1/auth" });
 
-  await page.getByTitle("Sign Out").click();
+  await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   // The old cookie is worthless even for someone who kept a copy.
   await context.addCookies([cookie]);
@@ -59,7 +58,7 @@ test("signs in, stays signed in after a reload, and signs out for good", async (
 
 test("parallel 401s cause one refresh, and every request succeeds afterwards", async ({ page }) => {
   await signIn(page);
-  const link = page.getByRole("link", { name: "Unreachable" });
+  const link = serviceLink(page, "Unreachable");
   await expect(link).toBeVisible();
   await expireToken(page);
   const refreshes = countRefreshes(page);
@@ -97,7 +96,7 @@ test("an API outage doesn't sign anyone out, an ended session does", async ({ pa
 
   await page.route(REFRESH, (route) => route.fulfill({ status: 401, json: { error: { code: "UNAUTHORIZED", message: "ended" } } }));
   await expireToken(page);
-  await page.getByTitle("Refresh Services").click();
+  await page.getByRole("button", { name: "Refresh" }).click();
   await expect(page).toHaveURL(/\/login$/);
 });
 
@@ -120,7 +119,7 @@ test("a slow 401 from before the login doesn't end the new session", async ({ pa
   // The token must still be there as well: without it this request would need another refresh.
   const refreshes = countRefreshes(page);
   const reload = page.waitForResponse((response) => new URL(response.url()).pathname === "/v1/services");
-  await page.getByTitle("Refresh Services").click();
+  await page.getByRole("button", { name: "Refresh" }).click();
   expect((await reload).status()).toBe(200);
   expect(refreshes).toEqual([]);
   await expect(services(page)).toBeVisible();
@@ -146,26 +145,30 @@ test("live updates change the page, and return with a new token after the server
   await signIn(page);
 
   // The stack test's service is checked every 5 seconds.
-  const card = page
-    .locator(".glass-card")
+  const lastCheck = services(page)
+    .getByRole("listitem")
     .filter({ has: page.getByRole("link", { name: "Unreachable" }) })
-    .getByText(/^Last check:/)
-    .locator("..");
-  await expect(card).toHaveText(/\d/);
+    .getByTestId("last-check")
+    .locator("time");
+  await expect(lastCheck).toHaveAttribute("datetime", /\d/);
   const waitForLiveChange = async () => {
     let loads = 0;
     const count = (request: { url(): string }) => void (new URL(request.url()).pathname === "/v1/services" && loads++);
     page.on("request", count);
-    const before = await card.innerText();
-    await expect(card).not.toHaveText(before, { useInnerText: true, timeout: 30_000 });
+    // Not the text: "5 s ago" changes by itself.
+    const before = (await lastCheck.getAttribute("datetime"))!;
+    await expect(lastCheck).not.toHaveAttribute("datetime", before, { timeout: 30_000 });
     page.off("request", count);
     expect(loads).toBe(0);
   };
   await waitForLiveChange();
   expect(tokens).toHaveLength(1);
 
+  // What happened in between was missed, so the page loads everything once more.
+  const reload = page.waitForResponse((response) => new URL(response.url()).pathname === "/v1/services");
   endConnection = true;
   await expect.poll(() => tokens.length, { timeout: 30_000 }).toBe(2);
   expect(tokens[1]).not.toBe(tokens[0]);
+  expect((await reload).status()).toBe(200);
   await waitForLiveChange();
 });

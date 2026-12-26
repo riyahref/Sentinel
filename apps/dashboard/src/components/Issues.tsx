@@ -42,13 +42,13 @@ export function Issues({ serviceId, reloadOn }: { serviceId: string; reloadOn: u
   }, [load, reloadOn]);
 
   return (
-    <section aria-label="Issues" className="glass-panel p-6 rounded-2xl space-y-4">
+    <section aria-label="Issues" className="panel p-6 rounded-lg space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-white flex items-center gap-2">
-          <Bug className="w-5 h-5 text-purple-400" />
+        <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+          <Bug className="w-5 h-5 text-muted" />
           Issues
         </h2>
-        <div className="flex items-center gap-4 text-xs font-semibold text-slate-300">
+        <div className="flex items-center gap-4 text-xs font-semibold text-ink">
           <label className="flex items-center gap-2">
             <span>Show</span>
             <select value={status} onChange={(event) => setStatus(event.target.value as IssueStatus | "all")} className={FIELD}>
@@ -69,23 +69,23 @@ export function Issues({ serviceId, reloadOn }: { serviceId: string; reloadOn: u
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}
-      {issues?.length === 0 && <p className="p-8 text-center text-xs text-slate-400">No issues</p>}
+      {issues?.length === 0 && <p className="p-8 text-center text-xs text-muted">No issues</p>}
       <ul className="space-y-3">
         {issues?.map((issue) => (
           <li key={issue.id}>
             <Link
               href={`/issues/${issue.id}`}
-              className="bg-slate-900/80 border border-slate-800/80 hover:border-slate-600 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="bg-sunken border border-line border-line p-4 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <span className="min-w-0">
-                <span className="block text-sm font-semibold text-white truncate">{issue.title}</span>
-                <span className="block text-xs font-mono text-slate-400 truncate">{issue.culprit}</span>
+                <span className="block text-sm font-semibold text-ink truncate">{issue.title}</span>
+                <span className="block text-xs font-mono text-muted truncate">{issue.culprit}</span>
               </span>
-              <span className="flex items-center gap-4 shrink-0 text-xs text-slate-400">
+              <span className="flex items-center gap-4 shrink-0 text-xs text-muted">
                 <span>
                   {issue.event_count.toLocaleString()} {issue.event_count === 1 ? "event" : "events"}, last {new Date(issue.last_seen_at).toLocaleString()}
                 </span>
@@ -96,7 +96,7 @@ export function Issues({ serviceId, reloadOn }: { serviceId: string; reloadOn: u
         ))}
       </ul>
       {nextCursor && (
-        <button onClick={() => void load(nextCursor)} className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-300 hover:text-white">
+        <button onClick={() => void load(nextCursor)} className="btn">
           Load older issues
         </button>
       )}

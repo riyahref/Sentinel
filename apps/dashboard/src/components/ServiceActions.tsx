@@ -24,10 +24,10 @@ export function ServiceActions({ service, onSaved }: { service: Service; onSaved
 
   return (
     <>
-      <button onClick={() => setDialog("edit")} title="Edit Service" className={`${ICON_BUTTON} hover:text-white`}>
+      <button onClick={() => setDialog("edit")} title="Edit Service" className={`${ICON_BUTTON}`}>
         <Pencil className="w-4 h-4" />
       </button>
-      <button onClick={() => setDialog("delete")} title="Delete Service" className={`${ICON_BUTTON} hover:text-red-400`}>
+      <button onClick={() => setDialog("delete")} title="Delete Service" className={`${ICON_BUTTON}`}>
         <Trash2 className="w-4 h-4" />
       </button>
       {dialog === "edit" && <EditDialog service={service} onClose={close} onSaved={onSaved} />}
@@ -54,7 +54,7 @@ function EditDialog({ service, onClose, onSaved }: { service: Service; onClose: 
   };
 
   const field = (label: string, key: Exclude<keyof ServiceSettings, "aiEnabled">, type: "text" | "url" | "number") => (
-    <label className="block text-xs font-semibold text-slate-300 space-y-1">
+    <label className="block text-xs font-semibold text-ink space-y-1">
       <span>{label}</span>
       <input
         type={type}
@@ -69,7 +69,7 @@ function EditDialog({ service, onClose, onSaved }: { service: Service; onClose: 
   );
 
   return (
-    <Dialog title="Edit Service" submitLabel="Save Changes" submitClass="bg-blue-600 hover:bg-blue-500" onSubmit={save} onClose={onClose}>
+    <Dialog title="Edit Service" submitLabel="Save Changes" submitClass="btn-primary" onSubmit={save} onClose={onClose}>
       {field("Service Name", "name", "text")}
       {field("Endpoint URL", "url", "url")}
       <div className="grid grid-cols-3 gap-3">
@@ -77,7 +77,7 @@ function EditDialog({ service, onClose, onSaved }: { service: Service; onClose: 
         {field("Expected Code", "expectedStatusCode", "number")}
         {field("Timeout (ms)", "timeoutMs", "number")}
       </div>
-      <label className="flex items-start gap-2 text-xs text-slate-300">
+      <label className="flex items-start gap-2 text-xs text-ink">
         <input
           type="checkbox"
           checked={values.aiEnabled}
@@ -85,7 +85,7 @@ function EditDialog({ service, onClose, onSaved }: { service: Service; onClose: 
           className="mt-0.5"
         />
         <span>
-          <strong className="text-white">AI investigations.</strong> Sends redacted errors, deploy summaries, check results and
+          <strong className="text-ink">AI investigations.</strong> Sends redacted errors, deploy summaries, check results and
           runbooks of this service to Groq when an incident opens, and the same of the services it depends on. Only works when the
           server has AI switched on.
         </span>
@@ -107,18 +107,18 @@ function DeleteDialog({ service, onClose }: { service: Service; onClose: () => v
     <Dialog
       title="Delete Service"
       submitLabel="Delete Forever"
-      submitClass="bg-red-600 hover:bg-red-500"
+      submitClass="btn-danger"
       disabled={typedName !== service.name}
       onSubmit={remove}
       onClose={onClose}
     >
-      <p className="text-sm text-slate-300">
+      <p className="text-sm text-ink">
         This deletes the service with all its checks, errors, alert rules and incidents. Its API keys stop working. It can&apos;t be
         undone.
       </p>
-      <label className="block text-xs font-semibold text-slate-300 space-y-1">
+      <label className="block text-xs font-semibold text-ink space-y-1">
         <span>
-          Type <strong className="text-white">{service.name}</strong> to confirm
+          Type <strong className="text-ink">{service.name}</strong> to confirm
         </span>
         <input type="text" autoComplete="off" value={typedName} onChange={(event) => setTypedName(event.target.value)} className={FIELD} />
       </label>

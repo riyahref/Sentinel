@@ -9,6 +9,7 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/public-sans": "^6.0.0",
     "lucide-react": "^0.400.0",
     "next": "15.5.31",
     "react": "^18.3.1",

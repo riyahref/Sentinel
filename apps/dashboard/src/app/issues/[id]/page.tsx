@@ -16,8 +16,8 @@ const ACTIONS: { status: IssueStatus; label: string }[] = [
 
 const Fact = ({ name, children }: { name: string; children: React.ReactNode }) => (
   <div>
-    <dt className="text-xs font-semibold text-slate-400">{name}</dt>
-    <dd className="text-sm text-white">{children}</dd>
+    <dt className="text-xs font-semibold text-muted">{name}</dt>
+    <dd className="text-sm text-ink">{children}</dd>
   </div>
 );
 
@@ -70,13 +70,13 @@ export default function IssuePage() {
     <div className="space-y-6">
       <Link
         href={issue ? `/services/${issue.service_id}` : "/"}
-        className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white"
+        className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-ink"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to {issue?.service_name ?? "Services"}
       </Link>
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}
@@ -84,8 +84,8 @@ export default function IssuePage() {
         <>
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
             <div className="min-w-0 space-y-2">
-              <h1 className="text-xl md:text-2xl font-extrabold text-white break-words">{issue.title}</h1>
-              {issue.culprit && <p className="text-xs font-mono text-slate-400 break-words">{issue.culprit}</p>}
+              <h1 className="text-xl md:text-2xl font-semibold text-ink break-words">{issue.title}</h1>
+              {issue.culprit && <p className="text-xs font-mono text-muted break-words">{issue.culprit}</p>}
               <IssueBadges issue={issue} />
             </div>
             {user?.role === "admin" && (
@@ -95,7 +95,7 @@ export default function IssuePage() {
                     key={status}
                     onClick={() => void changeStatus(status)}
                     disabled={busy}
-                    className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-blue-500 text-white text-sm font-semibold disabled:opacity-50"
+                    className="btn"
                   >
                     {label}
                   </button>
@@ -104,7 +104,7 @@ export default function IssuePage() {
             )}
           </div>
 
-          <section aria-label="Summary" className="glass-panel p-6 rounded-2xl">
+          <section aria-label="Summary" className="panel p-6 rounded-lg">
             <dl className="grid grid-cols-2 lg:grid-cols-4 gap-5">
               <Fact name="Events">{issue.event_count.toLocaleString()}</Fact>
               <Fact name="First seen">{new Date(issue.first_seen_at).toLocaleString()}</Fact>
@@ -117,20 +117,20 @@ export default function IssuePage() {
             </dl>
           </section>
 
-          <section aria-label="Events" className="glass-panel p-6 rounded-2xl space-y-4">
-            <h2 className="text-lg font-bold text-white">Events</h2>
-            {events.length === 0 && !busy && <p className="text-xs text-slate-400">The events are older than 30 days and were deleted.</p>}
+          <section aria-label="Events" className="panel p-6 rounded-lg space-y-4">
+            <h2 className="text-lg font-bold text-ink">Events</h2>
+            {events.length === 0 && !busy && <p className="text-xs text-muted">The events are older than 30 days and were deleted.</p>}
             <ul className="space-y-3">
               {events.map((event, index) => (
-                <li key={event.id} className="bg-slate-900/80 rounded-xl border border-slate-800/80 p-4 space-y-2 text-xs text-slate-300">
-                  <p className="text-sm text-white whitespace-pre-wrap break-words">{event.message}</p>
-                  <p className="text-slate-400 break-words">
+                <li key={event.id} className="bg-sunken rounded-lg border border-line p-4 space-y-2 text-xs text-ink">
+                  <p className="text-sm text-ink whitespace-pre-wrap break-words">{event.message}</p>
+                  <p className="text-muted break-words">
                     {[new Date(event.occurred_at).toLocaleString(), event.route, event.release && `release ${event.release}`].filter(Boolean).join(" · ")}
                   </p>
                   {event.stack_trace && (
                     <details open={index === 0}>
-                      <summary className="cursor-pointer text-blue-400">Stack trace</summary>
-                      <pre className="mt-2 bg-slate-950 p-3 rounded-lg border border-slate-800 text-[11px] text-red-300 overflow-auto max-h-96">{event.stack_trace}</pre>
+                      <summary className="cursor-pointer text-accent-ink">Stack trace</summary>
+                      <pre className="mt-2 bg-sunken p-3 rounded-lg border border-line text-[11px] text-bad overflow-auto max-h-96">{event.stack_trace}</pre>
                     </details>
                   )}
                 </li>
@@ -140,7 +140,7 @@ export default function IssuePage() {
               <button
                 onClick={() => void loadOlder(nextCursor)}
                 disabled={busy}
-                className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-300 hover:text-white disabled:opacity-50"
+                className="btn"
               >
                 Load older events
               </button>

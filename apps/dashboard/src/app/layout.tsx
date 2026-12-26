@@ -1,33 +1,30 @@
+import "@fontsource-variable/public-sans/wght.css";
 import "./globals.css";
 import React from "react";
-import { AuthProvider } from "../context/AuthContext";
-import { Header } from "../components/Header";
+import { cookies } from "next/headers";
+import { ToastProvider } from "@/components/ui/Toast";
+import { Shell } from "@/components/shell/Shell";
+import { AuthProvider } from "@/context/AuthContext";
+import { THEME_COOKIE, readTheme } from "@/lib/theme";
 
 // Rendered per request, because each page carries its own nonce. See middleware.ts.
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Sentinel — Service Reliability & Operations Dashboard",
-  description: "Real-time service monitoring, alerting, error tracking, and incident lifecycle management.",
+  title: "Sentinel",
+  description: "Shows whether your services work, and helps to find out why when they don't.",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const theme = readTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    <html lang="en" className="dark">
-      <body className="bg-[#0a0d14] text-slate-100 min-h-screen flex flex-col antialiased">
-        <AuthProvider>
-          <Header />
-          <main className="flex-1 max-w-7xl w-full mx-auto p-6 md:p-8">
-            {children}
-          </main>
-          <footer className="border-t border-slate-800/60 py-6 px-6 text-center text-xs text-slate-500 font-mono">
-            Sentinel Monitoring Platform &copy; 2026 — Distributed Operational Telemetry
-          </footer>
-        </AuthProvider>
+    <html lang="en" data-theme={theme === "system" ? undefined : theme}>
+      <body>
+        <ToastProvider>
+          <AuthProvider>
+            <Shell>{children}</Shell>
+          </AuthProvider>
+        </ToastProvider>
       </body>
     </html>
   );

@@ -1,19 +1,62 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { messageOf } from "@/lib/format";
 
-export const FIELD =
-  "w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500";
-export const ICON_BUTTON = "p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400";
-export const SAVE_BUTTON = "bg-blue-600 hover:bg-blue-500";
-export const DANGER_BUTTON = "bg-red-600 hover:bg-red-500";
+export const FIELD = "field mt-1";
+export const ICON_BUTTON = "btn btn-icon";
+export const SAVE_BUTTON = "btn-primary";
+export const DANGER_BUTTON = "btn-danger";
+
+/**
+ * The browser's own modal dialog: it keeps the focus inside and the page behind it out of reach. The focus goes back
+ * to where it was. Escape closes it.
+ */
+export function Modal({
+  title,
+  onClose,
+  className = "max-w-md",
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useLayoutEffect(() => {
+    const before = document.activeElement;
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      if (before instanceof HTMLElement) before.focus();
+    };
+  }, []);
+
+  return createPortal(
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className={`animate-rise m-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-line bg-surface p-0 text-ink shadow-2xl ${className}`}
+    >
+      {children}
+    </dialog>,
+    document.body
+  );
+}
 
 /** A form over the page. An error from `onSubmit` is shown in it. */
 export function Dialog({
   title,
   submitLabel,
-  submitClass,
+  submitClass = SAVE_BUTTON,
   disabled = false,
   onSubmit,
   onClose,
@@ -21,7 +64,7 @@ export function Dialog({
 }: {
   title: string;
   submitLabel: string;
-  submitClass: string;
+  submitClass?: string;
   disabled?: boolean;
   onSubmit: () => Promise<void>;
   onClose: () => void;
@@ -37,41 +80,30 @@ export function Dialog({
     try {
       await onSubmit();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The request failed");
+      setError(messageOf(err));
       setBusy(false);
     }
   };
 
-  // On the body: a panel with a backdrop filter would otherwise keep the dialog inside itself.
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
-      <form
-        role="dialog"
-        aria-label={title}
-        onSubmit={handleSubmit}
-        className="glass-panel max-w-md w-full p-6 rounded-2xl border border-slate-700 shadow-2xl space-y-4"
-      >
-        <h2 className="text-xl font-bold text-white">{title}</h2>
+  return (
+    <Modal title={title} onClose={() => !busy && onClose()}>
+      <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-6">
+        <h2 className="text-lg font-semibold">{title}</h2>
         {children}
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm font-medium text-bad">
             {error}
           </p>
         )}
-        <div className="flex items-center justify-end gap-3 pt-3">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-sm font-semibold">
+        <div className="flex justify-end gap-2 pt-2">
+          <button type="button" onClick={onClose} disabled={busy} className="btn">
             Cancel
           </button>
-          <button
-            type="submit"
-            disabled={busy || disabled}
-            className={`px-5 py-2 rounded-xl text-white text-sm font-semibold transition disabled:opacity-50 ${submitClass}`}
-          >
+          <button type="submit" disabled={busy || disabled} aria-busy={busy} className={`btn ${submitClass}`}>
             {submitLabel}
           </button>
         </div>
       </form>
-    </div>,
-    document.body
+    </Modal>
   );
 }

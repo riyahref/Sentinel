@@ -1,5 +1,5 @@
 import { Page, expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { serviceLink, signIn } from "./helpers";
 
 // Would show a dialog, an image or a link, or leave the page, if any of it became HTML.
 const HOSTILE = `<img src=x onerror="window.hacked=1"><script>window.hacked=1</script><a href="javascript:window.hacked=1">click</a> {{7*7}}`;
@@ -29,7 +29,7 @@ const report = (page: Page, key: string, message: string) =>
 
 test("an issue shows hostile text as text, and an admin changes its status", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("link", { name: "Unreachable" }).click();
+  await serviceLink(page, "Unreachable").click();
   const key = await createKey(page);
   expect(await report(page, key, HOSTILE)).toBe(201);
   expect(await report(page, key, HOSTILE)).toBe(201);
@@ -70,7 +70,7 @@ test("an issue shows hostile text as text, and an admin changes its status", asy
 
 test("a viewer reads an issue, but can't change it", async ({ page }) => {
   await signIn(page, "viewer");
-  await page.getByRole("link", { name: "Unreachable" }).click();
+  await serviceLink(page, "Unreachable").click();
   const issues = page.getByRole("region", { name: "Issues" });
   await issues.getByLabel("Show").selectOption("all");
   await issues.getByRole("link").first().click();

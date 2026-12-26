@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { serviceLink, signIn } from "./helpers";
 
 // scripts/stack-test.js created "Unreachable", whose checks fail every 5 seconds.
 test("an admin sets a rule, gets an incident live, acknowledges it and ends it by disabling the rule", async ({ page, context }) => {
@@ -8,7 +8,7 @@ test("an admin sets a rule, gets an incident live, acknowledges it and ends it b
   await incidents.goto("/incidents");
   await expect(incidents.getByText("No incidents")).toBeVisible();
 
-  await page.getByRole("link", { name: "Unreachable" }).click();
+  await serviceLink(page, "Unreachable").click();
   const rules = page.getByRole("region", { name: "Alert Rules" });
   await expect(rules.getByText("No rules yet")).toBeVisible();
   await rules.getByRole("button", { name: "Add Rule" }).click();
@@ -23,8 +23,9 @@ test("an admin sets a rule, gets an incident live, acknowledges it and ends it b
   // Without a reload.
   await incidents.getByRole("link", { name: /Unreachable/ }).click({ timeout: 30_000 });
   await incidents.waitForURL(/\/incidents\/[0-9a-f-]+$/);
-  await expect(incidents.getByText("Open", { exact: true })).toBeVisible();
-  await expect(incidents.getByRole("region", { name: "Cause" })).toContainText("2 failed checks in a row");
+  const state = incidents.locator("main header");
+  await expect(state.getByText("Open", { exact: true })).toBeVisible();
+  await expect(incidents.getByRole("heading", { level: 1 })).toContainText("2 failed checks in a row");
   await incidents.getByRole("button", { name: "Acknowledge" }).click();
   const timeline = incidents.getByRole("region", { name: "Timeline" });
   await expect(timeline).toContainText(/Acknowledged by browser-\d+@/);
@@ -34,13 +35,13 @@ test("an admin sets a rule, gets an incident live, acknowledges it and ends it b
   await page.getByRole("dialog", { name: "Disable Rule" }).getByRole("button", { name: "Disable" }).click();
   await expect(rules.getByText("Disabled")).toBeVisible();
   await expect(timeline).toContainText("The alert rule was disabled");
-  await expect(incidents.getByText("Resolved", { exact: true })).toBeVisible();
+  await expect(state.getByText("Resolved", { exact: true })).toBeVisible();
   // This stack has no webhook, and that must not look like a delivery.
   // An idle notifier looks for work every 5 seconds.
   await expect(async () => {
     await incidents.reload();
-    const notifications = incidents.getByRole("region", { name: "Notifications" });
-    await expect(notifications).toContainText("failed after 1 attempt (SLACK_WEBHOOK_URL is not set)", { timeout: 1000 });
+    const failed = timeline.getByRole("listitem").filter({ hasText: "Slack was not told that the incident opened" });
+    await expect(failed).toContainText("Failed after 1 attempt: SLACK_WEBHOOK_URL is not set", { timeout: 1000 });
   }).toPass({ timeout: 20_000 });
 
   await rules.getByTitle("Delete Rule").click();
@@ -50,7 +51,7 @@ test("an admin sets a rule, gets an incident live, acknowledges it and ends it b
 
 test("an admin replaces an API key without a gap", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("link", { name: "Unreachable" }).click();
+  await serviceLink(page, "Unreachable").click();
   const keys = page.getByRole("region", { name: "API Keys" });
   await keys.getByRole("button", { name: "Create Key" }).click();
   const dialog = page.getByRole("dialog", { name: "Create API Key" });
@@ -83,7 +84,7 @@ test("an admin replaces an API key without a gap", async ({ page }) => {
 
 test("a viewer reads rules and incidents, but can't change them and sees no keys", async ({ page }) => {
   await signIn(page, "viewer");
-  await page.getByRole("link", { name: "Unreachable" }).click();
+  await serviceLink(page, "Unreachable").click();
   const rules = page.getByRole("region", { name: "Alert Rules" });
   await expect(rules.getByText("No rules yet")).toBeVisible();
   await expect(rules.getByRole("button")).toHaveCount(0);

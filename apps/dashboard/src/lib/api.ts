@@ -15,6 +15,7 @@ export interface Service {
   ai_enabled: boolean;
   status: "UP" | "DOWN" | "DEGRADED" | "UNKNOWN";
   lastCheckAt: string | null;
+  latestCheck?: { latency_ms: number; success: boolean; error_message: string | null } | null;
   /** Percent. Null when no check ran in that window. */
   uptime: {
     "24h": number | null;
@@ -242,6 +243,25 @@ export async function fetchCurrentUser(): Promise<SessionUser> {
 export async function fetchServices(): Promise<Service[]> {
   const res = await authenticatedFetch("/v1/services", { cache: "no-store" });
   if (!res.ok) throw new Error("Failed to fetch services");
+  return res.json();
+}
+
+/** Numbers of checks per day in UTC, oldest first. The last one is today. A total of 0 means that no check ran. */
+export interface DailyCounts {
+  total: number[];
+  ok: number[];
+}
+
+export interface DailyHistory {
+  /** The first day, such as "2026-11-27". */
+  from: string;
+  days: number;
+  services: Array<DailyCounts & { id: string }>;
+}
+
+export async function fetchDailyHistory(): Promise<DailyHistory> {
+  const res = await authenticatedFetch("/v1/services/daily", { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to load the daily history");
   return res.json();
 }
 

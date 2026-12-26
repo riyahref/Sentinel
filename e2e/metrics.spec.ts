@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { serviceLink, signIn } from "./helpers";
 
 test("figures over 7 and 30 days are labelled as estimates, those of 24 hours are not", async ({ page }) => {
   await signIn(page, "viewer");
-  await page.getByRole("link", { name: "Unreachable" }).click();
+  await serviceLink(page, "Unreachable").click();
   const main = page.locator("main");
   const range = main.getByRole("combobox").first();
   await expect(main.getByText("95% of checks were faster. Last 24h")).toBeVisible();

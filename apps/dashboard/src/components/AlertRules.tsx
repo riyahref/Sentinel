@@ -47,16 +47,16 @@ export function AlertRules({ serviceId, canEdit }: { serviceId: string; canEdit:
   };
 
   return (
-    <section aria-label="Alert Rules" className="glass-panel p-6 rounded-2xl space-y-4">
+    <section aria-label="Alert Rules" className="panel p-6 rounded-lg space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold text-white flex items-center gap-2">
-          <BellRing className="w-5 h-5 text-amber-400" />
+        <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+          <BellRing className="w-5 h-5 text-warn" />
           Alert Rules
         </h3>
         {canEdit && (
           <button
             onClick={() => setDialog({ kind: "add" })}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold"
+            className="btn btn-small btn-primary"
           >
             <Plus className="w-3.5 h-3.5" />
             Add Rule
@@ -65,19 +65,19 @@ export function AlertRules({ serviceId, canEdit }: { serviceId: string; canEdit:
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}
       {rules?.length === 0 && (
-        <p className="p-6 text-center text-slate-400 text-xs">No rules yet. Without one, nobody is notified when this service fails.</p>
+        <p className="p-6 text-center text-muted text-xs">No rules yet. Without one, nobody is notified when this service fails.</p>
       )}
       <ul className="space-y-2">
         {rules?.map((rule) => (
-          <li key={rule.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs">
-            <div className={rule.enabled ? "text-slate-200" : "text-slate-500"}>
+          <li key={rule.id} className="flex items-center justify-between gap-3 p-3 rounded-lg bg-sunken border border-line text-xs">
+            <div className={rule.enabled ? "text-ink" : "text-muted"}>
               <div className="font-semibold">{describeRule(rule.type, rule.config)}</div>
-              <div className="text-slate-400">
+              <div className="text-muted">
                 {rule.enabled ? "Active" : "Disabled"} · resolves after {rule.recovery_count} healthy{" "}
                 {rule.recovery_count === 1 ? "evaluation" : "evaluations"}
               </div>
@@ -86,14 +86,14 @@ export function AlertRules({ serviceId, canEdit }: { serviceId: string; canEdit:
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   onClick={() => (rule.enabled ? setDialog({ kind: "disable", rule }) : void enable(rule))}
-                  className="px-2 py-1 rounded-lg text-slate-300 hover:text-white font-semibold"
+                  className="px-2 py-1 rounded-lg text-ink hover:text-ink font-semibold"
                 >
                   {rule.enabled ? "Disable" : "Enable"}
                 </button>
-                <button title="Edit Rule" onClick={() => setDialog({ kind: "edit", rule })} className="p-1.5 text-slate-400 hover:text-white">
+                <button title="Edit Rule" onClick={() => setDialog({ kind: "edit", rule })} className="p-1.5 text-muted hover:text-ink">
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
-                <button title="Delete Rule" onClick={() => setDialog({ kind: "delete", rule })} className="p-1.5 text-slate-400 hover:text-red-400">
+                <button title="Delete Rule" onClick={() => setDialog({ kind: "delete", rule })} className="p-1.5 text-muted text-bad">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -122,8 +122,8 @@ export function AlertRules({ serviceId, canEdit }: { serviceId: string; canEdit:
             dialog.kind === "disable" ? updateAlertRule(dialog.rule.id, { enabled: false }) : deleteAlertRule(dialog.rule.id)
           )}
         >
-          <p className="text-sm text-slate-300">
-            <strong className="text-white">{describeRule(dialog.rule.type, dialog.rule.config)}</strong> stops alerting. If it has an open
+          <p className="text-sm text-ink">
+            <strong className="text-ink">{describeRule(dialog.rule.type, dialog.rule.config)}</strong> stops alerting. If it has an open
             incident, that incident is resolved now. Past incidents stay.
           </p>
         </Dialog>
@@ -148,7 +148,7 @@ function RuleDialog({
   const config = Object.fromEntries(fields.map(({ key, initial }) => [key, values[key] ?? initial]));
 
   const number = (label: string, value: number, onChange: (value: number) => void) => (
-    <label key={label} className="block text-xs font-semibold text-slate-300 space-y-1">
+    <label key={label} className="block text-xs font-semibold text-ink space-y-1">
       <span>{label}</span>
       <input type="number" required value={value} onChange={(event) => onChange(event.target.valueAsNumber || 0)} className={FIELD} />
     </label>
@@ -162,7 +162,7 @@ function RuleDialog({
       onClose={onClose}
       onSubmit={() => onSave({ type, config, enabled: true, recoveryCount })}
     >
-      <label className="block text-xs font-semibold text-slate-300 space-y-1">
+      <label className="block text-xs font-semibold text-ink space-y-1">
         <span>Condition</span>
         <select value={type} onChange={(event) => setType(event.target.value as AlertRuleType)} className={FIELD}>
           {Object.entries(RULE_TYPES).map(([value, { label }]) => (
