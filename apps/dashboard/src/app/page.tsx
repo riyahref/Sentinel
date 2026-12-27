@@ -4,9 +4,12 @@ import Link from "next/link";
 import { BlockColours } from "@/components/art/Block";
 import { Brand } from "@/components/shell/Brand";
 import { IssuesExample, ReportExample, ServicesExample } from "@/components/home/examples";
+import { Closing } from "@/components/home/Closing";
+import { Features } from "@/components/home/Features";
 import { HeroArt } from "@/components/home/HeroArt";
 import { GITHUB } from "@/components/home/links";
 import { Results } from "@/components/home/Results";
+import { Security } from "@/components/home/Security";
 import { EvidenceArt, GroupingArt, TakeoverArt } from "@/components/home/RowArt";
 
 export const metadata = {
@@ -112,7 +115,16 @@ export default function HomePage() {
           />
         </Suspense>
         <Suspense>
+          <Features />
+        </Suspense>
+        <Suspense>
           <Results />
+        </Suspense>
+        <Suspense>
+          <Security />
+        </Suspense>
+        <Suspense>
+          <Closing />
         </Suspense>
       </main>
       <footer className="border-t border-line">

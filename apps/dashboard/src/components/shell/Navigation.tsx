@@ -53,7 +53,7 @@ function Account() {
 
 export function Sidebar({ onSearch }: { onSearch: () => void }) {
   return (
-    <div className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-surface px-3 py-5 lg:flex">
+    <header className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-surface px-3 py-5 lg:flex">
       <div className="flex items-center justify-between px-3">
         <Brand href="/overview" />
         <LiveStatus />
@@ -67,7 +67,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
         <PageLinks />
       </nav>
       <Account />
-    </div>
+    </header>
   );
 }
 
@@ -84,7 +84,7 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
     button.current?.focus();
   };
   return (
-    <div onKeyDown={closeOnEscape} className="sticky top-0 z-20 border-b border-line bg-surface lg:hidden">
+    <header onKeyDown={closeOnEscape} className="sticky top-0 z-20 border-b border-line bg-surface lg:hidden">
       <div className="flex h-14 items-center gap-1 px-4 md:px-6">
         <Brand href="/overview" />
         <span className="ml-auto mr-2">
@@ -115,6 +115,6 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
           </div>
         </div>
       )}
-    </div>
+    </header>
   );
 }

@@ -1,468 +1,106 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import {
-  fetchServiceDetails,
-  fetchServiceChecks,
-  fetchServiceErrors,
-  fetchServiceIncidents,
-  fetchServiceMetrics,
-  formatUptime,
-  Service,
-  ServiceMetrics,
-  Check,
-  ErrorEvent,
-  Incident,
-} from "@/lib/api";
-import { AlertRules } from "@/components/AlertRules";
-import { ApiKeys } from "@/components/ApiKeys";
-import { Issues } from "@/components/Issues";
-import { ServiceActions } from "@/components/ServiceActions";
+import { useParams, useSearchParams } from "next/navigation";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { AlertRules } from "@/components/service/AlertRules";
+import { ApiKeys } from "@/components/service/ApiKeys";
+import { AiSettings, CheckSettings, DeleteService } from "@/components/service/CheckSettings";
+import { Dependencies } from "@/components/service/Dependencies";
+import { Deploys, ServiceIncidents } from "@/components/service/History";
+import { Issues } from "@/components/service/Issues";
+import { RANGES, ServiceOverview } from "@/components/service/ServiceOverview";
+import { Range, useService } from "@/components/service/useService";
+import { ErrorNotice, Loading, Skeleton } from "@/components/ui/Notice";
+import { StatusIcon, TONE_TEXT } from "@/components/ui/Status";
+import { Tabs } from "@/components/ui/Tabs";
+import { Duration, TimeAgo } from "@/components/ui/Time";
 import { useAuth } from "@/context/AuthContext";
-import { useLiveUpdates } from "@/context/LiveContext";
-import {
-  ArrowLeft,
-  Activity,
-  Clock,
-  AlertOctagon,
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  FileText,
-  ChevronDown,
-  ChevronUp,
-  BarChart2,
-  RefreshCw,
-  Globe,
-  Gauge,
-} from "lucide-react";
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from "recharts";
+import { Incident, Service } from "@/lib/api";
+import { useTitle } from "@/lib/hooks";
+import { whatHappened } from "@/lib/rules";
+import { describeService } from "@/lib/serviceStatus";
 
-export default function ServiceDetailPage() {
-  const { user } = useAuth();
-  const params = useParams();
-  const id = params?.id as string;
+const TABS = { overview: "Overview", incidents: "Incidents", errors: "Errors", deploys: "Deploys", settings: "Settings" };
+type TabName = keyof typeof TABS;
 
-  const [service, setService] = useState<Service | null>(null);
-  const [checks, setChecks] = useState<Check[]>([]);
-  /** Only for 7 and 30 days, which have too many checks to draw each one. */
-  const [metrics, setMetrics] = useState<ServiceMetrics | null>(null);
-  const [errors, setErrors] = useState<ErrorEvent[]>([]);
-  const [incidents, setIncidents] = useState<Incident[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [expandedErrorId, setExpandedErrorId] = useState<string | null>(null);
-  const [timeRange, setTimeRange] = useState("24h");
-
-  const loadAllData = async () => {
-    if (!id) return;
-    try {
-      setLoading(true);
-      const [svcData, checksData, errorsData, incData, metricsData] = await Promise.all([
-        fetchServiceDetails(id),
-        fetchServiceChecks(id, timeRange),
-        fetchServiceErrors(id, timeRange),
-        fetchServiceIncidents(id),
-        timeRange === "7d" || timeRange === "30d" ? fetchServiceMetrics(id, timeRange) : null,
-      ]);
-      setService(svcData);
-      setChecks(checksData);
-      setErrors(errorsData);
-      setIncidents(incData);
-      setMetrics(metricsData);
-    } catch (err) {
-      console.error("Failed to load service detail:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => void loadAllData(), [id, timeRange]);
-  useLiveUpdates({
-    onReconnect: () => void loadAllData(),
-    onStatusChange: (change) => change.serviceId === id && void loadAllData(),
-    onIncidentChange: (change) => change.serviceId === id && void loadAllData(),
-  });
-
-  if (loading && !service) {
-    return (
-      <div className="space-y-6 animate-pulse">
-        <div className="h-8 w-48 bg-sunken rounded-lg" />
-        <div className="h-64 panel rounded-lg" />
-      </div>
-    );
-  }
-
-  if (!service) {
-    return (
-      <div className="panel p-12 rounded-lg text-center">
-        <h2 className="text-xl font-bold text-ink mb-2">Service Not Found</h2>
-        <Link href="/overview" className="text-sm text-accent-ink hover:underline">
-          Return to Services Overview
-        </Link>
-      </div>
-    );
-  }
-
-  // Format checks data for Recharts latency chart
-  const chartData: { time: string; latency: number | null }[] = metrics
-    ? metrics.series.map(({ t, p95 }) => ({
-        time: new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
-        latency: p95,
-      }))
-    : [...checks].reverse().map((c) => ({
-        time: new Date(c.checked_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        latency: c.latency_ms ?? 0,
-      }));
-  const hasChart = chartData.some(({ latency }) => latency !== null);
-  const latencyName = metrics ? "p95, estimate (ms)" : "Latency (ms)";
-
-  const isUp = service.status === "UP";
-  const isDown = service.status === "DOWN";
-  const isUnknown = service.status === "UNKNOWN";
-  const latencyText = (name: "p50" | "p95" | "p99") => {
-    if (metrics) return metrics.latency[name] === null ? "–" : `~${metrics.latency[name]}`;
-    return service.uptime?.["24h"] === null ? "–" : service.latency?.[name] ?? 0;
-  };
-  const latencyWindow = metrics ? `Estimate, last ${metrics.range === "7d" ? 7 : 30} days` : "Last 24h";
-
+function Header({ service, incident }: { service: Service; incident?: Incident }) {
+  const { tone, label } = describeService(service);
   return (
-    <div className="space-y-8">
-      {/* Navigation & Header */}
-      <div>
-        <Link
-          href="/overview"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-ink transition-colors mb-4"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Monitored Services
+    <header>
+      <p className="flex flex-wrap items-center gap-x-2 text-sm">
+        <span key={label} className={`animate-appear flex items-center gap-1.5 font-semibold ${TONE_TEXT[tone]}`}>
+          <StatusIcon tone={tone} />
+          {label}
+        </span>
+        <span className="text-muted">{service.lastCheckAt ? <>Checked <TimeAgo at={service.lastCheckAt} /></> : "Not checked yet"}</span>
+      </p>
+      <h1 className="title mt-2 break-words">{service.name}</h1>
+      <p className="mt-1.5 break-all font-mono text-[13px] text-muted">{service.url}</p>
+      {incident && (
+        <Link href={`/incidents/${incident.id}`} className="animate-appear mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line bg-bad-soft px-4 py-3 text-sm hover:border-edge">
+          <span className="min-w-0 flex-1 basis-60">
+            <strong className="font-semibold">{whatHappened(incident.summary)}.</strong> The incident is open for <Duration from={incident.opened_at} />.
+          </span>
+          <span className="flex items-center gap-1.5 font-semibold">See what to do <ArrowRight aria-hidden className="h-4 w-4" /></span>
         </Link>
+      )}
+    </header>
+  );
+}
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="p-3 rounded-lg bg-sunken text-ink">
-              <Activity className="w-7 h-7 text-accent-ink" />
-            </div>
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-2xl md:text-3xl font-semibold text-ink">{service.name}</h1>
-                <span
-                  className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 ${
-                    isUp ? "tag !text-ok" : isDown ? "tag !text-bad" : isUnknown ? "tag" : "tag !text-warn"
-                  }`}
-                >
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      isUp ? "bg-ok-fill" : isDown ? "bg-bad-fill" : isUnknown ? "bg-edge" : "bg-warn-fill"
-                    }`}
-                  />
-                  {service.status}
-                </span>
+export default function ServicePage() {
+  const { user } = useAuth();
+  const id = useParams()?.id as string;
+  const query = useSearchParams();
+  const asked = query?.get("tab") ?? "";
+  const tab: TabName = Object.hasOwn(TABS, asked) ? (asked as TabName) : "overview";
+  const range: Range = RANGES.find(({ value }) => value === query?.get("range"))?.value ?? "24h";
+  const { service, metrics, checks, incidents, deploys, error, reload, loadOlderDeploys } = useService(id, range);
+  useTitle(service && `${service.name}, ${describeService(service).label.toLowerCase()}`);
+
+  const canEdit = user?.role === "admin";
+  const hrefOf = (name: TabName) => `/services/${id}${name === "overview" ? "" : `?tab=${name}`}`;
+  return (
+    <div className="space-y-7">
+      <Link href="/overview" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
+        <ArrowLeft aria-hidden className="h-4 w-4" />
+        All services
+      </Link>
+      {error && <ErrorNotice title={service ? "The latest changes didn't load." : "The service didn't load."} message={error} onRetry={() => void reload()} />}
+      {!service && !error && (
+        <Loading label="Loading the service">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="mt-3 h-9 w-72 max-w-full" />
+          <Skeleton className="mt-3 h-5 w-64 max-w-full" />
+          <Skeleton className="mt-10 h-[360px] w-full" />
+        </Loading>
+      )}
+      {service && (
+        <>
+          <Header service={service} incident={incidents?.find(({ resolved_at }) => !resolved_at)} />
+          <Tabs label="Parts of this service" tabs={(Object.keys(TABS) as TabName[]).map((name) => ({ href: hrefOf(name), label: TABS[name], isCurrent: name === tab }))} />
+          <div key={tab} className="animate-appear">
+            {tab === "overview" && (
+              <ServiceOverview service={service} metrics={metrics} checks={checks} incidents={incidents} deploys={deploys && deploys.list} range={range} hrefOf={(value) => `/services/${id}${value === "24h" ? "" : `?range=${value}`}`} />
+            )}
+            {tab === "incidents" && <ServiceIncidents incidents={incidents} />}
+            {tab === "errors" && <Issues serviceId={id} />}
+            {tab === "deploys" && <Deploys deploys={deploys} canEdit={canEdit} settingsHref={hrefOf("settings")} onOlder={loadOlderDeploys} />}
+            {tab === "settings" && (
+              <div className="space-y-10">
+                <CheckSettings service={service} canEdit={canEdit} onSaved={() => void reload()} />
+                <AlertRules serviceId={id} canEdit={canEdit} />
+                <Dependencies serviceId={id} canEdit={canEdit} />
+                {canEdit && <ApiKeys serviceId={id} />}
+                <AiSettings service={service} canEdit={canEdit} onSaved={() => void reload()} />
+                {canEdit && <DeleteService service={service} />}
               </div>
-              <p className="text-xs font-mono text-muted mt-1 flex items-center gap-2">
-                <Globe className="w-3.5 h-3.5 text-muted" />
-                {service.url}
-              </p>
-            </div>
+            )}
           </div>
-
-          <div className="flex items-center gap-3">
-            <select
-              value={timeRange}
-              onChange={(e) => setTimeRange(e.target.value)}
-              className="btn"
-            >
-              <option value="1h">Last 1 Hour</option>
-              <option value="24h">Last 24 Hours</option>
-              <option value="7d">Last 7 Days</option>
-              <option value="30d">Last 30 Days</option>
-            </select>
-
-            <button
-              onClick={loadAllData}
-              className="p-2.5 rounded-lg bg-sunken border border-line text-muted hover:text-ink"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-accent-ink" : ""}`} />
-            </button>
-
-            {user?.role === "admin" && <ServiceActions service={service} onSaved={loadAllData} />}
-          </div>
-        </div>
-      </div>
-
-      {/* Metrics Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="panel p-5 rounded-lg border-line">
-          <div className="text-xs font-semibold text-mutedr mb-1">
-            24h Uptime
-          </div>
-          <div className="text-2xl font-semibold text-ink">{formatUptime(service.uptime?.["24h"])}</div>
-          <div className="text-[11px] text-muted mt-1">7d: {formatUptime(service.uptime?.["7d"])} | 30d: {formatUptime(service.uptime?.["30d"])}</div>
-          <div className="text-[11px] text-muted">
-            Checks cover {Math.round((service.coverage?.["24h"] ?? 0) * 100)}% of the last 24h
-          </div>
-        </div>
-
-        <div className="panel p-5 rounded-lg border-line">
-          <div className="text-xs font-semibold text-mutedr mb-1">
-            P50 Latency
-          </div>
-          <div className="text-2xl font-semibold text-accent-ink">
-            {latencyText("p50")} <span className="text-xs text-muted font-normal">ms</span>
-          </div>
-          <div className="text-[11px] text-muted mt-1">Median response time. {latencyWindow}</div>
-        </div>
-
-        <div className="panel p-5 rounded-lg border-line">
-          <div className="text-xs font-semibold text-mutedr mb-1">
-            P95 Latency
-          </div>
-          <div className="text-2xl font-semibold text-warn">
-            {latencyText("p95")} <span className="text-xs text-muted font-normal">ms</span>
-          </div>
-          <div className="text-[11px] text-muted mt-1">95% of checks were faster. {latencyWindow}</div>
-        </div>
-
-        <div className="panel p-5 rounded-lg border-line">
-          <div className="text-xs font-semibold text-mutedr mb-1">
-            P99 Latency
-          </div>
-          <div className="text-2xl font-semibold text-muted">
-            {latencyText("p99")} <span className="text-xs text-muted font-normal">ms</span>
-          </div>
-          <div className="text-[11px] text-muted mt-1">99% of checks were faster. {latencyWindow}</div>
-        </div>
-      </div>
-
-      {/* Latency Chart Over Time */}
-      <div className="panel p-6 rounded-lg">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h3 className="text-lg font-bold text-ink flex items-center gap-2">
-              <BarChart2 className="w-5 h-5 text-accent-ink" />
-              Latency Timeline (ms)
-            </h3>
-            <p className="text-xs text-muted">
-              {metrics ? `Estimated p95 per ${metrics.range === "7d" ? "30 minutes" : "2 hours"}. Gaps had no checks.` : "Response time of each check, the latest 500 at most"}
-            </p>
-          </div>
-        </div>
-
-        {!hasChart ? (
-          <div className="h-48 flex items-center justify-center text-muted text-sm">
-            No latency checks recorded for this time range.
-          </div>
-        ) : (
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="latencyGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--accent-ink)" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="var(--accent-ink)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
-                <XAxis dataKey="time" stroke="var(--muted)" fontSize={11} />
-                <YAxis stroke="var(--muted)" fontSize={11} unit="ms" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "var(--surface)",
-                    borderColor: "var(--line)",
-                    borderRadius: "12px",
-                    color: "var(--ink)",
-                    fontSize: "12px",
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="latency"
-                  stroke="var(--accent-ink)"
-                  strokeWidth={2}
-                  fillOpacity={1}
-                  fill="url(#latencyGradient)"
-                  name={latencyName}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </div>
-
-      {/* Grid: Recent Checks & Incidents */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Recent Checks Table */}
-        <div className="panel p-6 rounded-lg space-y-4">
-          <h3 className="text-lg font-bold text-ink flex items-center gap-2">
-            <Clock className="w-5 h-5 text-ok" />
-            Recent Checks
-          </h3>
-
-          <div className="overflow-x-auto max-h-80 overflow-y-auto pr-1">
-            <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 bg-sunken text-muted uppercase font-semibold">
-                <tr>
-                  <th className="p-2.5 rounded-l-lg">Status</th>
-                  <th className="p-2.5">Response</th>
-                  <th className="p-2.5">Latency</th>
-                  <th className="p-2.5 rounded-r-lg">Time</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line font-mono">
-                {checks.slice(0, 15).map((check) => (
-                  <tr key={check.id} className="hover:bg-sunken">
-                    <td className="p-2.5">
-                      {check.success ? (
-                        <span className="inline-flex items-center gap-1 text-ok font-sans font-semibold">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> PASS
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-bad font-sans font-semibold">
-                          <XCircle className="w-3.5 h-3.5" /> FAIL
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-2.5 text-ink">
-                      {check.status_code ? `HTTP ${check.status_code}` : "N/A"}
-                    </td>
-                    <td className="p-2.5 text-ink">
-                      {check.latency_ms !== null ? `${check.latency_ms} ms` : "Timeout"}
-                    </td>
-                    <td className="p-2.5 text-muted font-sans text-[11px]">
-                      {new Date(check.checked_at).toLocaleTimeString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Incident History Timeline */}
-        <div className="panel p-6 rounded-lg space-y-4">
-          <h3 className="text-lg font-bold text-ink flex items-center gap-2">
-            <AlertOctagon className="w-5 h-5 text-warn" />
-            Incident Lifecycle History
-          </h3>
-
-          {incidents.length === 0 ? (
-            <div className="p-8 text-center text-muted text-xs font-mono">
-              No incidents recorded for this service. Clean reliability record!
-            </div>
-          ) : (
-            <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
-              {incidents.map((inc) => {
-                const isOpen = inc.resolved_at === null;
-                return (
-                  <div
-                    key={inc.id}
-                    className={`p-4 rounded-lg border text-xs space-y-2 ${
-                      isOpen
-                        ? "bg-bad-soft border-line text-ink"
-                        : "bg-sunken border-line text-ink"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between font-semibold">
-                      <span className="flex items-center gap-2">
-                        {isOpen ? (
-                          <AlertTriangle className="w-4 h-4 text-bad" />
-                        ) : (
-                          <CheckCircle2 className="w-4 h-4 text-ok" />
-                        )}
-                        {isOpen ? "OPEN INCIDENT" : "RESOLVED INCIDENT"}
-                      </span>
-                      <span className="font-mono text-[11px] text-muted">
-                        {new Date(inc.opened_at).toLocaleString()}
-                      </span>
-                    </div>
-
-                    <p className="text-ink font-mono text-[11px] bg-sunken p-2 rounded-lg border border-line">
-                      {inc.summary}
-                    </p>
-
-                    <div className="flex items-center justify-between text-[11px] text-muted pt-1">
-                      <Link href={`/incidents/${inc.id}`} className="text-accent-ink hover:underline">
-                        Incident {inc.id.substring(0, 8)}
-                      </Link>
-                      <span>
-                        Resolved: {inc.resolved_at ? new Date(inc.resolved_at).toLocaleTimeString() : "ACTIVE"}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <AlertRules serviceId={id} canEdit={user?.role === "admin"} />
-        {user?.role === "admin" && <ApiKeys serviceId={id} />}
-      </div>
-
-      <Issues serviceId={id} reloadOn={service} />
-
-      {/* Recent Errors Section */}
-      <div className="panel p-6 rounded-lg space-y-4">
-        <h3 className="text-lg font-bold text-ink flex items-center gap-2">
-          <FileText className="w-5 h-5 text-muted" />
-          Recent Error Telemetry (SDK Exception Reports)
-        </h3>
-
-        {errors.length === 0 ? (
-          <div className="p-8 text-center text-muted text-xs font-mono">
-            No application runtime errors reported via SDK for this time window.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {errors.slice(0, 10).map((err) => {
-              const isExpanded = expandedErrorId === err.id;
-              return (
-                <div
-                  key={err.id}
-                  className="bg-sunken rounded-lg border border-line p-4 font-mono text-xs text-ink space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-surface text-muted border border-line text-[10px] uppercase">
-                        {err.route || "UNKNOWN ROUTE"}
-                      </span>
-                      <span className="font-semibold text-ink">{err.message}</span>
-                    </div>
-
-                    <button
-                      onClick={() => setExpandedErrorId(isExpanded ? null : err.id)}
-                      className="text-muted hover:text-ink p-1"
-                    >
-                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                    </button>
-                  </div>
-
-                  <div className="text-[11px] text-muted">
-                    Occurred: {new Date(err.occurred_at).toLocaleString()}
-                  </div>
-
-                  {isExpanded && err.stack_trace && (
-                    <div className="mt-2 bg-sunken p-3 rounded-lg border border-line text-[11px] text-bad overflow-x-auto max-h-48 whitespace-pre">
-                      {err.stack_trace}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }

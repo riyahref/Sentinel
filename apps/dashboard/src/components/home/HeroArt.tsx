@@ -59,6 +59,7 @@ export function HeroArt() {
         <Label name="Search" x={327} y={499} />
         <div className="absolute right-0 w-[232px] max-w-[52%] rounded border border-edge bg-surface text-[13px] leading-[1.35]" style={{ bottom: `${100 - (188 / H) * 100}%` }}>
           <p className="border-b border-line px-3 py-1.5 text-muted">Alerts, example</p>
+          <p className="hero-quiet absolute left-3 top-[38px] text-muted">Nothing to report</p>
           <p className="hero-alert flex gap-2 px-3 pt-2">
             <StatusIcon tone="bad" className="mt-px h-3.5 w-3.5" />
             <span>

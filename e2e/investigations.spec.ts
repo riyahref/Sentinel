@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { serviceLink, signIn } from "./helpers";
+import { openTab, serviceLink, signIn } from "./helpers";
 
 // The model is scripts/lib/fakeGroq.js. Its report holds HTML, a link and a claim with invented evidence.
 test("an admin switches AI on, reads the report with its evidence, judges it and confirms the cause", async ({ page, context }) => {
@@ -12,16 +12,16 @@ test("an admin switches AI on, reads the report with its evidence, judges it and
   await page.getByRole("button", { name: "Done" }).click();
   await serviceLink(page, "Investigated").click();
 
-  await page.getByTitle("Edit Service").click();
-  const edit = page.getByRole("dialog", { name: "Edit Service" });
-  await expect(edit.getByRole("checkbox")).not.toBeChecked();
-  await edit.getByRole("checkbox").check();
-  await edit.getByRole("button", { name: "Save Changes" }).click();
-  await expect(edit).toBeHidden();
+  await openTab(page, "Settings");
+  const ai = page.getByRole("switch", { name: /Let AI look into incidents/ });
+  await expect(ai).not.toBeChecked();
+  await ai.click();
+  await expect(page.getByRole("status").filter({ hasText: "AI investigations switched on" })).toBeVisible();
+  await expect(ai).toBeChecked();
 
-  const rules = page.getByRole("region", { name: "Alert Rules" });
-  await rules.getByRole("button", { name: "Add Rule" }).click();
-  await page.getByRole("dialog", { name: "Add Rule" }).getByRole("button", { name: "Save Rule" }).click();
+  const rules = page.getByRole("region", { name: "Alert rules" });
+  await rules.getByRole("button", { name: "Add rule" }).click();
+  await page.getByRole("dialog", { name: "Add rule" }).getByRole("button", { name: "Save rule" }).click();
   const incident = await context.newPage();
   await incident.goto("/incidents");
   await incident.getByRole("link", { name: /Investigated/ }).click({ timeout: 40_000 });
@@ -80,9 +80,10 @@ test("an incident of a service without AI gets the report of the fixed rules", a
   test.setTimeout(150_000);
   await signIn(page);
   await serviceLink(page, "Unreachable").click();
-  const rules = page.getByRole("region", { name: "Alert Rules" });
-  await rules.getByRole("button", { name: "Add Rule" }).click();
-  await page.getByRole("dialog", { name: "Add Rule" }).getByRole("button", { name: "Save Rule" }).click();
+  await openTab(page, "Settings");
+  const rules = page.getByRole("region", { name: "Alert rules" });
+  await rules.getByRole("button", { name: "Add rule" }).click();
+  await page.getByRole("dialog", { name: "Add rule" }).getByRole("button", { name: "Save rule" }).click();
   await page.goto("/incidents");
   await page.getByRole("listitem").filter({ hasText: "Open" }).getByRole("link", { name: "Unreachable" }).first().click({ timeout: 40_000 });
   const analysis = page.getByRole("region", { name: "Analysis" });

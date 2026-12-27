@@ -37,10 +37,6 @@ export interface Service {
   created_at: string;
 }
 
-export function formatUptime(value: number | null | undefined): string {
-  return value === null || value === undefined ? "No data" : `${value}%`;
-}
-
 export interface Check {
   id: string;
   service_id: string;
@@ -49,15 +45,6 @@ export interface Check {
   latency_ms: number | null;
   success: boolean;
   error_message: string | null;
-}
-
-export interface ErrorEvent {
-  id: string;
-  service_id: string;
-  occurred_at: string;
-  route: string | null;
-  message: string;
-  stack_trace: string | null;
 }
 
 export interface Incident {
@@ -166,6 +153,8 @@ export interface AlertRuleSettings {
   recoveryCount: number;
 }
 
+export type ApiKeyScope = "errors:write" | "deploys:write";
+
 export interface ApiKey {
   id: string;
   name: string;
@@ -208,11 +197,21 @@ export interface IssueEvent {
   error_type: string | null;
 }
 
-/** The API's message plus the first field it complained about. */
+/** What people see in the forms, for the names that the API uses. */
+const FIELD_NAMES: Record<string, string> = {
+  checkIntervalSeconds: "Check interval", expectedStatusCode: "Expected status", timeoutMs: "Timeout", url: "URL", name: "Name",
+  currentPassword: "Current password", newPassword: "New password", password: "Password", email: "Email", role: "Role",
+  title: "Title", bodyMd: "Text", serviceIds: "Services", dependsOn: "Services", cause: "What happened",
+};
+
+/** The API's message about the first field it complained about, or its general one. */
 async function readError(res: Response, fallback: string): Promise<string> {
   const { error } = await res.json().catch(() => ({ error: undefined }));
   const [field] = Object.entries<string[]>(error?.details?.fieldErrors ?? {});
-  return field ? `${field[0]}: ${field[1][0]}` : error?.message || fallback;
+  if (!field) return error?.message || fallback;
+  const [key, [problem]] = field;
+  const label = FIELD_NAMES[key] ?? key;
+  return problem.startsWith(`${key} `) ? label + problem.slice(key.length) : `${label}: ${problem}`;
 }
 
 export async function loginApi(email: string, password: string): Promise<LoginResponse> {
@@ -242,7 +241,7 @@ export async function fetchCurrentUser(): Promise<SessionUser> {
 
 export async function fetchServices(): Promise<Service[]> {
   const res = await authenticatedFetch("/v1/services", { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch services");
+  if (!res.ok) throw new Error(await readError(res, "The services couldn't be loaded"));
   return res.json();
 }
 
@@ -267,7 +266,7 @@ export async function fetchDailyHistory(): Promise<DailyHistory> {
 
 export async function fetchServiceDetails(id: string): Promise<Service> {
   const res = await authenticatedFetch(`/v1/services/${id}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch service details");
+  if (!res.ok) throw new Error(await readError(res, "The service couldn't be loaded"));
   return res.json();
 }
 
@@ -283,25 +282,19 @@ export interface ServiceMetrics {
 
 export async function fetchServiceMetrics(id: string, range: ServiceMetrics["range"]): Promise<ServiceMetrics> {
   const res = await authenticatedFetch(`/v1/services/${id}/metrics?range=${range}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch service metrics");
+  if (!res.ok) throw new Error(await readError(res, "The response times couldn't be loaded"));
   return res.json();
 }
 
 export async function fetchServiceChecks(id: string, range: string = "24h"): Promise<Check[]> {
   const res = await authenticatedFetch(`/v1/services/${id}/checks?range=${range}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch service checks");
-  return res.json();
-}
-
-export async function fetchServiceErrors(id: string, range: string = "24h"): Promise<ErrorEvent[]> {
-  const res = await authenticatedFetch(`/v1/services/${id}/errors?range=${range}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch service errors");
+  if (!res.ok) throw new Error(await readError(res, "The checks couldn't be loaded"));
   return res.json();
 }
 
 export async function fetchServiceIncidents(id: string): Promise<Incident[]> {
   const res = await authenticatedFetch(`/v1/services/${id}/incidents`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch service incidents");
+  if (!res.ok) throw new Error(await readError(res, "The incidents couldn't be loaded"));
   return res.json();
 }
 
@@ -406,8 +399,8 @@ export async function fetchApiKeys(serviceId: string): Promise<ApiKey[]> {
 }
 
 /** The only time the key itself is available. */
-export async function createApiKey(serviceId: string, name: string): Promise<string> {
-  const res = await send("POST", `/v1/services/${serviceId}/api-keys`, { name, scopes: ["errors:write"] });
+export async function createApiKey(serviceId: string, name: string, scopes: ApiKeyScope[]): Promise<string> {
+  const res = await send("POST", `/v1/services/${serviceId}/api-keys`, { name, scopes });
   if (!res.ok) throw new Error(await readError(res, "Failed to create the API key"));
   return (await res.json()).key;
 }
@@ -470,4 +463,111 @@ export async function confirmCause(incidentId: string, category: CauseCategory, 
   const res = await send("PUT", `/v1/incidents/${incidentId}/confirmed-cause`, { category, cause });
   if (!res.ok) throw new Error(await readError(res, "Failed to save the cause"));
   return res.json();
+}
+
+/** Reported by a deploy script. Version and summary come from outside: show them as text only. */
+export interface Deploy {
+  id: string;
+  version: string;
+  commit_sha: string | null;
+  summary: string | null;
+  deployed_at: string;
+}
+
+export async function fetchDeploys(serviceId: string, before?: string): Promise<{ deploys: Deploy[]; nextCursor: string | null }> {
+  const res = await get(`/v1/services/${serviceId}/deploys${before ? `?${new URLSearchParams({ before })}` : ""}`);
+  if (!res.ok) throw new Error(await readError(res, "The deploys couldn't be loaded"));
+  return { deploys: await res.json(), nextCursor: res.headers.get("X-Next-Cursor") };
+}
+
+export type Dependency = Pick<Service, "id" | "name">;
+
+export async function fetchDependencies(serviceId: string): Promise<Dependency[]> {
+  const res = await get(`/v1/services/${serviceId}/dependencies`);
+  if (!res.ok) throw new Error(await readError(res, "The dependencies couldn't be loaded"));
+  return (await res.json()).dependsOn;
+}
+
+/** Replaces the whole list. */
+export async function setDependencies(serviceId: string, dependsOn: string[]): Promise<Dependency[]> {
+  const res = await send("PUT", `/v1/services/${serviceId}/dependencies`, { dependsOn });
+  if (!res.ok) throw new Error(await readError(res, "The dependencies couldn't be saved"));
+  return (await res.json()).dependsOn;
+}
+
+export interface RunbookOverview {
+  id: string;
+  title: string;
+  rule_types: AlertRuleType[];
+  service_ids: string[];
+  version: number;
+  updated_at: string;
+}
+
+export interface Runbook extends RunbookOverview {
+  body_md: string;
+}
+
+export interface RunbookText {
+  title: string;
+  bodyMd: string;
+  ruleTypes: AlertRuleType[];
+  serviceIds: string[];
+}
+
+/** With search words the best matches come first, and there are no pages. */
+export async function fetchRunbooks({ q, before }: { q?: string; before?: string }): Promise<{ runbooks: RunbookOverview[]; nextCursor: string | null }> {
+  const res = await get(`/v1/runbooks?${new URLSearchParams({ ...(q && { q }), ...(before && { before }) })}`);
+  if (!res.ok) throw new Error(await readError(res, "The runbooks couldn't be loaded"));
+  return { runbooks: await res.json(), nextCursor: res.headers.get("X-Next-Cursor") };
+}
+
+export async function fetchRunbook(id: string): Promise<Runbook> {
+  const res = await get(`/v1/runbooks/${id}`);
+  if (!res.ok) throw new Error(await readError(res, "The runbook couldn't be loaded"));
+  return res.json();
+}
+
+/** `existing` is the version that was edited. The API refuses when somebody else saved a newer one. */
+export async function saveRunbook(text: RunbookText, existing?: Pick<Runbook, "id" | "version">): Promise<Runbook> {
+  const res = existing ? await send("PUT", `/v1/runbooks/${existing.id}`, { ...text, version: existing.version }) : await send("POST", "/v1/runbooks", text);
+  if (!res.ok) throw new Error(await readError(res, "The runbook couldn't be saved"));
+  return res.json();
+}
+
+export async function deleteRunbook(id: string): Promise<void> {
+  const res = await send("DELETE", `/v1/runbooks/${id}`);
+  if (!res.ok && res.status !== 404) throw new Error(await readError(res, "The runbook couldn't be deleted"));
+}
+
+export interface Account {
+  id: string;
+  email: string;
+  role: SessionUser["role"];
+  disabled_at: string | null;
+  created_at: string;
+}
+
+export async function fetchAccounts(): Promise<Account[]> {
+  const res = await get("/v1/users");
+  if (!res.ok) throw new Error(await readError(res, "The people couldn't be loaded"));
+  return res.json();
+}
+
+export async function createAccount(account: { email: string; password: string; role: Account["role"] }): Promise<Account> {
+  const res = await send("POST", "/v1/users", account);
+  if (!res.ok) throw new Error(await readError(res, "The account couldn't be added"));
+  return res.json();
+}
+
+export async function updateAccount(id: string, change: { role?: Account["role"]; disabled?: boolean }): Promise<Account> {
+  const res = await send("PATCH", `/v1/users/${id}`, change);
+  if (!res.ok) throw new Error(await readError(res, "The account couldn't be changed"));
+  return res.json();
+}
+
+/** Signs out every other session of this account. */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const res = await send("POST", "/v1/auth/password", { currentPassword, newPassword });
+  if (!res.ok) throw new Error(await readError(res, "The password couldn't be changed"));
 }

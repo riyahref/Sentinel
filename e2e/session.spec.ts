@@ -67,7 +67,7 @@ test("parallel 401s cause one refresh, and every request succeeds afterwards", a
     if (/\/v1\/services\/[^/]+/.test(response.url())) answers.push(response.status());
   });
   await link.click(); // The detail page sends 4 requests at once.
-  await expect(page.getByText("Service Not Found")).toBeHidden();
+  await expect(page.getByText("The service didn't load.")).toBeHidden();
   await expect.poll(() => answers.filter((status) => status === 200).length).toBeGreaterThanOrEqual(4);
   expect(answers.filter((status) => status === 401).length).toBeGreaterThanOrEqual(4);
   expect(refreshes).toEqual(["POST"]);

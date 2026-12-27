@@ -103,7 +103,7 @@
     @apply min-h-[32px] px-2.5 text-[13px];
   }
   .field {
-    @apply block w-full rounded-md border border-edge bg-surface px-3 py-2 text-ink;
+    @apply block w-full rounded-md border border-edge bg-surface px-3 py-2 font-normal text-ink;
     /* Below 16px, phones zoom in on a field that gets the focus. */
     font-size: 16px;
   }
@@ -125,6 +125,24 @@
   }
   .link:hover {
     text-decoration-thickness: 2px;
+  }
+  .switch {
+    @apply relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full border border-edge bg-sunken;
+  }
+  .switch::before {
+    content: "";
+    @apply absolute left-[3px] top-[3px] h-4 w-4 rounded-full bg-muted;
+    transition: transform 160ms ease-out;
+  }
+  .switch:checked {
+    @apply border-accent bg-accent;
+  }
+  .switch:checked::before {
+    @apply bg-accent-on;
+    transform: translateX(16px);
+  }
+  .switch:disabled {
+    @apply cursor-not-allowed opacity-60;
   }
   .tag {
     @apply inline-flex items-center gap-1 rounded border border-line bg-sunken px-1.5 py-0.5 text-xs font-medium text-muted;

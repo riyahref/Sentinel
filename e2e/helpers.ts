@@ -34,5 +34,11 @@ export async function submitLogin(page: Page, account: Account = takeAccount("ad
 /** The list on the overview, which only signed-in people see. */
 export const services = (page: Page) => page.getByRole("region", { name: "Services" });
 
+/** Opens a part of the service page, such as "Settings". */
+export async function openTab(page: Page, name: string) {
+  await page.getByRole("navigation", { name: "Parts of this service" }).getByRole("link", { name }).click();
+  await expect(page).toHaveURL(new RegExp(`tab=${name.toLowerCase()}`));
+}
+
 /** The open incidents above the list link to the same service names. */
 export const serviceLink = (page: Page, name: string) => services(page).getByRole("link", { name });

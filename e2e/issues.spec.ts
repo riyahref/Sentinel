@@ -1,14 +1,15 @@
 import { Page, expect, test } from "@playwright/test";
-import { serviceLink, signIn } from "./helpers";
+import { openTab, serviceLink, signIn } from "./helpers";
 
 // Would show a dialog, an image or a link, or leave the page, if any of it became HTML.
 const HOSTILE = `<img src=x onerror="window.hacked=1"><script>window.hacked=1</script><a href="javascript:window.hacked=1">click</a> {{7*7}}`;
 
 /** With a key of its own, because the other tests replace theirs. */
 async function createKey(page: Page): Promise<string> {
-  const keys = page.getByRole("region", { name: "API Keys" });
-  await keys.getByRole("button", { name: "Create Key" }).click();
-  const dialog = page.getByRole("dialog", { name: "Create API Key" });
+  await openTab(page, "Settings");
+  const keys = page.getByRole("region", { name: "API keys" });
+  await keys.getByRole("button", { name: "Create key" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create API key" });
   await dialog.getByLabel("Name").fill("issues");
   await dialog.getByRole("button", { name: "Create" }).click();
   return keys.getByTestId("new-api-key").innerText();
@@ -34,11 +35,11 @@ test("an issue shows hostile text as text, and an admin changes its status", asy
   expect(await report(page, key, HOSTILE)).toBe(201);
   expect(await report(page, key, HOSTILE)).toBe(201);
 
-  await page.reload();
-  const issues = page.getByRole("region", { name: "Issues" });
+  await openTab(page, "Errors");
+  const issues = page.getByRole("region", { name: "Errors" });
   // Another test reports an error too.
   const issue = issues.getByRole("link").filter({ hasText: HOSTILE.slice(0, 80) });
-  await expect(issue).toContainText("2 events");
+  await expect(issues.getByRole("listitem").filter({ hasText: HOSTILE.slice(0, 80) })).toContainText("2 events");
   await issue.click();
   await page.waitForURL(/\/issues\/[0-9a-f-]+$/);
 
@@ -55,14 +56,14 @@ test("an issue shows hostile text as text, and an admin changes its status", asy
   // It happens again.
   expect(await report(page, key, HOSTILE)).toBe(201);
   await page.reload();
-  await expect(main.getByText("Regressed", { exact: true })).toBeVisible();
+  await expect(main.getByText("Back again", { exact: true })).toBeVisible();
   await main.getByRole("button", { name: "Ignore" }).click();
   await expect(main.getByText("Ignored", { exact: true })).toBeVisible();
-  await expect(main.getByText("Regressed", { exact: true })).toBeHidden();
+  await expect(main.getByText("Back again", { exact: true })).toBeHidden();
   await page.reload();
   await expect(main.getByText("Ignored", { exact: true })).toBeVisible();
 
-  await main.getByRole("link", { name: "Back to Unreachable" }).click();
+  await main.getByRole("link", { name: "Errors of Unreachable" }).click();
   await expect(issue).toHaveCount(0);
   await issues.getByLabel("Show").selectOption("ignored");
   await expect(issue).toHaveCount(1);
@@ -71,7 +72,8 @@ test("an issue shows hostile text as text, and an admin changes its status", asy
 test("a viewer reads an issue, but can't change it", async ({ page }) => {
   await signIn(page, "viewer");
   await serviceLink(page, "Unreachable").click();
-  const issues = page.getByRole("region", { name: "Issues" });
+  await openTab(page, "Errors");
+  const issues = page.getByRole("region", { name: "Errors" });
   await issues.getByLabel("Show").selectOption("all");
   await issues.getByRole("link").first().click();
   await expect(page.getByRole("region", { name: "Events" }).getByRole("listitem").first()).toBeVisible();

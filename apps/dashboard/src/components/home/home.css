@@ -34,7 +34,7 @@
  * Without an animation every part is where the finished picture has it. Scene sets data-scene: "playing" while the art
  * is visible, "paused" otherwise. Only opacity and transform move.
  */
-[data-scene] :is(.hero-ill, .hero-well, .hero-body, .hero-signal, .hero-alert, .hero-recovery, .fade-out, .slab, .cube, .layer, .bar-up, .bar-right) {
+[data-scene] :is(.hero-ill, .hero-well, .hero-body, .hero-signal, .hero-quiet, .hero-alert, .hero-recovery, .fade-out, .slab, .cube, .layer, .shield, .bar-up, .bar-right) {
   animation-fill-mode: both;
   animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
@@ -43,7 +43,7 @@
 /* Known from the start, or the browser would draw the whole picture again when the movement begins. */
 .hero-ill, .hero-well, .hero-signal, .hero-alert, .hero-recovery { will-change: opacity, transform; }
 .hero-body { will-change: transform; }
-.hero-ill, .fade-out, .hero-signal { opacity: 0; }
+.hero-ill, .hero-quiet, .fade-out, .hero-signal { opacity: 0; }
 .bar-up { transform-origin: bottom; }
 .bar-right { transform-origin: left; }
 
@@ -51,12 +51,14 @@
 [data-scene] .hero-well { animation-name: well; animation-duration: 6s; }
 [data-scene] .hero-body { animation-name: sink; animation-duration: 6s; }
 [data-scene] .hero-signal { animation-name: signal; animation-duration: 6s; animation-timing-function: linear; }
+[data-scene] .hero-quiet { animation-name: leave; animation-duration: 1ms; animation-delay: 2.9s; }
 [data-scene] .hero-alert { animation-name: arrive; animation-duration: 350ms; animation-delay: 2.9s; }
 [data-scene] .hero-recovery { animation-name: arrive; animation-duration: 350ms; animation-delay: 5.1s; }
 [data-scene] .fade-out { animation-name: leave; animation-duration: 900ms; animation-delay: 500ms; }
 [data-scene] .slab { animation-name: take-over; animation-duration: 800ms; animation-delay: calc(900ms + var(--n) * 160ms); }
 [data-scene] .cube { animation-name: gather; animation-duration: 900ms; animation-delay: calc(400ms + var(--n) * 50ms); }
 [data-scene] .layer { animation-name: open; animation-duration: 800ms; animation-delay: 400ms; }
+[data-scene] .shield { animation-name: stack; animation-duration: 900ms; animation-delay: 300ms; }
 [data-scene] .bar-up { animation-name: grow-up; animation-duration: 700ms; animation-delay: calc(var(--n) * 90ms); }
 [data-scene] .bar-right { animation-name: grow-right; animation-duration: 700ms; }
 
@@ -77,6 +79,8 @@
 @keyframes take-over { from { transform: translate(-103%, -50%); } }
 @keyframes gather { from { opacity: 0.4; transform: translate(var(--dx), var(--dy)); } }
 @keyframes open { from { transform: translateY(calc((var(--n) - 1) * 46%)); } }
+/* `n` counts from the lowest layer, which stays where it is. */
+@keyframes stack { from { transform: translateY(calc(var(--n) * 48%)); } }
 @keyframes grow-up { from { transform: scaleY(0.02); } }
 @keyframes grow-right { from { transform: scaleX(0.02); } }
 

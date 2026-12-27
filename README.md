@@ -89,7 +89,7 @@ npm run dev:dashboard    # :3001
 
 ## Why did it break?
 
-About a minute after an incident opens, its page shows a likely cause with the evidence next to each claim. Fixed rules write this, without AI and without sending anything anywhere. They know more when your pipeline reports deploys (`POST /v1/deploys`, with a service key that has the scope `deploys:write`), and when you enter which services depend on each other and your runbooks. Those three have an API, and no page in the dashboard yet.
+About a minute after an incident opens, its page shows a likely cause with the evidence next to each claim. Fixed rules write this, without AI and without sending anything anywhere. They know more when your pipeline reports deploys (`POST /v1/deploys`, with a key that may report deploys, from the service's Settings), and when you enter which services depend on each other (also there) and your runbooks.
 
 A model can write a second, longer report. It is **off by default**. To try it, read [what is sent to Groq](docs/redesign/AI_DATA_SHARING.md), set `AI_ENABLED=true` and `GROQ_API_KEY` in `.env`, and tick "AI investigations" in the settings of a service. The model can only read, only redacted evidence, and only of that service and those it depends on. **Its accuracy has not been measured yet.** Reaching a limit of the free plan never delays an alert.
 
