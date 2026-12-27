@@ -2,7 +2,9 @@
 
 One Linux server runs everything with Docker Compose. nginx ends HTTPS and serves the dashboard and API under one name. Only ports 80 and 443 are open.
 
-Upgrading an existing installation? Read [the upgrade notes](../docs/UPGRADE_NOTES.md) first.
+**Upgrading an existing installation?** Before section 7:
+- Add `AI_DATABASE_PASSWORD` to `.env.production`, also if you never use AI. Without it the new version refuses to start, and the running one stays.
+- The worker deletes checks older than 35 days and errors older than 30 from its first minute on. To keep them, stop the old worker, run `sentinel run --rm migrate`, then `sentinel run --rm -T worker node packages/worker/dist/scripts/exportHistory.js checks > checks.ndjson`, and the same with `errors`.
 
 ## 1. What you need
 
@@ -183,4 +185,4 @@ Nothing has to be shared by hand: sessions are in Postgres, rate limits and live
 
 To go back to one, remove the setting, restore the alias and start again.
 
-**Workers and collectors** can also run more than once, without a file: `sentinel up -d --no-build --wait --scale worker=2 --scale collector=2`. A later `deploy.sh` goes back to one of each. What it brings is measured in [the system design](../docs/SYSTEM_DESIGN.md).
+**Workers and collectors** can also run more than once, without a file: `sentinel up -d --no-build --wait --scale worker=2 --scale collector=2`. A later `deploy.sh` goes back to one of each. On one laptop, 1, 2 and 4 workers stored 117, 177 and 275 checks a second. The Slack limit of 20 messages a minute holds for each notifier process, so run one unless you need a second.

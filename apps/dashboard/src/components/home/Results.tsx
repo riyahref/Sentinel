@@ -1,5 +1,5 @@
 import React from "react";
-import { REPORTS } from "./links";
+import { SCRIPTS } from "./links";
 import { Scene } from "./Scene";
 
 const WORKERS = [
@@ -19,7 +19,7 @@ const Source = ({ href, children }: { href: string; children: string }) => (
   </a>
 );
 
-/** Every number is in the linked reports, with the conditions it was measured under. */
+/** Every number comes from the linked script, run on one laptop. */
 export function Results() {
   return (
     <section aria-labelledby="results" className="home-section border-t border-line">
@@ -52,7 +52,7 @@ export function Results() {
               </div>
             </Scene>
             <p className="mt-5">
-              <Source href={`${REPORTS}/PHASE_2_COMPLETION_REPORT.md#4-load-npm-run-testload`}>Report: load</Source>
+              <Source href={`${SCRIPTS}/load-test.js`}>The load test</Source>
             </p>
           </figure>
 
@@ -76,7 +76,7 @@ export function Results() {
               </Scene>
               <p className="mt-4 text-sm text-muted">95% of the requests were faster than this. The goal was 200 ms, so there is still a little to do.</p>
               <p className="mt-2">
-                <Source href={`${REPORTS}/PHASE_2_COMPLETION_REPORT.md#3-reads-npm-run-testreads`}>Report: reads</Source>
+                <Source href={`${SCRIPTS}/read-test.js`}>The read test</Source>
               </p>
             </figure>
 
@@ -94,7 +94,7 @@ export function Results() {
               </svg>
               <p className="mt-4 text-sm text-muted">Each square is one crash, at a random moment.</p>
               <p className="mt-2">
-                <Source href={`${REPORTS}/PHASE_2_COMPLETION_REPORT.md`}>Report: crashes</Source>
+                <Source href={`${SCRIPTS}/chaos-test.js`}>The crash test</Source>
               </p>
             </figure>
           </div>

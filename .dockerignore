@@ -5,11 +5,10 @@ coverage
 .env.*
 .git
 .next
+docs
 tmp-*.log
 *.pid
 dump.rdb
-test.log
-verify_*.ts
 test-results
 playwright-report
 backups

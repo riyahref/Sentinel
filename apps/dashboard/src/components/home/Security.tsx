@@ -1,6 +1,5 @@
 import React from "react";
 import { Block } from "@/components/art/Block";
-import { REPORTS } from "./links";
 import { Scene } from "./Scene";
 
 /** From the outside to the inside, as in the picture from top to bottom. */
@@ -30,9 +29,6 @@ export function Security() {
               </li>
             ))}
           </ol>
-          <p className="mt-6">
-            <a href={`${REPORTS}/SECURITY_AND_RELIABILITY_DESIGN.md`} className="link text-sm">Security design</a>
-          </p>
         </div>
         <Scene label="Four stacked layers move apart.">
           <div className="relative mx-auto w-full max-w-[420px]" style={{ aspectRatio: "420 / 430" }}>

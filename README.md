@@ -91,7 +91,17 @@ npm run dev:dashboard    # :3001
 
 About a minute after an incident opens, its page shows a likely cause with the evidence next to each claim. Fixed rules write this, without AI and without sending anything anywhere. They know more when your pipeline reports deploys (`POST /v1/deploys`, with a key that may report deploys, from the service's Settings), and when you enter which services depend on each other (also there) and your runbooks.
 
-A model can write a second, longer report. It is **off by default**. To try it, read [what is sent to Groq](docs/redesign/AI_DATA_SHARING.md), set `AI_ENABLED=true` and `GROQ_API_KEY` in `.env`, and tick "AI investigations" in the settings of a service. The model can only read, only redacted evidence, and only of that service and those it depends on. **Its accuracy has not been measured yet.** Reaching a limit of the free plan never delays an alert.
+A model can write a second, longer report. It is **off by default**. To try it, read "What is sent to Groq" below, set `AI_ENABLED=true` and `GROQ_API_KEY` in `.env`, and tick "AI investigations" in the settings of a service. The model can only read, only redacted evidence, and only of that service and those it depends on. **Its accuracy has not been measured yet.** Reaching a limit of the free plan never delays an alert.
+
+### What is sent to Groq
+
+Nothing, unless you switch it on as described above. Then up to 4 requests for an investigation, with:
+- the rule and times of the incident, the names of the service and of those it depends on
+- counts, latency and error codes of checks
+- errors your app reported: title, message, start of the stack trace, route, release
+- summaries of deploys, matching parts of runbooks, and causes you confirmed for earlier incidents
+
+Never sent: URLs of services, accounts, sessions, keys and settings. Passwords, tokens, emails, IP addresses and long numbers are removed by patterns, which **miss some cases**, such as names of people or short customer numbers. Leave AI off for a service whose errors can hold such data. Groq can keep inputs for up to 30 days unless you switch on "Zero Data Retention" in your account.
 
 ## Report errors from your app
 
@@ -172,9 +182,17 @@ npm run test:notification-outage     # a real 10-minute outage of the channel
 - Issues are never deleted. Messages with changing names that aren't in quotes make a new issue for each name, so the table can grow without limit.
 - Single tenant: one operator team per deployment.
 
-## Repo notes
+## Folders
 
-- `scripts/verify/`: end-to-end verification scripts used during development (run from the repo root).
-- `docs/process/`: build log and development notes.
-- `compose.production.yml` and `deploy/`: production stack, [deployment guide](deploy/DEPLOYMENT_GUIDE.md), deploy and backup scripts.
-- `docs/UPGRADE_NOTES.md`: read this before upgrading an existing installation.
+| Folder | Content |
+|---|---|
+| `apps/dashboard` | The website |
+| `packages` | The services and the code they share |
+| `demo` | Invented data for `npm run demo` |
+| `deploy` | [Deployment guide](deploy/DEPLOYMENT_GUIDE.md), nginx, deploy and backup scripts |
+| `e2e` | Browser tests |
+| `examples/fault-lab` | A small shop with faults on purpose, which produces the test incidents for the analysis |
+| `scripts` | Demo, and the tests of the whole stack, load and crashes |
+| `test-support` | Throwaway databases for the tests |
+
+`docker-compose.yml` is for development, `compose.production.yml` for a server, `compose.scale.yml` adds a second API to it, and `compose.demo.yml` is the demo.
