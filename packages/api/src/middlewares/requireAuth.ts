@@ -1,29 +1,36 @@
 import { Request, Response, NextFunction } from "express";
-import { verifyAccessToken, JwtPayload } from "../services/authService";
-import { UnauthorizedError } from "../utils/errors";
+import * as usersRepository from "../repositories/usersRepository";
+import { AccessClaims, verifyAccessToken } from "../services/authService";
+import { ForbiddenError, UnauthorizedError } from "../utils/errors";
 
 export interface AuthenticatedUserRequest extends Request {
-  user?: JwtPayload;
+  user?: AccessClaims;
 }
 
-export function requireAuth(
-  req: AuthenticatedUserRequest,
-  _res: Response,
-  next: NextFunction
-): void {
+/** For reads. Trusts the access token until it expires. */
+export function requireAuth(req: AuthenticatedUserRequest, _res: Response, next: NextFunction): void {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    const [scheme, token] = (req.headers.authorization ?? "").split(" ");
+    if (scheme !== "Bearer" || !token) {
       throw new UnauthorizedError("Authentication token is required");
     }
+    req.user = verifyAccessToken(token);
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
 
-    const token = authHeader.substring(7).trim();
-    if (!token) {
-      throw new UnauthorizedError("Authentication token is required");
+/** For writes, after requireAuth. Asks the database, so a lost role counts at once and not at token expiry. */
+export async function requireAdmin(req: AuthenticatedUserRequest, _res: Response, next: NextFunction): Promise<void> {
+  try {
+    const user = req.user && (await usersRepository.findUserById(req.user.userId));
+    if (!user || user.disabled_at) {
+      throw new UnauthorizedError("This account can no longer sign in");
     }
-
-    const payload = verifyAccessToken(token);
-    req.user = payload;
+    if (user.role !== "admin") {
+      throw new ForbiddenError("This needs the admin role");
+    }
     next();
   } catch (error) {
     next(error);

@@ -1,0 +1,10 @@
+# Optional: more than one API behind nginx, on the same server. Used together with the main file:
+#
+#   docker compose --env-file .env.production -f compose.production.yml -f compose.scale.yml up -d --wait
+#
+# deploy/deploy.sh adds it when .env.production says SENTINEL_COMPOSE_OVERRIDE=compose.scale.yml.
+# The other services need no file: workers and collectors share their work, see docs/SYSTEM_DESIGN.md.
+services:
+  api:
+    deploy:
+      replicas: ${API_INSTANCES:-2}

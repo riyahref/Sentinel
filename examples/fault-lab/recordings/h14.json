@@ -1,0 +1,88 @@
+{
+  "id": "h14",
+  "recordedAt": "2026-12-25T10:54:58.097Z",
+  "incidentId": "3188a5b9-6e1a-4c74-a1a9-cac377a17614",
+  "serviceId": "53d68b47-4c36-4577-b623-51d73273c242",
+  "records": {
+    "services": [
+      {"id":"53d68b47-4c36-4577-b623-51d73273c242","name":"Web shop","url":"http://shop.h14.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-36539}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"248a3b44-7cce-4aff-bfe9-27d56e455978","service_id":"53d68b47-4c36-4577-b623-51d73273c242","type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"3188a5b9-6e1a-4c74-a1a9-cac377a17614","service_id":"53d68b47-4c36-4577-b623-51d73273c242","rule_id":"248a3b44-7cce-4aff-bfe9-27d56e455978","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Web shop' breached rule 'error_rate_threshold' ({\"maxErrors\":5,\"windowSeconds\":60})","rule_snapshot":{"type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":-35782},"status_code":null,"latency_ms":264,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":-31012},"status_code":200,"latency_ms":60,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":-26022},"status_code":200,"latency_ms":20,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":-21003},"status_code":200,"latency_ms":15,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":-15974},"status_code":200,"latency_ms":15,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":-10955},"status_code":200,"latency_ms":8,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":-5927},"status_code":200,"latency_ms":17,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":-908},"status_code":200,"latency_ms":14,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":4131},"status_code":200,"latency_ms":20,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":9158},"status_code":200,"latency_ms":23,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":14173},"status_code":200,"latency_ms":13,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":19192},"status_code":200,"latency_ms":14,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":24207},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":29227},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":34261},"status_code":200,"latency_ms":14,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":39284},"status_code":200,"latency_ms":15,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":44304},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":49324},"status_code":200,"latency_ms":16,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":54341},"status_code":200,"latency_ms":15,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","checked_at":{"ms":59351},"status_code":200,"latency_ms":9,"success":true,"error_message":null,"error_code":null}
+    ],
+    "issues": [
+      {"id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","service_id":"53d68b47-4c36-4577-b623-51d73273c242","title":"TypeError: Cannot read properties of undefined (reading 'country')","culprit":"shippingCountry (shop/checkout)","status":"open","event_count":36,"first_seen_at":{"ms":-10014},"last_seen_at":{"ms":59992}}
+    ],
+    "error_events": [
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":-10014},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":-8014},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":-6014},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":-4014},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":-2014},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":-13},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":1987},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":3987},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":5987},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":7987},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":9987},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":11990},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":13987},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":15988},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":17988},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":19989},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":21989},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":23989},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":25988},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":27988},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":29989},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":31989},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":33989},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":35989},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":37990},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":39989},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":41990},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":43989},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":45989},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":47990},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":49990},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":51991},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":53992},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":55992},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":57992},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"},
+      {"service_id":"53d68b47-4c36-4577-b623-51d73273c242","issue_id":"f44d7c1b-45eb-4290-8daa-ecff288021cc","occurred_at":{"ms":59992},"route":"/checkout","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"TypeError"}
+    ],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": [
+    "Cannot read properties of undefined (reading 'country')",
+    "TypeError: Cannot read properties of undefined (reading 'country')\n    at shippingCountry (/app/src/shop/checkout.js:7:24)\n    at Object.checkout (/app/src/shop/checkout.js:12:21)\n    at run (/app/src/shop.js:28:37)\n    at handle (/app/src/shop.js:69:44)\n    at Server.listener (/app/src/shop.js:76:46)\n    at Server.emit (node:events:514:28)\n    at parserOnIncoming (node:_http_server:1375:12)\n    at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17)"
+  ]
+}

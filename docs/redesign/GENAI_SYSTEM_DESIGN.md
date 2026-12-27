@@ -28,14 +28,14 @@
 |---|---|
 | **Problem** | An alert says what failed. Someone still has to compare checks, errors, deploys and runbooks to learn why |
 | **Trigger** | 60s after an incident opens, if still open; or a button. One active run per incident, one automatic run per service every 30 minutes |
-| **Input** | Incident, rule and heuristic findings. Everything else comes through tools |
+| **Input** | Incident, rule, a compact bundle of evidence and what the heuristic suggests. More through tools |
 | **Workflow** | Section 4 |
 | **Model does** | Chooses which evidence to read, weighs explanations, writes the report |
 | **Code does** | Gating, budgets, scoping, redaction, queries, evidence IDs, validation, storage, heuristic report |
 | **Tools** | Section 5 |
 | **Output** | Section 6. Shown on the incident; a short update goes to Slack only when confidence is medium or high |
-| **Failure** | Timeout, refusal, bad output, no budget or provider outage: the heuristic report, already saved, is shown and labelled as such |
-| **Metrics** | Category accuracy against the baseline, unsupported-claim rate, abstention accuracy, cost, time, operator feedback |
+| **Failure** | Timeout, refusal, bad output, a limit or provider outage: the heuristic report, already saved, is shown and labelled as such |
+| **Metrics** | Category accuracy against the baseline, unsupported-claim rate, abstention accuracy, tokens, time, operator feedback |
 
 ### G2. Runbook retrieval
 
@@ -103,60 +103,66 @@ Deferred until its access is designed: it needs long-lived, revocable personal t
 
 ```mermaid
 stateDiagram-v2
-  [*] --> queued
-  queued --> skipped: resolved, disabled or cooling down
-  queued --> running: budget reserved
-  queued --> fallback: no budget
-  running --> fallback: refusal, timeout, invalid output
-  running --> completed: report validated
-  running --> queued: transient error, attempts left
-  running --> failed: internal error
+  [*] --> queued: 60s after the incident, or a button
+  queued --> skipped: AI off, no key, resolved or cooling down
+  queued --> fallback: no room today
+  queued --> running: a model run starts
+  running --> completed: report checked
+  running --> fallback: limit, time, bad output, provider, second crash
+  running --> running: restart after a crash, once
+  queued --> failed: internal error before the heuristic report
   completed --> [*]
   fallback --> [*]
   skipped --> [*]
   failed --> [*]
 ```
 
-A plain loop on the Claude Messages API through the official TypeScript SDK (ADR-006).
+The heuristic report is stored before the first arrow leaves `queued`. Two job queues keep it fast: `investigations` runs the fixed rules, and `model-runs` the model, so a run of minutes never holds up another incident's report.
 
-| Limit | Default |
+A plain loop over Groq's HTTP API with `fetch` ([ADR-016](ARCHITECTURE_DECISION_RECORDS.md)). Runs are small on purpose, because the free plan allows 8,000 tokens a minute.
+
+1. Code collects a compact bundle of evidence: checks, the top 5 errors, deploys, incidents of dependencies, confirmed causes and runbooks.
+2. The model may ask for more in at most 2 rounds of tools.
+3. The report is written in a **new, short** request that holds the evidence again as data. Groq supports tools or a strict schema in a request, not both.
+
+| Limit | Value |
 |---|---|
-| Model turns | 8. The last uses `tool_choice: none` with the **same** tool list, which forces a report |
-| Tool calls | 12 |
-| One tool result | 2,000 tokens; the result says when it was shortened and how to narrow the query |
-| Output per turn | 8,000 tokens, thinking included |
-| Wall time | 300s, with 60s kept back for the final turn |
-| Cost per investigation | $0.75 hard stop, with $0.30 kept back for the final turn |
-| Cost per day | $5.00, configurable |
-| Concurrency | 2 |
+| Requests for each run | 4: two rounds, the report, one retry. Counted across a restart |
+| Tokens for each run | Target 15,000, hard stop 20,000 |
+| Wall time | 6 minutes from the first attempt, 130s of it kept for the report |
+| Tool calls | 4 in each round; results of a round together about 800 tokens |
+| Output | 800 tokens in a round, 1,800 for the report, reasoning included |
+| Requests and tokens a minute | 10 and 8,000 (settings) |
+| Requests and tokens a day | 100 and 200,000 (settings), in any 24 hours |
 
-**Budget.** Each run adds a row to `ai_spend` that reserves the full limit. It is refused when the day's total would pass the cap, under an advisory lock. Actual cost is written after **every** turn, so a crash can't hide money already spent. When the run ends or its job dies, the row is settled.
+**Budget.** Each request adds a row to `ai_spend` that reserves its estimated input plus its whole output limit, under an advisory lock. The real use replaces it when the answer arrives. A row that was never settled counts in full, so a crash can't hide anything. A `Retry-After` is stored too, and holds for every worker.
 
-**Always leave room for the answer.** When only the final-turn reserve of time or money remains, the loop goes straight to the final turn. Without this, a run could pay for research and stop before writing a report.
+**Estimating tokens.** UTF-8 bytes of the request divided by 3, rounded up. English text has about 4 bytes in a token, JSON and IDs about 3.
 
-**Conversation rules.** System prompt, tools and output schema stay identical on every turn, and assistant messages are sent back unchanged. HolmesGPT removes tools on its last step, but on Claude Opus 5.6 the thinking blocks are tied to the tool list, so changing it would fail the request. Forcing a tool is also rejected on this model.
+**Always leave room for the answer.** A round of tools only starts when its own size, the report's size and what was used before stay below 15,000 tokens, and at least 130 seconds are left. Otherwise the run goes straight to the report.
 
-**Repeat guard.** The same tool with the same arguments returns a short notice instead of running again.
+**What a failure does.** A failed round of tools is skipped. A failed report is repeated once, at temperature 0. A refused key or request isn't repeated. When waiting for a limit would take longer than the run has left, the heuristic report is shown at once.
 
-**Restart.** A run lost to a crash starts again from the beginning, once. Steps are stored per attempt. If the job dies, the same transaction marks the investigation failed, so a new one can start. Resuming half-finished conversations is not worth the complexity at this cost.
+**Restart.** A run lost to a crash starts again from the beginning, once, with what is left of its requests, tokens and time. A result that arrives after another process took over is dropped.
 
 ## 5. Tools
 
-All are read-only. They use their own connection with a role that can `SELECT` only the tables below, never `users`, `sessions` or keys. Results are written through a second connection. Tool queries have a 2s statement timeout.
+All are read-only. They use their own connection with a role that can `SELECT` only named columns of the tables below, never `users`, `sessions`, keys or the URL of a service. Results are written through a second role. Tool queries have a 2s statement timeout.
 
 | Tool | Returns |
 |---|---|
-| `get_check_history` | 5-minute buckets and the latest 20 checks, with error codes. It aggregates raw checks when phase 2 isn't installed |
-| `get_issues` | Issues in a window: new, regressed or most frequent |
+| `get_check_history` | 5-minute steps and the latest 20 checks, with error codes. Aggregates raw checks, because phase 2 isn't installed |
+| `get_issues` | Issues in a window: new and regressed ones first, then the most frequent |
 | `get_issue_detail` | One issue with one redacted sample event |
 | `get_deploys` | Deploys in a window |
-| `get_related_incidents` | Overlapping incidents on dependencies; past incidents for the rule with confirmed causes |
+| `get_related_incidents` | Incidents of a service at that time; for the incident's own service also earlier ones of the rule with confirmed causes |
 | `search_runbooks` | Up to 3 runbook sections |
 
-- `serviceId` must be the incident's service or a direct dependency. Code enforces this, not the prompt.
-- Every tool result and every item in it gets a run-local evidence ID, such as `E7`. An empty result gets one too, so "no deploys in this window" can be cited.
-- Cited evidence is saved with the report as a short redacted copy plus its record ID. Raw checks are deleted after 14 days, and the report must still make sense.
+- The model never sees a real ID. It names services as `SVC1`, `SVC2` and errors as `E7`, and code translates only the names of this run. A service outside the incident has no name, so it can't be asked for.
+- Every piece of evidence gets a run-local ID, such as `E7`. An empty result gets one too, so "no deploys in this window" can be cited.
+- Cited evidence is saved with the report as a short redacted copy plus its record ID. Raw checks are deleted after 35 days, and the report must still make sense.
 - Results state the time range and whether data was missing, so an empty result isn't read as "healthy".
+- The same call with the same arguments returns a short notice instead of running again.
 
 ## 6. Report
 
@@ -176,9 +182,9 @@ All are read-only. They use their own connection with a role that can `SELECT` o
 ```
 
 **Checks after the model answers**
-1. `stop_reason` is `end_turn`. Handle `refusal`, `max_tokens` and `schema_enforcement_failed` separately, before parsing.
-2. The Zod schema passes, including lengths the API schema can't express.
-3. Every evidence ID was returned in this run. Claims with none, or with an unknown one, are removed.
+1. The answer isn't cut off (`finish_reason: length`), and holds no tool calls. A refusal arrives as text that isn't a report.
+2. The Zod schema passes, including lengths that Groq's strict mode can't express.
+3. Every evidence ID was shown to the model in this run. Claims with none, or with an unknown one, are removed.
 4. If no claim remains, or `categoryEvidence` is empty or invalid, the result becomes `insufficient_evidence` and the summary is replaced.
 5. `resource_exhaustion` needs an error text that says so, such as `ENOSPC` or out of memory. Sentinel has no host metrics.
 6. Slack text is built from validated claims, not from the free-text summary.
@@ -220,25 +226,15 @@ Error messages, routes, deploy summaries and runbooks can all contain hostile te
 
 **What remains:** injected text could still push the report to a wrong conclusion. That is why reports are advisory.
 
-**Redaction before sending:** authorization headers, tokens, keys, passwords in URLs, emails, IP addresses and long digit strings. Pattern matching will miss some cases, so documentation must list exactly what is sent. Claude Opus 5.6 requires 30-day data retention at the provider, which operators must be told before enabling it.
+**Redaction before sending:** authorization headers, tokens, keys, passwords in URLs, emails, IP addresses and long digit strings, once when evidence is read and once more on each finished request. Pattern matching will miss some cases, so [AI_DATA_SHARING.md](AI_DATA_SHARING.md) lists exactly what is sent and what Groq may keep. Operators read it before they enable AI.
 
 ## 9. Models and cost
 
-Start with **Claude Opus 5.6** at `medium` effort as the quality reference. Then run the same evals on Sonnet 5.6 and Haiku 5.5, and choose the cheapest that passes the gate. There is no per-request model router: one task and one model keep caching and evals simple.
+**Groq's free plan**, by default with `openai/gpt-oss-120b`, at `low` reasoning effort. The model is a setting. There is no per-request model router: one task and one model keep evals simple. Whether it is good enough is unknown until task 4.9 runs the held-out scenarios. If it isn't, AI stays off and the heuristic report remains.
 
-Estimate for a typical run of 8 turns, a 3,000-token prefix, 2,500 tokens added per turn and 5,000 output tokens. That sends 94,000 input tokens in total, because each turn resends the conversation:
-
-| Model | Price per 1M in / out | No caching | With caching |
-|---|---|---|---|
-| Claude Opus 5.6 | $4 / $20 | $0.48 | **about $0.22** |
-| Claude Sonnet 5.6 | $2 / $10 | $0.24 | about $0.11 |
-| Claude Haiku 5.5 | $0.10 / $0.50 | about $0.01 | not estimated |
-
-These are calculations, not measurements. They replace the lower figure ($0.16) in the earlier roadmap, which ignored resent context. At the default budget, $5 a day covers about 22 cached Opus runs. The reservation of $0.75 per run is conservative on purpose. The estimate is probably low: thinking counts as output, and 12 full tool results would add more input than assumed. Measure before promising a figure.
-
-- **Caching:** fixed system prompt and tool order first, incident data after, history only appended to. Check `cache_read_input_tokens` in tests.
-- **Refusals:** incident text can resemble security content. Use the API's server-side fallback option (beta) where the model supports it; Haiku 5.5 does not. Add up cost across every attempt in `usage.iterations`, store the model that answered, and use the heuristic report if no attempt succeeds.
-- **Provider interface:** one method, `runTurn(messages, tools, schema)`, with a Claude implementation and a scripted fake for tests. A second provider is not planned.
+- **Budget** in requests and tokens. At the target of 15,000 tokens a run, a day has room for about 13 runs.
+- **Provider interface:** one method, `send(request)`, with an implementation for Groq and a scripted fake for tests. A second provider is not planned.
+- **Caching** at the provider isn't relied on. Cached tokens are stored when they are reported.
 
 ## 10. Prompts
 

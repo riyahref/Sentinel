@@ -1,0 +1,45 @@
+{
+  "id": "d08",
+  "recordedAt": "2026-12-25T10:54:59.279Z",
+  "incidentId": "59b941f6-ab95-411d-8da1-725efc3ad240",
+  "serviceId": "8ace6925-2229-45a5-aefc-83c42fdfa85e",
+  "records": {
+    "services": [
+      {"id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","name":"Partner API","url":"https://shop.d08.lab:8443/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-37717}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"ef7c210a-a5f9-4dc7-b98f-3521c2b98a1a","service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"59b941f6-ab95-411d-8da1-725efc3ad240","service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","rule_id":"ef7c210a-a5f9-4dc7-b98f-3521c2b98a1a","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Partner API' breached rule 'consecutive_failures' ({\"count\":3})","rule_snapshot":{"type":"consecutive_failures","config":{"count":3},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":-37073},"status_code":null,"latency_ms":141,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":-32138},"status_code":200,"latency_ms":89,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":-27179},"status_code":200,"latency_ms":23,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":-22155},"status_code":200,"latency_ms":21,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":-17124},"status_code":200,"latency_ms":20,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":-12103},"status_code":null,"latency_ms":14,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":-5088},"status_code":null,"latency_ms":23,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":-63},"status_code":null,"latency_ms":29,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":4962},"status_code":null,"latency_ms":23,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":9989},"status_code":null,"latency_ms":24,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":15022},"status_code":null,"latency_ms":22,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":20057},"status_code":null,"latency_ms":22,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":25074},"status_code":null,"latency_ms":13,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":30103},"status_code":null,"latency_ms":20,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":35121},"status_code":null,"latency_ms":18,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":40153},"status_code":null,"latency_ms":24,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":45176},"status_code":null,"latency_ms":21,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":50196},"status_code":null,"latency_ms":21,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"},
+      {"service_id":"8ace6925-2229-45a5-aefc-83c42fdfa85e","checked_at":{"ms":55220},"status_code":null,"latency_ms":21,"success":false,"error_message":"Request failed (DEPTH_ZERO_SELF_SIGNED_CERT)","error_code":"DEPTH_ZERO_SELF_SIGNED_CERT"}
+    ],
+    "issues": [],
+    "error_events": [],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": []
+}

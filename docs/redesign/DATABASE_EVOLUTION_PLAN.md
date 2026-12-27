@@ -108,6 +108,8 @@ CREATE INDEX idx_audit_target ON audit_log (target_type, target_id, at DESC);
 
 ### Phase 1: Scheduling, incidents and jobs
 
+The file starts with a lock on `services`, so a service deleted at the same moment waits instead of causing a deadlock.
+
 The rule foreign key changes from `CASCADE` to `NO ACTION`, so a rule with history can't be deleted by mistake. Deleting a service still removes everything under it, which was tested. Existing API keys are copied to the new table with `errors:write`.
 
 ```sql
@@ -199,7 +201,11 @@ SELECT id, 'default', api_key_hash, ARRAY['errors:write'] FROM services WHERE ap
 
 ### Phase 2: Rollups and SLOs
 
-After the last old worker stops, a backfill recomputes each bucket from raw checks and **replaces** it, holding the service lock from ingestion. It runs through one bucket past the cutover. Replacing instead of adding means repeats and overlap can't double-count. `covered_seconds` adds the service interval in force at each check, so coverage stays right when the interval changes. Backfilled rows use the current interval, which is an estimate.
+A backfill compares each bucket with the raw checks and **replaces** it when it differs, holding the service lock from ingestion. Replacing instead of adding means repeats and overlap can't double-count. `covered_seconds` adds the service interval in force at each check, so coverage stays right when the interval changes. A bucket that is already right keeps that value; backfilled ones use the current interval, which is an estimate.
+
+**A daily row is also the proof that a day was verified.** The maintenance loop writes it after midnight UTC, once the 5-minute rows of the day equal the raw checks. Readers use the rollups of a day only when its daily row exists. Everything else, always including today, comes from raw checks. So no state says whether the backfill has finished, and figures are right before, during and after it.
+
+This is migration 009, applied after 010 and 011. It holds only the two rollup tables. `slos` and the new rule type below aren't built; they get a later number.
 
 ```sql
 CREATE TABLE check_rollups_5m (
@@ -230,7 +236,7 @@ ALTER TABLE alert_rules ADD CONSTRAINT alert_rules_type_check
 
 ### Phase 3: Issues
 
-Events recorded before this phase keep `issue_id` empty. A script can fill in the last 30 days.
+Events recorded before this phase keep `issue_id` empty. `backfillIssues` fills in the last 30 days. This is migration 010. It is applied before 009, which belongs to the postponed phase 2.
 
 ```sql
 CREATE TABLE issues (
@@ -266,7 +272,7 @@ CREATE INDEX idx_error_events_issue ON error_events (issue_id, occurred_at DESC)
 
 ### Phase 4: Deploys, runbooks and investigations
 
-`investigations` allows one active run per incident through a partial unique index.
+`investigations` allows one active run per incident through a partial unique index. `ai_spend` holds one row for each request to the model, in requests and tokens. Phase 4 replaced the dollar columns of the first version of this SQL (ADR-016).
 
 ```sql
 ALTER TABLE services ADD COLUMN ai_enabled BOOLEAN NOT NULL DEFAULT false;
@@ -329,7 +335,7 @@ CREATE TABLE investigations (
   input_tokens INTEGER NOT NULL DEFAULT 0,
   cached_input_tokens INTEGER NOT NULL DEFAULT 0,
   output_tokens INTEGER NOT NULL DEFAULT 0,
-  cost_usd NUMERIC(10,6) NOT NULL DEFAULT 0,
+  requests INTEGER NOT NULL DEFAULT 0,
   feedback TEXT CHECK (feedback IN ('correct','partly','wrong')),
   feedback_by UUID REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -355,12 +361,24 @@ CREATE TABLE ai_spend (
   purpose TEXT NOT NULL CHECK (purpose IN ('investigation','postmortem')),
   ref_id UUID NOT NULL,
   attempt INTEGER NOT NULL,
-  reserved_usd NUMERIC(10,6) NOT NULL,
-  spent_usd NUMERIC(10,6) NOT NULL DEFAULT 0,
+  reserved_requests INTEGER NOT NULL,
+  reserved_tokens INTEGER NOT NULL,
+  spent_requests INTEGER NOT NULL DEFAULT 0,
+  spent_tokens INTEGER NOT NULL DEFAULT 0,
+  -- The limits per minute need a time, and a Retry-After must hold for every worker and after a restart.
+  reserved_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  blocked_until TIMESTAMPTZ,
   settled_at TIMESTAMPTZ,
   UNIQUE (purpose, ref_id, attempt)
 );
 CREATE INDEX idx_ai_spend_day ON ai_spend (day);
+
+-- The AI worker's role sees and changes only its own queue. This never applies to the tables' owner, which
+-- every other process uses. The policies name no role, so a backup restores on a server without that role.
+ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY investigation_jobs ON jobs USING (queue = 'investigations') WITH CHECK (queue = 'investigations');
+CREATE POLICY investigation_notifications ON jobs FOR INSERT
+  WITH CHECK (queue = 'notifications' AND payload->>'event' = 'investigated');
 ```
 
 ### Phase 5: Suggestions and postmortems
@@ -422,7 +440,7 @@ Move to pgvector when one service passes about 20,000 issues, when a search take
 | `idx_error_events_issue` | Events for an issue |
 | `idx_runbooks_search` | Full-text search |
 
-The existing `idx_checks_service_id_checked_at` duplicates the index behind the unique constraint. Drop it in phase 2 with `DROP INDEX CONCURRENTLY`, after confirming plans don't change.
+The existing `idx_checks_service_id_checked_at` duplicates the index behind the unique constraint. It is still there, because migration 009 holds only the rollup tables. Drop it later with `DROP INDEX CONCURRENTLY`, after confirming plans don't change.
 
 ## 6. Transaction boundaries
 
@@ -443,7 +461,7 @@ No transaction stays open during an HTTP call to a target, Slack or a model.
 
 ## 7. Retention
 
-Periods are defined once, in [BACKEND_ENGINEERING_DESIGN.md](BACKEND_ENGINEERING_DESIGN.md) section 12. At 280 bytes a check, 100 services at 30s intervals for 14 days is about 4.0M rows and 1.1 GB.
+Periods are defined once, in [BACKEND_ENGINEERING_DESIGN.md](BACKEND_ENGINEERING_DESIGN.md) section 12. At 280 bytes a check, 100 services at 30s intervals for 14 days is about 4.0M rows and 1.1 GB. The 35 days kept in phase 1 make that about 10.1M rows and 2.8 GB.
 
 ## 8. Safety rules
 

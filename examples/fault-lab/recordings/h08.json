@@ -1,0 +1,87 @@
+{
+  "id": "h08",
+  "recordedAt": "2026-12-25T11:00:49.662Z",
+  "incidentId": "c0c42339-90cb-429e-8687-2db824667e21",
+  "serviceId": "294c7f74-d733-44de-98a8-ae8ec314b748",
+  "records": {
+    "services": [
+      {"id":"294c7f74-d733-44de-98a8-ae8ec314b748","name":"Export service","url":"http://shop.h08.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-39301}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"2e9f8e47-ed6a-47e3-a72a-0f8645450ad9","service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"c0c42339-90cb-429e-8687-2db824667e21","service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","rule_id":"2e9f8e47-ed6a-47e3-a72a-0f8645450ad9","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Export service' breached rule 'error_rate_threshold' ({\"maxErrors\":5,\"windowSeconds\":60})","rule_snapshot":{"type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":-38328},"status_code":null,"latency_ms":45,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":-33358},"status_code":200,"latency_ms":6,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":-28338},"status_code":200,"latency_ms":5,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":-23319},"status_code":200,"latency_ms":5,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":-18297},"status_code":200,"latency_ms":8,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":-13283},"status_code":200,"latency_ms":7,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":-9268},"status_code":200,"latency_ms":6,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":-4252},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":778},"status_code":200,"latency_ms":6,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":5799},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":10818},"status_code":200,"latency_ms":2,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":15842},"status_code":200,"latency_ms":3,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":20863},"status_code":200,"latency_ms":5,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":25874},"status_code":200,"latency_ms":2,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":30895},"status_code":200,"latency_ms":5,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":35905},"status_code":200,"latency_ms":2,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":40928},"status_code":200,"latency_ms":3,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":45949},"status_code":200,"latency_ms":3,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":50969},"status_code":200,"latency_ms":3,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","checked_at":{"ms":55991},"status_code":200,"latency_ms":3,"success":true,"error_message":null,"error_code":null}
+    ],
+    "issues": [
+      {"id":"10101f81-4207-44e7-83cd-a21ced9754a2","service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","title":"Error: EMFILE: too many open files, open '/etc/hostname'","culprit":"exportOrders (shop/files)","status":"open","event_count":35,"first_seen_at":{"ms":-10013},"last_seen_at":{"ms":58002}}
+    ],
+    "error_events": [
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":-10013},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":-8012},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":-6011},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":-4012},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":-2012},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":-11},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":1990},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":3992},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":5992},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":7993},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":9994},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":11993},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":13994},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":15995},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":17995},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":19997},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":21998},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":23998},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":25998},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":27999},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":29998},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":31999},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":34000},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":36000},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":37999},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":40000},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":42000},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":44002},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":46002},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":48002},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":50003},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":52003},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":54003},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":56003},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"294c7f74-d733-44de-98a8-ae8ec314b748","issue_id":"10101f81-4207-44e7-83cd-a21ced9754a2","occurred_at":{"ms":58002},"route":"/export","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"}
+    ],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": [
+    "EMFILE: too many open files, open '/etc/hostname'",
+    "Error: EMFILE: too many open files, open '/etc/hostname'\n    at Object.openSync (node:fs:625:18)\n    at Object.exportOrders (/app/src/shop/files.js:18:66)\n    at run (/app/src/shop.js:28:37)\n    at handle (/app/src/shop.js:71:44)\n    at Server.listener (/app/src/shop.js:78:46)\n    at Server.emit (node:events:514:28)\n    at parserOnIncoming (node:_http_server:1375:12)\n    at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17)"
+  ]
+}

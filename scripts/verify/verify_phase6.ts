@@ -59,7 +59,7 @@ async function main() {
       body: JSON.stringify({
         name: "Order Processing Service",
         url: "http://localhost:5055/health",
-        checkIntervalSeconds: 2,
+        checkIntervalSeconds: 5,
         expectedStatusCode: 200,
         timeoutMs: 1000,
       }),

@@ -1,0 +1,112 @@
+{
+  "id": "h03",
+  "recordedAt": "2026-12-25T10:58:00.125Z",
+  "incidentId": "712c5b7f-5a71-436c-bd31-58ffca1c214e",
+  "serviceId": "7f9c2662-2b13-4f51-8d1f-dba245ce02fc",
+  "records": {
+    "services": [
+      {"id":"14ba12e9-08b8-482c-8054-fb932d9c47af","name":"Inventory","url":"http://dep.h03.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-37313}},
+      {"id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","name":"Warehouse app","url":"http://shop.h03.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-35528}}
+    ],
+    "service_dependencies": [
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","depends_on_id":"14ba12e9-08b8-482c-8054-fb932d9c47af"}
+    ],
+    "alert_rules": [
+      {"id":"f7e2e11e-80b5-4709-b6cf-9f01f15db5f9","service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2},
+      {"id":"1de568e6-ee84-4acc-b609-c6ca4d8bc48e","service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"712c5b7f-5a71-436c-bd31-58ffca1c214e","service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","rule_id":"1de568e6-ee84-4acc-b609-c6ca4d8bc48e","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Warehouse app' breached rule 'consecutive_failures' ({\"count\":3})","rule_snapshot":{"type":"consecutive_failures","config":{"count":3},"recoveryCount":2}},
+      {"id":"003e2729-2c0a-49d6-9e95-6bf5f4417748","service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","rule_id":"f7e2e11e-80b5-4709-b6cf-9f01f15db5f9","opened_at":{"ms":3021},"resolved_at":null,"resolution":null,"summary":"Service 'Inventory' breached rule 'consecutive_failures' ({\"count\":3})","rule_snapshot":{"type":"consecutive_failures","config":{"count":3},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":-37174},"status_code":null,"latency_ms":54,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":-35222},"status_code":null,"latency_ms":6,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":-32147},"status_code":200,"latency_ms":72,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":-30185},"status_code":200,"latency_ms":13,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":-27173},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":-25168},"status_code":200,"latency_ms":9,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":-22144},"status_code":200,"latency_ms":15,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":-20139},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":-17122},"status_code":200,"latency_ms":15,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":-15117},"status_code":200,"latency_ms":7,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":-12100},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":-10088},"status_code":503,"latency_ms":8,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":-7072},"status_code":503,"latency_ms":16,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":-5049},"status_code":503,"latency_ms":14,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":-2043},"status_code":503,"latency_ms":12,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":-36},"status_code":503,"latency_ms":4,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":2990},"status_code":503,"latency_ms":14,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":4989},"status_code":503,"latency_ms":7,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":8003},"status_code":503,"latency_ms":9,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":10008},"status_code":503,"latency_ms":5,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":13026},"status_code":503,"latency_ms":10,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":15029},"status_code":503,"latency_ms":5,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":18045},"status_code":503,"latency_ms":8,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":20053},"status_code":503,"latency_ms":4,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":23071},"status_code":503,"latency_ms":11,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":25079},"status_code":503,"latency_ms":7,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":28090},"status_code":503,"latency_ms":9,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":30101},"status_code":503,"latency_ms":5,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":33114},"status_code":503,"latency_ms":7,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":35129},"status_code":503,"latency_ms":5,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":38150},"status_code":503,"latency_ms":9,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":40152},"status_code":503,"latency_ms":7,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":43159},"status_code":503,"latency_ms":7,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":45190},"status_code":503,"latency_ms":12,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":48194},"status_code":503,"latency_ms":8,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":50206},"status_code":503,"latency_ms":4,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":53228},"status_code":503,"latency_ms":13,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","checked_at":{"ms":55230},"status_code":503,"latency_ms":3,"success":false,"error_message":"Expected status code 200, got 503","error_code":null},
+      {"service_id":"14ba12e9-08b8-482c-8054-fb932d9c47af","checked_at":{"ms":58260},"status_code":503,"latency_ms":21,"success":false,"error_message":"Expected status code 200, got 503","error_code":null}
+    ],
+    "issues": [
+      {"id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","title":"Error: Inventory service answered 503 Service Unavailable","culprit":"callService (shop/payments)","status":"open","event_count":36,"first_seen_at":{"ms":-11913},"last_seen_at":{"ms":58098}}
+    ],
+    "error_events": [
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":-11913},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":-9912},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":-7913},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":-5912},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":-3913},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":-1913},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":90},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":2089},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":4089},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":6090},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":8090},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":10090},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":12091},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":14092},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":16091},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":18092},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":20093},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":22093},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":24094},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":26095},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":28093},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":30094},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":32096},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":34094},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":36095},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":38095},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":40096},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":42095},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":44096},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":46095},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":48096},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":50101},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":52097},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":54097},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":56097},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"7f9c2662-2b13-4f51-8d1f-dba245ce02fc","issue_id":"6d358b2f-ec96-4b7f-a9a8-0c5287690bd3","occurred_at":{"ms":58098},"route":"/stock","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"}
+    ],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": [
+    "Inventory service answered 503 Service Unavailable",
+    "Error: Inventory service answered 503 Service Unavailable\n    at callService (/app/src/shop/payments.js:12:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async handle (/app/src/shop.js:69:38)"
+  ]
+}

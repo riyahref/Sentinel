@@ -3,6 +3,12 @@ import { execSync } from "child_process";
 const API_URL = "http://localhost:3000";
 const DASHBOARD_URL = "http://localhost:3001";
 
+const OPERATOR_EMAIL = process.env.SENTINEL_ADMIN_EMAIL;
+const OPERATOR_PASSWORD = process.env.SENTINEL_ADMIN_PASSWORD;
+if (!OPERATOR_EMAIL || !OPERATOR_PASSWORD) {
+  throw new Error("Set SENTINEL_ADMIN_EMAIL and SENTINEL_ADMIN_PASSWORD to an account of the running stack");
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -24,8 +30,8 @@ async function main() {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      email: "admin@sentinel.local",
-      password: "sentinelpass123",
+      email: OPERATOR_EMAIL,
+      password: OPERATOR_PASSWORD,
     }),
   });
   const loginData: any = await loginRes.json();
@@ -49,7 +55,7 @@ async function main() {
     body: JSON.stringify({
       name: "Docker Internal Target Service",
       url: "http://api:3000/healthz",
-      checkIntervalSeconds: 2,
+      checkIntervalSeconds: 5,
       expectedStatusCode: 200,
       timeoutMs: 3000,
     }),
@@ -63,8 +69,8 @@ async function main() {
   });
 
   // 4. Wait for Collector container to perform checks
-  console.log("\nWaiting 7 seconds for Dockerized Collector service to execute health check...");
-  await sleep(7000);
+  console.log("\nWaiting 12 seconds for Dockerized Collector service to execute health check...");
+  await sleep(12000);
 
   // 5. Verify checks recorded by Collector
   console.log("\nFetching recorded health checks from API...");

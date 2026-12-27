@@ -1,6 +1,11 @@
 node_modules
 dist
+coverage
 .env
+.env.*
+!.env.example
+!.env.production.example
+!.env.backup.example
 *.log
 logs
 tmp*
@@ -10,3 +15,8 @@ tmp*
 # Generated
 *.rdb
 *.tsbuildinfo
+test-results
+playwright-report
+
+# Dumps made by deploy/deploy.sh
+backups

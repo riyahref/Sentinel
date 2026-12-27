@@ -1,0 +1,86 @@
+{
+  "id": "h11",
+  "recordedAt": "2026-12-25T10:54:55.925Z",
+  "incidentId": "1a35c470-505e-4ee7-8113-8329e6af79ed",
+  "serviceId": "166cf788-5a78-45b3-ab35-5ba8634f2b60",
+  "records": {
+    "services": [
+      {"id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","name":"Confirmations","url":"http://shop.h11.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-34376}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"0aa99f35-b502-4d0d-81c0-13ab44812210","service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"1a35c470-505e-4ee7-8113-8329e6af79ed","service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","rule_id":"0aa99f35-b502-4d0d-81c0-13ab44812210","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Confirmations' breached rule 'error_rate_threshold' ({\"maxErrors\":5,\"windowSeconds\":60})","rule_snapshot":{"type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":-33623},"status_code":null,"latency_ms":260,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":-28846},"status_code":200,"latency_ms":54,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":-23856},"status_code":200,"latency_ms":14,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":-18834},"status_code":200,"latency_ms":13,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":-13805},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":-8783},"status_code":200,"latency_ms":9,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":-3759},"status_code":200,"latency_ms":14,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":1261},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":6306},"status_code":200,"latency_ms":26,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":11325},"status_code":200,"latency_ms":18,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":16343},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":21363},"status_code":200,"latency_ms":14,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":26378},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":31397},"status_code":200,"latency_ms":9,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":36432},"status_code":200,"latency_ms":14,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":41454},"status_code":200,"latency_ms":13,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":46474},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":51493},"status_code":200,"latency_ms":13,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","checked_at":{"ms":56514},"status_code":200,"latency_ms":16,"success":true,"error_message":null,"error_code":null}
+    ],
+    "issues": [
+      {"id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","title":"Error: SMTP_HOST is not set","culprit":"mailHost (shop/mail)","status":"open","event_count":36,"first_seen_at":{"ms":-10018},"last_seen_at":{"ms":59984}}
+    ],
+    "error_events": [
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":-10018},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":-8021},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":-6021},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":-4022},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":-2022},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":-20},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":1979},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":3978},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":5978},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":7978},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":9979},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":11979},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":13980},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":15980},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":17980},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":19980},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":21980},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":23980},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":25980},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":27981},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":29981},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":31981},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":33981},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":35982},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":37982},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":39982},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":41983},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":43983},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":45983},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":47984},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":49983},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":51984},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":53985},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":55983},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":57983},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"166cf788-5a78-45b3-ab35-5ba8634f2b60","issue_id":"b0bd42a8-2da4-4ff7-b7e7-522df11d9c11","occurred_at":{"ms":59984},"route":"/confirm","message":"SMTP_HOST is not set","stack_trace":{"text":0},"release":null,"error_type":"Error"}
+    ],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": [
+    "Error: SMTP_HOST is not set\n    at mailHost (/app/src/shop/mail.js:4:34)\n    at Object.sendConfirmation (/app/src/shop/mail.js:9:23)\n    at run (/app/src/shop.js:28:37)\n    at handle (/app/src/shop.js:69:44)\n    at Server.listener (/app/src/shop.js:76:46)\n    at Server.emit (node:events:514:28)\n    at parserOnIncoming (node:_http_server:1375:12)\n    at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17)"
+  ]
+}

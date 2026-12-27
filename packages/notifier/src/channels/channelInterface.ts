@@ -1,14 +1,15 @@
-export interface NotificationPayload {
-  event: "incident_opened" | "incident_resolved";
-  incidentId: string;
-  serviceId: string;
-  serviceName?: string;
-  ruleId: string;
-  summary: string;
-  timestamp: string;
+export interface Message {
+  /** Shown in notifications on phones and desktops. */
+  text: string;
+  color?: string;
+  fields?: Array<{ title: string; value: string; short?: boolean }>;
 }
 
+export type SendResult =
+  | { ok: true }
+  /** `permanent` means that repeating it can't help. */
+  | { ok: false; permanent: boolean; error: string; retryAfterMs: number };
+
 export interface NotificationChannel {
-  name: string;
-  send(payload: NotificationPayload): Promise<void>;
+  send(message: Message): Promise<SendResult>;
 }

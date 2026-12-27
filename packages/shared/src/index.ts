@@ -10,3 +10,8 @@ export const NOTIFICATIONS_STREAM_NAME = "notifications:raw";
 export * from "./schemas/alertRule";
 export * from "./schemas/auth";
 
+export * from "./schemas/apiKey";
+export * from "./schemas/incident";
+export * from "./schemas/issue";
+export * from "./schemas/paging";
+export * from "./schemas/investigation";

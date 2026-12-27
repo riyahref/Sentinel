@@ -1,84 +1,115 @@
-import { pool } from "../config/db";
+import { Queryable } from "@sentinel/platform";
 
 export interface AlertRuleRow {
   id: string;
-  service_id: string;
-  type: "consecutive_failures" | "latency_p95_threshold" | "error_rate_threshold";
-  config: any;
-  enabled: boolean;
+  type: string;
+  config: unknown;
+  recovery_count: number;
 }
 
-export interface IncidentRow {
+export interface OpenIncidentRow {
   id: string;
-  service_id: string;
-  rule_id: string;
-  opened_at: string;
-  resolved_at: string | null;
-  summary: string;
+  healthy_streak: number;
+  last_evaluated_check_at: Date | null;
 }
 
 export interface ServiceRow {
   id: string;
   name: string;
+  check_interval_seconds: number;
 }
 
-export async function getEnabledAlertRulesForService(serviceId: string): Promise<AlertRuleRow[]> {
-  const result = await pool.query<AlertRuleRow>(
-    "SELECT id, service_id, type, config, enabled FROM alert_rules WHERE service_id = $1 AND enabled = true",
+/**
+ * Makes everything that changes a service's checks, rules or incidents wait its turn. New error events
+ * are still possible, because their foreign key takes a compatible lock. Null when the service is gone.
+ */
+export async function lockService(db: Queryable, serviceId: string): Promise<ServiceRow | null> {
+  const { rows } = await db.query<ServiceRow>("SELECT id, name, check_interval_seconds FROM services WHERE id = $1 FOR NO KEY UPDATE", [serviceId]);
+  return rows[0] ?? null;
+}
+
+export async function getEnabledAlertRulesForService(db: Queryable, serviceId: string): Promise<AlertRuleRow[]> {
+  const { rows } = await db.query<AlertRuleRow>(
+    "SELECT id, type, config, recovery_count FROM alert_rules WHERE service_id = $1 AND enabled ORDER BY created_at, id",
     [serviceId]
   );
-  return result.rows;
+  return rows;
 }
 
-export async function getRecentChecksForService(serviceId: string, limit: number = 20) {
-  const result = await pool.query(
-    "SELECT success, latency_ms as \"latencyMs\", checked_at as \"checkedAt\" FROM checks WHERE service_id = $1 ORDER BY checked_at DESC LIMIT $2",
+/**
+ * The API accepts a sender's clock that is up to 5 minutes fast. Rows further ahead were stored by older
+ * versions, and would otherwise count until their date is reached.
+ */
+const NOT_IN_THE_FUTURE = "occurred_at <= now() + interval '5 minutes'";
+
+/** Those with errors that may still count, or with an incident to resolve. A window is an hour at most. */
+export async function listServicesWithActiveErrorRules(db: Queryable): Promise<string[]> {
+  const { rows } = await db.query<{ id: string }>(
+    `SELECT DISTINCT r.service_id AS id FROM alert_rules r
+     WHERE r.enabled AND r.type = 'error_rate_threshold' AND (
+       EXISTS (SELECT 1 FROM incidents WHERE rule_id = r.id AND resolved_at IS NULL)
+       OR EXISTS (SELECT 1 FROM error_events WHERE service_id = r.service_id AND occurred_at > now() - interval '1 hour' AND ${NOT_IN_THE_FUTURE}))`
+  );
+  return rows.map(({ id }) => id);
+}
+
+export interface RecentCheck {
+  success: boolean;
+  latencyMs: number;
+  checkedAt: Date;
+}
+
+/** Newest first. */
+export async function getRecentChecksForService(db: Queryable, serviceId: string, limit: number): Promise<RecentCheck[]> {
+  const { rows } = await db.query<RecentCheck>(
+    `SELECT success, latency_ms AS "latencyMs", checked_at AS "checkedAt" FROM checks
+     WHERE service_id = $1 ORDER BY checked_at DESC LIMIT $2`,
     [serviceId, limit]
   );
-  return result.rows;
+  return rows;
 }
 
-export async function getRecentErrorsForService(serviceId: string, windowSeconds: number = 300) {
-  const result = await pool.query(
-    "SELECT occurred_at as \"occurredAt\" FROM error_events WHERE service_id = $1 AND occurred_at >= NOW() - ($2 || ' seconds')::INTERVAL ORDER BY occurred_at DESC",
-    [serviceId, windowSeconds]
+/** Newest first. Looks at a limited number of checks, so a service that keeps failing stays cheap. */
+export async function getRecentSuccessesForService(db: Queryable, serviceId: string, limit: number): Promise<RecentCheck[]> {
+  const { rows } = await db.query<RecentCheck>(
+    `SELECT * FROM (
+       SELECT success, latency_ms AS "latencyMs", checked_at AS "checkedAt" FROM checks
+       WHERE service_id = $1 ORDER BY checked_at DESC LIMIT $2::int * 5
+     ) recent WHERE success ORDER BY "checkedAt" DESC LIMIT $2`,
+    [serviceId, limit]
   );
-  return result.rows;
+  return rows;
 }
 
-export async function getOpenIncident(serviceId: string, ruleId: string): Promise<IncidentRow | null> {
-  const result = await pool.query<IncidentRow>(
-    "SELECT id, service_id, rule_id, opened_at, resolved_at, summary FROM incidents WHERE service_id = $1 AND rule_id = $2 AND resolved_at IS NULL LIMIT 1",
-    [serviceId, ruleId]
+/** At most `limit` of them, because only the number matters and a flood can hold millions. */
+export async function getRecentErrorsForService(
+  db: Queryable,
+  serviceId: string,
+  windowSeconds: number,
+  limit: number
+): Promise<Array<{ occurredAt: Date }>> {
+  const { rows } = await db.query<{ occurredAt: Date }>(
+    `SELECT occurred_at AS "occurredAt" FROM error_events
+     WHERE service_id = $1 AND occurred_at >= now() - $2 * interval '1 second' AND ${NOT_IN_THE_FUTURE} LIMIT $3`,
+    [serviceId, windowSeconds, limit]
   );
-  return result.rows[0] || null;
+  return rows;
 }
 
-export async function createIncident(serviceId: string, ruleId: string, summary: string): Promise<IncidentRow> {
-  const result = await pool.query<IncidentRow>(
-    `INSERT INTO incidents (service_id, rule_id, summary)
-     VALUES ($1, $2, $3)
-     RETURNING id, service_id, rule_id, opened_at, resolved_at, summary`,
-    [serviceId, ruleId, summary]
+export async function getOpenIncident(db: Queryable, ruleId: string): Promise<OpenIncidentRow | null> {
+  const { rows } = await db.query<OpenIncidentRow>(
+    "SELECT id, healthy_streak, last_evaluated_check_at FROM incidents WHERE rule_id = $1 AND resolved_at IS NULL",
+    [ruleId]
   );
-  return result.rows[0];
+  return rows[0] ?? null;
 }
 
-export async function resolveIncident(incidentId: string): Promise<IncidentRow> {
-  const result = await pool.query<IncidentRow>(
-    `UPDATE incidents
-     SET resolved_at = NOW(), updated_at = NOW()
-     WHERE id = $1
-     RETURNING id, service_id, rule_id, opened_at, resolved_at, summary`,
-    [incidentId]
-  );
-  return result.rows[0];
-}
-
-export async function getServiceName(serviceId: string): Promise<string> {
-  const result = await pool.query<ServiceRow>(
-    "SELECT name FROM services WHERE id = $1",
-    [serviceId]
-  );
-  return result.rows[0]?.name || serviceId;
+export async function saveRecoveryProgress(
+  db: Queryable,
+  incidentId: string,
+  progress: { healthy_streak: number; last_evaluated_check_at: Date | null }
+): Promise<void> {
+  await db.query("UPDATE incidents SET healthy_streak = $2, last_evaluated_check_at = $3, updated_at = now() WHERE id = $1", [
+    incidentId, progress.healthy_streak, progress.last_evaluated_check_at,
+  ]);
 }

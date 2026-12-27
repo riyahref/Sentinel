@@ -35,11 +35,22 @@ services:
       dockerfile: packages/api/Dockerfile
     container_name: sentinel-api
     environment:
+      # The image defaults to production, which needs a JWT_SECRET, HTTPS and a separate migration step.
+      NODE_ENV: development
       PORT: 3000
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/sentinel
       REDIS_URL: redis://redis:6379
-      JWT_SECRET: sentinel_super_secret_access_key_2026
-      JWT_REFRESH_SECRET: sentinel_super_secret_refresh_key_2026
+      # Passed on only when it is set. See .env.example.
+      MONITOR_ALLOWED_PRIVATE_CIDRS:
+      # Passed on only when it is set. Otherwise the API makes a random one at every start.
+      JWT_SECRET:
+      # First account. Passed on only when set; otherwise the API prints a generated password once.
+      SENTINEL_ADMIN_EMAIL:
+      SENTINEL_ADMIN_PASSWORD:
+      # Off unless it is true. The API never gets the key of the model.
+      AI_ENABLED:
+      AI_REQUESTS_PER_DAY:
+      AI_TOKENS_PER_DAY:
     ports:
       - "3000:3000"
     depends_on:
@@ -61,6 +72,8 @@ services:
     environment:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/sentinel
       REDIS_URL: redis://redis:6379
+      # Passed on only when it is set. See .env.example.
+      MONITOR_ALLOWED_PRIVATE_CIDRS:
     depends_on:
       postgres:
         condition: service_healthy
@@ -75,6 +88,8 @@ services:
       dockerfile: packages/worker/Dockerfile
     container_name: sentinel-worker
     environment:
+      AI_REQUESTS_PER_DAY:
+      AI_TOKENS_PER_DAY:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/sentinel
       REDIS_URL: redis://redis:6379
     depends_on:
@@ -91,9 +106,40 @@ services:
       dockerfile: packages/notifier/Dockerfile
     container_name: sentinel-notifier
     environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/sentinel
       REDIS_URL: redis://redis:6379
+      # Passed on only when it is set. Without it, notifications are recorded as failed.
+      SLACK_WEBHOOK_URL:
     depends_on:
       redis:
+        condition: service_healthy
+      # It creates the tables.
+      api:
+        condition: service_healthy
+
+  ai-worker:
+    build:
+      context: .
+      dockerfile: packages/ai-worker/Dockerfile
+    container_name: sentinel-ai-worker
+    environment:
+      # The image defaults to production, which needs an AI_DATABASE_PASSWORD.
+      NODE_ENV: development
+      DATABASE_URL: postgres://postgres:5432/sentinel
+      REDIS_URL: redis://redis:6379
+      # Each passed on only when it is set. Without them every incident gets the report of fixed rules.
+      AI_ENABLED:
+      GROQ_API_KEY:
+      GROQ_MODEL:
+      AI_REQUESTS_PER_MINUTE:
+      AI_TOKENS_PER_MINUTE:
+      AI_REQUESTS_PER_DAY:
+      AI_TOKENS_PER_DAY:
+    depends_on:
+      redis:
+        condition: service_healthy
+      # It creates the tables and the database roles.
+      api:
         condition: service_healthy
 
   dashboard:
@@ -101,9 +147,6 @@ services:
       context: .
       dockerfile: apps/dashboard/Dockerfile
     container_name: sentinel-dashboard
-    environment:
-      API_INTERNAL_URL: http://api:3000
-      NEXT_PUBLIC_API_URL: http://localhost:3000
     ports:
       - "3001:3001"
     depends_on:

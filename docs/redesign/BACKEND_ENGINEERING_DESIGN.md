@@ -46,7 +46,7 @@ One transaction per message:
 
 1. `SELECT ... FROM services WHERE id = $1 FOR NO KEY UPDATE`. This makes work serial per service and still allows error inserts, whose foreign key takes a compatible lock. No row means the service was deleted: acknowledge and stop.
 2. `INSERT INTO checks ... ON CONFLICT DO NOTHING RETURNING id`. No row means a repeat delivery: skip to the end.
-3. Add to the 5-minute rollup.
+3. Add to the 5-minute rollup, and to the daily row if the day already has one, which only late checks do.
 4. If the check is under 10 minutes old, evaluate rules. Older checks, replayed after an outage, only fill in history.
 5. Open or resolve incidents, write timeline events, enqueue jobs.
 6. Commit, acknowledge, publish the live event.
@@ -63,7 +63,7 @@ A single implementation in `packages/platform`:
 |---|---|---|
 | Consumer name | Stable per container, not random | Random names leave dead consumers behind |
 | Recovery | `XAUTOCLAIM` every 30s, idle over 60s | Longer than any normal transaction |
-| Retry cap | 5 deliveries, then `dlq:<stream>` | Closes the gap seen in M-U-Rony/uptime |
+| Retry cap | 5 attempts to handle a message, then `dlq:<stream>`. Counted by the consumer in `attempts:<group>:<stream>`, because the delivery count of Redis rises for everything that was read together | Closes the gap seen in M-U-Rony/uptime |
 | Trimming | `MAXLEN ~ 100000` | About 8 hours at 100 services and 30s intervals |
 | Connection | One dedicated client for blocking reads | A blocking read delays other commands on the same client |
 
@@ -74,7 +74,7 @@ A single implementation in `packages/platform`:
 
 A dead-letter entry keeps the original payload, error and delivery count. A CLI script lists and replays entries. No public endpoint is needed.
 
-**Replays:** a check older than the 14-day raw retention is refused, because its original row may be gone and it would be counted twice.
+**Replays:** a check older than the raw retention (35 days in phase 1, section 12) is refused, because its original row may be gone and it would be counted twice.
 
 **First start:** groups are created from `0`, not `$`, so messages sent before the worker's first start are read.
 
@@ -94,7 +94,7 @@ FROM j WHERE jobs.id = j.id RETURNING jobs.*;
 - Workers renew the lease every 20s. Finishing requires the same `lease_token`, so a worker that lost its lease can't overwrite the new owner.
 - Renewal and the expiry sweep also check the token.
 - An expired lease returns to `queued`, or to `dead` once `max_attempts` is reached.
-- Backoff: `min(30s x 2^(attempt-1), 1h)` with full jitter. Notifications get 8 attempts, which spreads retries over about 30 minutes on average and 63 at most. Investigations get 2.
+- Backoff: `base = min(30s x 2^(attempt-1), 1h)`, then wait `base/2` plus a random 0 to `base/2`. Notifications get 8 attempts, so retries last between 31 and 63 minutes. `Retry-After` can make a wait longer, never shorter. Investigations get 2.
 - `dedupe_key` stops duplicate jobs, for example `incident:<id>:opened:slack`.
 - Polling runs every second when busy and slows to 5s when idle.
 - Payloads hold IDs only. Data is read fresh and no secrets are stored.
@@ -102,6 +102,8 @@ FROM j WHERE jobs.id = j.id RETURNING jobs.*;
 ## 6. Notifications
 
 A delivery row is unique per incident, channel and event. The notifier marks it sent only after a 2xx response. `429` honours `Retry-After`; other `4xx` codes fail at once; `5xx` and network errors retry.
+
+**Rate.** At most 20 messages a minute for each channel in each notifier process; the rest become one summary. Several notifiers don't share this limit, so two can send 40. It exists to keep an alert storm from getting the webhook blocked, and one notifier is enough for that.
 
 This is **at-least-once**. A crash after Slack accepts and before the update can repeat a message. Incoming webhooks have no idempotency key, so the message shows the incident ID to make a repeat recognisable. **Order.** The "resolved" job waits while "opened" for the same incident and channel is unsettled. The "opened" job re-reads the incident just before sending; if it has already resolved, one combined message goes out and the "resolved" job finishes without sending.
 
@@ -116,7 +118,7 @@ This is **at-least-once**. A crash after Slack accepts and before the update can
 | `error_rate_threshold` | `maxErrors`, `windowSeconds` 60-3600 | the name stays for compatibility, though it counts errors rather than a rate |
 | `slo_burn_rate` (new) | uses the service SLO | section 8 |
 
-- `recovery_count` healthy evaluations in a row are needed to resolve. The incident stores `healthy_streak` and `last_evaluated_check_at`; only a newer check advances the streak, and a breach resets it. Existing rules keep 1; new rules default to 2 in the API.
+- `recovery_count` healthy evaluations in a row are needed to resolve. The incident stores `healthy_streak` and `last_evaluated_check_at`; only a newer check advances the streak, and a breach resets it. Existing rules keep 1; new rules default to 2 in the API. A failed check that doesn't break the rule resets it too. Error-count rules don't depend on checks, so their evaluations count when they are at least 30 seconds apart.
 - Every rule change takes the service lock first. Otherwise a rule could be disabled while a worker is still evaluating it, leaving an incident that never closes.
 - Disabling or deleting a rule resolves its open incident with that reason. Deleting archives the rule, so history remains (E12, E13).
 - Rules stay as pure functions, extending the existing tested design.
@@ -128,7 +130,8 @@ This is **at-least-once**. A crash after Slack accepts and before the update can
 Each 5-minute row stores total, successes, maximum latency and an 18-slot histogram with upper bounds of 10, 25, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000 and 30000 ms, plus overflow.
 
 - Histograms can be added together; percentiles can't. Any range can therefore be computed from the sums.
-- Rollup percentiles are estimates within a slot. The 24-hour view uses raw rows and stays exact.
+- Rollup percentiles are estimates within a slot, and the API and dashboard label them so. The 24-hour view uses raw rows and stays exact.
+- Numbers of checks, and so uptime, are always exact: rollups count only for days that were verified against the raw checks, and the rest is read raw.
 - `uptime = ok / total`. `coverage = covered_seconds / window`, capped at 1 and counted from service creation. No data returns `null`, not 100%.
 
 **Burn-rate alert** for a 99.9% SLO at 30-second checks:
@@ -144,9 +147,21 @@ Two failed checks in an hour is too weak a signal, so both tiers also need **at 
 
 On ingest, in one transaction that first takes an advisory lock on service and fingerprint: normalise, fingerprint, find or create the issue, insert the event, update the counts.
 
-**Fingerprint v1** is SHA-256 of the error type, plus up to 5 in-app frames as `function@file` without line numbers, plus the normalised message only when there are no usable frames. Normalising replaces UUIDs, hex strings, numbers, quoted values, URLs and emails. `algo_version` and the stored `error_type` allow later changes without breaking old groups. The lock stops two parallel first events from creating two issues.
+**Fingerprint v1** is SHA-256 of three things:
 
-A new event on a resolved issue marks it regressed. Priority is a formula using regression, new in the last 24h, and event rate. It uses no model.
+- the error type. A client that sends none gets the one its trace starts with
+- the normalised message. URLs, email addresses, UUIDs, quoted values, paths, addresses and every word with a digit become one placeholder, and several in a row count as one. What stays: status and exit codes, a port below 32768, and the name in some fixed messages: `constraint "…"`, `relation "…"` and `column "…"` of Postgres, `(reading '…')`, `(setting '…')` and `Cannot read property '…' of` of V8, and `Cannot find module '…'` or `package` of Node.js. A name with a digit, and the absolute path of a module, are replaced all the same
+- the innermost in-app frame as `function@file`, without line numbers and without the receiver. When that is shared code (`lib`, `util`, `common`, `db`, `storage`, `queue` and similar folders, or a function named `assert…`, `ensure…` or `require…`), the next frame counts too
+
+Files are read from the source folder on, without their extension, so builds and folders don't matter. Only V8 traces are read; for others the type and message decide. `algo_version` and the stored `error_type` allow later changes without breaking old groups. The lock stops two parallel first events from creating two issues.
+
+The first design used up to 5 frames, and the message only without frames. It missed the target on held-out pairs, so the owner approved using the message and fewer frames. The price: a changing name without quotes, as in "Dr. Weber is not available", makes an issue for each name. A property, table or module that is chosen at run time, such as `texts[language]`, does the same. The measurements are in the phase 3 report.
+
+**Issues are never deleted,** also when their events are. So messages with changing names that aren't in quotes can make the table grow without limit. The rate limit slows this down but doesn't stop it. Retention for issues isn't designed yet.
+
+A new event on a resolved issue opens it again and marks it regressed, unless the event happened more than 5 minutes before the resolution and only arrived late. An ignored issue stays ignored.
+
+Priority goes from 0 to 100: 40 for a regressed issue, 20 for one first seen in the last 24 hours, and up to 40 for the events of the last hour (`10 * log10(1 + events)`). Issues that aren't open get 0. It uses no model.
 
 ## 10. API design
 
@@ -161,9 +176,9 @@ Redis token bucket. If Redis is down, an in-memory limiter per process takes ove
 
 ## 12. Data lifecycle
 
-A maintenance loop in the worker, guarded by a Postgres advisory lock, deletes in batches of 5,000: raw checks after 14 days, error events after 30, 5-minute rollups after 35, daily rollups after 400, finished jobs after 7, dead jobs after 30, investigation steps after 90, expired sessions after 7. Incidents, issues and audit records are kept.
+A maintenance loop in the worker, guarded by a Postgres advisory lock, deletes in batches of 5,000: raw checks after 35 days (kept that long with rollups too, so that going back to an older version stays safe), error events after 30, 5-minute rollups after 35, daily rollups after 400, finished jobs after 7, dead jobs after 30, investigation steps after 90, expired sessions after 7. Incidents, issues and audit records are kept.
 
-Each run recalculates the last 3 daily rows, so late checks are included. Raw checks are only deleted after their daily row is final.
+A task every minute verifies finished days that have no daily row yet, and the day before each of them. Once an hour it checks the last 3 days again. A day whose raw checks may be partly deleted is never recalculated.
 
 ## 13. Alternatives rejected
 

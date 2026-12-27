@@ -1,0 +1,172 @@
+# The demo that "npm run demo" starts: a complete Sentinel with invented data. See scripts/demo.js and demo/.
+#
+# Its project, images, volume and port have names of their own, so it never meets another installation.
+# Every container is on a network without a way out. Nothing here can reach Slack, Groq or the internet.
+name: sentinel-demo
+
+x-node: &node
+  init: true
+  networks: [inside]
+  labels: { dev.sentinel.demo: "true" }
+
+x-database-url: &database-url postgres://postgres:demo@postgres:5432/sentinel
+x-redis-url: &redis-url redis://redis:6379
+
+services:
+  postgres:
+    <<: *node
+    image: postgres:16-alpine
+    # The data is invented and made again at every start, so speed matters more than safety.
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "max_wal_size=2GB"]
+    environment: { POSTGRES_PASSWORD: demo, POSTGRES_DB: sentinel }
+    volumes: ["data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "sentinel"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    <<: *node
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    # Without this the image adds a volume without a name.
+    tmpfs: [/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Stands in for the 12 services that are checked.
+  targets:
+    <<: *node
+    image: node:24-alpine
+    command: ["node", "/demo/targets.js"]
+    volumes: ["./demo:/demo:ro"]
+    networks:
+      inside:
+        aliases:
+          - checkout.shop.demo
+          - images.shop.demo
+          - payments.shop.demo
+          - orders.shop.demo
+          - catalog.shop.demo
+          - search.shop.demo
+          - accounts.shop.demo
+          - email.shop.demo
+          - inventory.shop.demo
+          - www.shop.demo
+          - reports.shop.demo
+          - loyalty.shop.demo
+
+  api:
+    <<: *node
+    image: sentinel-demo/api:local
+    build: { context: ., dockerfile: packages/api/Dockerfile }
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: *database-url
+      REDIS_URL: *redis-url
+      ALLOWED_ORIGINS: http://localhost:${DEMO_PORT:-4310}
+      MONITOR_ALLOWED_PRIVATE_CIDRS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      SENTINEL_ADMIN_EMAIL: admin@demo.example
+      SENTINEL_ADMIN_PASSWORD: ${DEMO_PASSWORD:?Start the demo with npm run demo}
+      AI_ENABLED: "false"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      targets: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+
+  # Fills the empty database, and ends.
+  seed:
+    <<: *node
+    image: sentinel-demo/worker:local
+    command: ["node", "/app/demo/seed.js"]
+    volumes: ["./demo:/app/demo:ro"]
+    environment:
+      DATABASE_URL: *database-url
+      REDIS_URL: *redis-url
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+    depends_on:
+      api: { condition: service_healthy }
+
+  # Writes the reports of the fixed rules, with the code of the ai-worker, and ends.
+  investigate:
+    <<: *node
+    image: sentinel-demo/ai-worker:local
+    command: ["node", "/app/demo/investigate.js"]
+    volumes: ["./demo:/app/demo:ro"]
+    environment: { DATABASE_URL: *database-url }
+    depends_on:
+      seed: { condition: service_completed_successfully }
+
+  collector:
+    <<: *node
+    image: sentinel-demo/collector:local
+    build: { context: ., dockerfile: packages/collector/Dockerfile }
+    environment:
+      DATABASE_URL: *database-url
+      REDIS_URL: *redis-url
+      MONITOR_ALLOWED_PRIVATE_CIDRS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+    depends_on:
+      investigate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *node
+    image: sentinel-demo/worker:local
+    build: { context: ., dockerfile: packages/worker/Dockerfile }
+    environment: { DATABASE_URL: *database-url, REDIS_URL: *redis-url }
+    depends_on:
+      investigate: { condition: service_completed_successfully }
+
+  notifier:
+    <<: *node
+    image: sentinel-demo/notifier:local
+    build: { context: ., dockerfile: packages/notifier/Dockerfile }
+    environment: { DATABASE_URL: *database-url, REDIS_URL: *redis-url }
+    depends_on:
+      investigate: { condition: service_completed_successfully }
+
+  # Without a key for a model: every new incident gets the report of the fixed rules.
+  ai-worker:
+    <<: *node
+    image: sentinel-demo/ai-worker:local
+    build: { context: ., dockerfile: packages/ai-worker/Dockerfile }
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgres://postgres:5432/sentinel
+      REDIS_URL: *redis-url
+      AI_ENABLED: "false"
+    depends_on:
+      investigate: { condition: service_completed_successfully }
+
+  dashboard:
+    <<: *node
+    image: sentinel-demo/dashboard:local
+    build: { context: ., dockerfile: apps/dashboard/Dockerfile }
+    # The only one with a port, and only for this computer.
+    ports: ["127.0.0.1:${DEMO_PORT:-4310}:3001"]
+    networks: [inside, entrance]
+    depends_on:
+      investigate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3001/login"]
+      interval: 2s
+      timeout: 5s
+      retries: 40
+
+networks:
+  inside:
+    internal: true
+  entrance:
+
+volumes:
+  data:
+    labels: { dev.sentinel.demo: "true" }

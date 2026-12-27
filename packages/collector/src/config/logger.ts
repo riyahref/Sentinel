@@ -1,7 +1,3 @@
-import pino from "pino";
+import { createLogger } from "@sentinel/platform";
 
-export const logger = pino({
-  level: "info",
-  base: undefined,
-  timestamp: pino.stdTimeFunctions.isoTime,
-});
+export const logger = createLogger();

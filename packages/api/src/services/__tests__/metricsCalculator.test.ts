@@ -1,88 +1,51 @@
-import { calculateUptimePercentage, calculateLatencyPercentiles } from "../metricsCalculator";
+import { calculateCoverage, calculateUptimePercentage, determineStatus } from "../metricsCalculator";
 
-describe("metricsCalculator Pure Functions", () => {
-  describe("calculateUptimePercentage", () => {
-    // Normal case
-    it("should return 100% when all checks succeeded (Normal Case - All Success)", () => {
-      const checks = [{ success: true }, { success: true }, { success: true }];
-      expect(calculateUptimePercentage(checks)).toBe(100);
-    });
+// Latency percentiles are calculated in SQL and tested in src/__tests__/uptime.test.ts.
 
-    it("should calculate correct percentage for mixed check results (Normal Case - Mixed)", () => {
-      const checks = [
-        { success: true },
-        { success: true },
-        { success: true },
-        { success: false },
-      ];
-      expect(calculateUptimePercentage(checks)).toBe(75);
-    });
-
-    // Edge case
-    it("should return 100% for empty check list (Edge Case - Empty)", () => {
-      expect(calculateUptimePercentage([])).toBe(100);
-    });
-
-    it("should return 0% when all checks failed (Edge Case - All Failure)", () => {
-      const checks = [{ success: false }, { success: false }];
-      expect(calculateUptimePercentage(checks)).toBe(0);
-    });
-
-    it("should round percentage to 2 decimal places (Edge Case - Fractional)", () => {
-      const checks = [{ success: true }, { success: true }, { success: false }];
-      // 2/3 = 66.66666... -> rounded to 66.67
-      expect(calculateUptimePercentage(checks)).toBe(66.67);
-    });
-
-    // Failure / Invalid input case
-    it("should return 100% gracefully when checks array is null or undefined (Failure/Null Input Case)", () => {
-      expect(calculateUptimePercentage(null as any)).toBe(100);
-      expect(calculateUptimePercentage(undefined as any)).toBe(100);
-    });
+describe("calculateUptimePercentage", () => {
+  it.each([
+    ["all successful", 3, 3, 100],
+    ["mixed", 4, 3, 75],
+    ["all failed", 2, 0, 0],
+    ["rounded to two decimals", 3, 2, 66.67],
+    ["E5", 2879, 500, 17.37],
+  ])("%s", (_name, total, ok, expected) => {
+    expect(calculateUptimePercentage({ total, ok })).toBe(expected);
   });
 
-  describe("calculateLatencyPercentiles", () => {
-    // Normal case
-    it("should accurately calculate p50, p95, p99 for a sorted range of latencies (Normal Case)", () => {
-      // 100 checks with latencies 1ms to 100ms
-      const checks = Array.from({ length: 100 }, (_, i) => ({
-        success: true,
-        latency_ms: i + 1,
-      }));
+  it("is null without checks, not 100", () => {
+    expect(calculateUptimePercentage({ total: 0, ok: 0 })).toBeNull();
+  });
+});
 
-      const percentiles = calculateLatencyPercentiles(checks);
-      expect(percentiles.p50).toBe(50);
-      expect(percentiles.p95).toBe(95);
-      expect(percentiles.p99).toBe(99);
-    });
+describe("calculateCoverage", () => {
+  const base = { total: 10, intervalSeconds: 60, windowSeconds: 86_400, ageSeconds: 1200 };
 
-    // Edge case
-    it("should handle single check item (Edge Case - Single Check)", () => {
-      const checks = [{ success: true, latency_ms: 120 }];
-      const percentiles = calculateLatencyPercentiles(checks);
-      expect(percentiles).toEqual({ p50: 120, p95: 120, p99: 120 });
-    });
+  it.each([
+    ["counts from creation for a young service", {}, 0.5],
+    ["uses the full window for an old service", { total: 720, ageSeconds: 999_999 }, 0.5],
+    ["is capped at 1", { total: 100 }, 1],
+    ["is 0 without checks", { total: 0 }, 0],
+    ["is 0 without checks for a service created just now", { total: 0, ageSeconds: 0 }, 0],
+    ["survives a service created just now", { total: 1, ageSeconds: 0 }, 1],
+  ])("%s", (_name, change, expected) => {
+    expect(calculateCoverage({ ...base, ...change })).toBe(expected);
+  });
+});
 
-    it("should filter out checks with null, undefined, or NaN latencies (Edge Case - Invalid Latency Values)", () => {
-      const checks = [
-        { success: true, latency_ms: 50 },
-        { success: false, latency_ms: null },
-        { success: false, latency_ms: undefined },
-        { success: false, latency_ms: NaN },
-        { success: true, latency_ms: 150 },
-      ];
-      const percentiles = calculateLatencyPercentiles(checks);
-      expect(percentiles.p50).toBe(50);
-      expect(percentiles.p95).toBe(150);
-      expect(percentiles.p99).toBe(150);
-    });
+describe("determineStatus", () => {
+  const good = { success: true, latency_ms: 100 };
 
-    // Failure / Invalid input case
-    it("should return zeros for all percentiles when check list is empty or contains no valid latencies (Failure/Empty Input Case)", () => {
-      expect(calculateLatencyPercentiles([])).toEqual({ p50: 0, p95: 0, p99: 0 });
-      expect(calculateLatencyPercentiles(null as any)).toEqual({ p50: 0, p95: 0, p99: 0 });
-      expect(calculateLatencyPercentiles(undefined as any)).toEqual({ p50: 0, p95: 0, p99: 0 });
-      expect(calculateLatencyPercentiles([{ success: false }])).toEqual({ p50: 0, p95: 0, p99: 0 });
-    });
+  it.each([
+    ["UNKNOWN", { latestCheck: null, isStale: true }],
+    ["UNKNOWN", { isStale: true }],
+    ["UNKNOWN", { latestCheck: { success: false, latency_ms: 5 }, isStale: true }],
+    ["DOWN", { latestCheck: { success: false, latency_ms: 5 }, hasOpenIncident: true }],
+    ["DEGRADED", { hasOpenIncident: true }],
+    ["DEGRADED", { latestCheck: { success: true, latency_ms: 1001 } }],
+    ["UP", { latestCheck: { success: true, latency_ms: 1000 } }],
+    ["UP", {}],
+  ])("%s for %j", (expected, change) => {
+    expect(determineStatus({ latestCheck: good, isStale: false, hasOpenIncident: false, ...change })).toBe(expected);
   });
 });

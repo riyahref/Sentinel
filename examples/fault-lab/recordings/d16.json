@@ -1,0 +1,43 @@
+{
+  "id": "d16",
+  "recordedAt": "2026-12-25T10:57:49.060Z",
+  "incidentId": "dd23e900-9a92-4211-88be-9d1b5acbb8a8",
+  "serviceId": "d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74",
+  "records": {
+    "services": [
+      {"id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","name":"Search","url":"http://shop.d16.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-26255}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"55c71802-0a5b-438f-89b2-4250473710f5","service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","type":"latency_p95_threshold","config":{"thresholdMs":500,"sampleWindow":5},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"dd23e900-9a92-4211-88be-9d1b5acbb8a8","service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","rule_id":"55c71802-0a5b-438f-89b2-4250473710f5","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Search' breached rule 'latency_p95_threshold' ({\"thresholdMs\":500,\"sampleWindow\":5})","rule_snapshot":{"type":"latency_p95_threshold","config":{"thresholdMs":500,"sampleWindow":5},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":-26124},"status_code":null,"latency_ms":48,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":-21110},"status_code":200,"latency_ms":46,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":-16111},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":-11084},"status_code":200,"latency_ms":11,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":-6052},"status_code":200,"latency_ms":21,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":-11},"status_code":200,"latency_ms":1035,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":4897},"status_code":200,"latency_ms":920,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":9920},"status_code":200,"latency_ms":911,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":15019},"status_code":200,"latency_ms":981,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":19846},"status_code":200,"latency_ms":788,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":25071},"status_code":200,"latency_ms":991,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":29857},"status_code":200,"latency_ms":755,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":35011},"status_code":200,"latency_ms":886,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":39935},"status_code":200,"latency_ms":789,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":45197},"status_code":200,"latency_ms":1025,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":50010},"status_code":200,"latency_ms":808,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"d5ccb002-9b1c-4c0f-aaf0-7df33bcd8a74","checked_at":{"ms":55019},"status_code":200,"latency_ms":803,"success":true,"error_message":null,"error_code":null}
+    ],
+    "issues": [],
+    "error_events": [],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": []
+}

@@ -1,0 +1,45 @@
+{
+  "id": "d05",
+  "recordedAt": "2026-12-25T11:03:17.092Z",
+  "incidentId": "6fa03ca0-f039-476f-a9e4-9e1f6362fc16",
+  "serviceId": "7f90eff9-1640-4699-a807-1309cdf4e870",
+  "records": {
+    "services": [
+      {"id":"7f90eff9-1640-4699-a807-1309cdf4e870","name":"Customer portal","url":"http://shop.d05.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-35129}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"798d593f-16f7-4845-a8f8-53663445796a","service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"6fa03ca0-f039-476f-a9e4-9e1f6362fc16","service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","rule_id":"798d593f-16f7-4845-a8f8-53663445796a","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Customer portal' breached rule 'consecutive_failures' ({\"count\":3})","rule_snapshot":{"type":"consecutive_failures","config":{"count":3},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":-34094},"status_code":200,"latency_ms":38,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":-29115},"status_code":200,"latency_ms":7,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":-25105},"status_code":200,"latency_ms":5,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":-20089},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":-15069},"status_code":200,"latency_ms":3,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":-10048},"status_code":null,"latency_ms":2,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":-5031},"status_code":null,"latency_ms":2,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":-11},"status_code":null,"latency_ms":2,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":5009},"status_code":null,"latency_ms":1,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":10030},"status_code":null,"latency_ms":1,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":15053},"status_code":null,"latency_ms":1,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":20073},"status_code":null,"latency_ms":2,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":25096},"status_code":null,"latency_ms":2,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":30113},"status_code":null,"latency_ms":1,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":35138},"status_code":null,"latency_ms":1,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":40157},"status_code":null,"latency_ms":1,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":45178},"status_code":null,"latency_ms":1,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":50197},"status_code":null,"latency_ms":1,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"},
+      {"service_id":"7f90eff9-1640-4699-a807-1309cdf4e870","checked_at":{"ms":55228},"status_code":null,"latency_ms":3,"success":false,"error_message":"Request failed (ENOTFOUND)","error_code":"ENOTFOUND"}
+    ],
+    "issues": [],
+    "error_events": [],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": []
+}

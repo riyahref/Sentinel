@@ -1,42 +1,66 @@
 name: CD Deploy to VPS
 
+# Manual only: a push must never deploy. Do not add a push trigger or VPS secrets here
+# until the production stack and rollback have been rehearsed on a real server.
 on:
-  push:
-    branches: [ main, master ]
   workflow_dispatch:
+    inputs:
+      version:
+        description: Full commit ID on main that passed CI
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+# One at a time. A running deploy is never cancelled halfway.
+concurrency:
+  group: production
+  cancel-in-progress: false
 
 jobs:
   deploy:
     name: Deploy to Production VPS
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Add required reviewers to this environment in the repository settings.
+    environment: production
+
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - name: Check that CI passed for this commit on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9a-f]{40}$ ]] || { echo "Give the full commit ID"; exit 1; }
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push \
+            --commit "$VERSION" --status success --json databaseId --jq length)
+          [ "$passed" -gt 0 ] || { echo "CI has not passed for $VERSION on main"; exit 1; }
 
-      - name: Execute Remote Deployment Commands via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USERNAME }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_PORT || 22 }}
-          script: |
-            set -e
-            echo "Starting Sentinel production deployment on VPS..."
-            cd /opt/sentinel || mkdir -p /opt/sentinel && cd /opt/sentinel
-            
-            # Fetch latest release code from GitHub
-            if [ -d ".git" ]; then
-              git fetch origin main
-              git reset --hard origin/main
-            else
-              git clone https://github.com/riyahref/Sentinel.git .
-            fi
+      - name: Run the deploy script on the server
+        env:
+          VERSION: ${{ inputs.version }}
+          HOST: ${{ secrets.VPS_HOST }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+          USERNAME: ${{ secrets.VPS_USERNAME }}
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          # The server's public host key, as one known_hosts line. Without it anyone in between could pose as the server.
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for name in HOST USERNAME SSH_KEY KNOWN_HOSTS; do
+            [ -n "${!name}" ] || { echo "The secret VPS_$name is missing"; exit 1; }
+          done
+          [ "$USERNAME" != root ] || { echo "Deploy with a user other than root"; exit 1; }
+          umask 077
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          ssh -i "$RUNNER_TEMP/key" -p "$PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ServerAliveInterval=30 \
+            "$USERNAME@$HOST" "/opt/sentinel/deploy/deploy.sh $VERSION"
 
-            # Deploy production containers with Docker Compose overrides
-            docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --remove-orphans
-
-            # Clean up stale dangling images
-            docker image prune -f
-            
-            echo "Sentinel deployment successfully updated on VPS!"
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key"

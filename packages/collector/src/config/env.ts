@@ -3,6 +3,9 @@ import { z } from "zod";
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   REDIS_URL: z.string().min(1, "REDIS_URL is required"),
+  // Not set and empty differ: see createAddressPolicy.
+  MONITOR_ALLOWED_PRIVATE_CIDRS: z.string().optional(),
+  MONITOR_MAX_IN_FLIGHT: z.coerce.number().int().positive().default(50),
 });
 
 const parsed = envSchema.safeParse(process.env);

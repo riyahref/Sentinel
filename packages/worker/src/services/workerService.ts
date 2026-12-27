@@ -1,118 +1,93 @@
-import { CHECKS_STREAM_NAME, ERRORS_STREAM_NAME, checkResultSchema } from "@sentinel/shared";
+import {
+  CHECKS_STREAM_NAME, CheckResultInput, ERRORS_STREAM_NAME, INCIDENT_CHANGED_CHANNEL, IncidentChange, STATUS_CHANGED_CHANNEL,
+  checkResultSchema,
+} from "@sentinel/shared";
+import {
+  Counter, Histogram, PoisonMessageError, StreamConsumer, StreamConsumerOptions, StreamMessage, consumerName, describeError, isTransientDatabaseError,
+} from "@sentinel/platform";
+import { z } from "zod";
+import { pool } from "../config/db";
 import { redis } from "../config/redis";
 import { logger } from "../config/logger";
-import * as checksRepository from "../repositories/checksRepository";
 import { evaluateRulesForService } from "./alertService";
+import { ingestCheck } from "./ingestionService";
 
 const GROUP_NAME = "worker-group";
-const CONSUMER_NAME = `worker-${Math.random().toString(36).substring(2, 10)}`;
 
-export async function initializeConsumerGroup(): Promise<void> {
-  const streams = [CHECKS_STREAM_NAME, ERRORS_STREAM_NAME];
-  for (const stream of streams) {
-    try {
-      await redis.xgroup("CREATE", stream, GROUP_NAME, "$", "MKSTREAM");
-      logger.info({ stream, group: GROUP_NAME }, "Created Redis Stream consumer group");
-    } catch (error: any) {
-      if (error.message.includes("BUSYGROUP")) {
-        logger.info({ stream, group: GROUP_NAME }, "Redis Stream consumer group already exists");
-      } else {
-        logger.error({ error, stream }, "Failed to create Redis Stream consumer group");
-        throw error;
-      }
-    }
+const storeDelay = new Histogram({
+  name: "sentinel_check_store_delay_seconds",
+  help: "Time from the end of a check until it was stored",
+  buckets: [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 15, 60, 300],
+});
+const incidentChanges = new Counter({ name: "sentinel_incident_changes_total", help: "Opened and resolved incidents", labelNames: ["status"] });
+const deadLetters = new Counter({ name: "sentinel_dead_letters_total", help: "Messages given up", labelNames: ["stream"] });
+
+const errorTriggerSchema = z.object({ serviceId: z.guid() });
+
+function parse<T>(schema: z.ZodType<T>, payload: unknown): T {
+  const result = schema.safeParse(payload);
+  if (!result.success) {
+    const fields = result.error.issues.map((issue) => issue.path.join(".") || "payload");
+    throw new PoisonMessageError(`Invalid fields: ${[...new Set(fields)].join(", ")}`);
+  }
+  return result.data;
+}
+
+/** For the open dashboards. Missing one is harmless, because they also load the current state. */
+async function publish(channel: string, update: { serviceId: string }): Promise<void> {
+  try {
+    await redis.publish(channel, JSON.stringify(update));
+  } catch (error) {
+    logger.error({ error: describeError(error), channel, serviceId: update.serviceId }, "Failed to publish an update");
   }
 }
 
-export async function runWorkerLoop(signal: AbortSignal): Promise<void> {
-  logger.info({ consumer: CONSUMER_NAME }, "Worker loop started; waiting for check/error events...");
+function publishStatus({ serviceId, checkedAt, success, statusCode, latencyMs, errorMessage }: CheckResultInput): Promise<void> {
+  const timestamp = new Date().toISOString();
+  const update = { serviceId, checkedAt, success, statusCode, latencyMs, errorMessage, timestamp };
+  return publish(STATUS_CHANGED_CHANNEL, update);
+}
 
-  while (!signal.aborted) {
-    try {
-      const streams = await redis.xreadgroup(
-        "GROUP",
-        GROUP_NAME,
-        CONSUMER_NAME,
-        "COUNT",
-        "10",
-        "BLOCK",
-        "2000",
-        "STREAMS",
-        CHECKS_STREAM_NAME,
-        ERRORS_STREAM_NAME,
-        ">",
-        ">"
-      );
-
-      if (!streams || streams.length === 0) {
-        continue;
-      }
-
-      for (const [streamName, entries] of streams as any[]) {
-        for (const entry of entries as any[]) {
-          const [entryId, fields] = entry;
-          let payloadStr = "";
-
-          for (let i = 0; i < fields.length; i += 2) {
-            if (fields[i] === "payload") {
-              payloadStr = fields[i + 1];
-            }
-          }
-
-          if (!payloadStr) {
-            logger.warn({ entryId, streamName }, "Stream entry has no payload field, acknowledging to clear it");
-            await redis.xack(streamName, GROUP_NAME, entryId);
-            continue;
-          }
-
-          try {
-            const raw = JSON.parse(payloadStr);
-
-            if (streamName === CHECKS_STREAM_NAME) {
-              const validated = checkResultSchema.parse(raw);
-              await checksRepository.insertCheck(validated);
-              await redis.xack(CHECKS_STREAM_NAME, GROUP_NAME, entryId);
-              logger.info({ serviceId: validated.serviceId, entryId, success: validated.success }, "Successfully ingested check result");
-
-              // Evaluate alert rules for this service
-              await evaluateRulesForService(validated.serviceId);
-
-              // REDIS PUB/SUB BRIDGE: Publish status change event to Redis Pub/Sub so API server can re-emit over WebSockets
-              try {
-                const pubSubPayload = {
-                  serviceId: validated.serviceId,
-                  checkedAt: validated.checkedAt,
-                  success: validated.success,
-                  statusCode: validated.statusCode,
-                  latencyMs: validated.latencyMs,
-                  errorMessage: validated.errorMessage,
-                  timestamp: new Date().toISOString(),
-                };
-                await redis.publish("service:status_changed", JSON.stringify(pubSubPayload));
-              } catch (pubSubError: any) {
-                logger.error({ error: pubSubError, serviceId: validated.serviceId }, "Failed to publish Redis Pub/Sub status change event");
-              }
-            } else if (streamName === ERRORS_STREAM_NAME) {
-              const serviceId = raw.serviceId;
-              await redis.xack(ERRORS_STREAM_NAME, GROUP_NAME, entryId);
-              logger.info({ serviceId, entryId }, "Ingested error event notification in worker");
-
-              if (serviceId) {
-                await evaluateRulesForService(serviceId);
-              }
-            }
-          } catch (validationOrDbError) {
-            logger.error({ error: validationOrDbError, entryId, streamName, payloadStr }, "Error processing stream item; acknowledging to prevent blocking");
-            await redis.xack(streamName, GROUP_NAME, entryId);
-          }
-        }
-      }
-    } catch (error: any) {
-      if (signal.aborted) {
-        break;
-      }
-      logger.error({ error: error.message || error }, "Error encountered in worker queue consumer loop");
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-    }
+/** For the open dashboards, after the commit. */
+export async function publishIncidents(changes: IncidentChange[]): Promise<void> {
+  for (const change of changes) {
+    incidentChanges.inc({ status: change.status });
+    await publish(INCIDENT_CHANGED_CHANNEL, change);
   }
+}
+
+async function handle({ stream, payload }: StreamMessage): Promise<void> {
+  if (stream === ERRORS_STREAM_NAME) {
+    await publishIncidents(await evaluateRulesForService(parse(errorTriggerSchema, payload).serviceId));
+    return;
+  }
+  const check = parse(checkResultSchema, payload);
+  const { stored, incidents } = await ingestCheck(check);
+  if (stored) {
+    storeDelay.observe(Math.max(0, Date.now() - Date.parse(check.checkedAt)) / 1000);
+    await publishStatus(check);
+    await publishIncidents(incidents);
+  }
+}
+
+/** Many errors of one service in a row need only one evaluation. */
+function batchKey({ stream, payload }: StreamMessage): string | null {
+  const trigger = stream === ERRORS_STREAM_NAME ? errorTriggerSchema.safeParse(payload) : null;
+  return trigger?.success ? trigger.data.serviceId : null;
+}
+
+export function runWorkerLoop(signal: AbortSignal, options: Partial<StreamConsumerOptions> = {}): Promise<void> {
+  return new StreamConsumer({
+    redis,
+    group: GROUP_NAME,
+    consumer: consumerName("worker"),
+    streams: [CHECKS_STREAM_NAME, ERRORS_STREAM_NAME],
+    handle,
+    batchKey,
+    isTransient: isTransientDatabaseError,
+    checkDependency: () => pool.query("SELECT 1"),
+    onDeadLetter: (stream) => deadLetters.inc({ stream }),
+    logger,
+    ...options,
+  }).run(signal);
 }

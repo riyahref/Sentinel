@@ -7,6 +7,8 @@ export const checkResultSchema = z.object({
   latencyMs: z.number().int().nonnegative(),
   success: z.boolean(),
   errorMessage: z.string().nullable().optional(),
+  /** Why no response arrived, such as ENOTFOUND or ETIMEDOUT. */
+  errorCode: z.string().max(100).nullable().optional(),
 });
 
 export type CheckResultInput = z.infer<typeof checkResultSchema>;

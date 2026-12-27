@@ -1,6 +1,3 @@
-import pino from "pino";
+import { createLogger } from "@sentinel/platform";
 
-export const logger = pino({
-  name: "notifier",
-  level: process.env.LOG_LEVEL || "info",
-});
+export const logger = createLogger();

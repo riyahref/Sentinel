@@ -525,7 +525,7 @@ Prepared Sentinel for production internet deployment on a Linux VPS with reverse
 
 ### Files created or modified
 `deploy/nginx/nginx.conf` — Nginx reverse-proxy configuration with HTTP/HTTPS routing, Let's Encrypt ACME challenge path, and Socket.io WebSocket header forwarding.
-`docker-compose.prod.yml` — Production Docker Compose override specifying `restart: always`, `.env.production` integration, and Nginx reverse proxy service.
+`docker-compose.prod.yml` — Production Docker Compose override specifying `restart: always`, `.env.production` integration, and Nginx reverse proxy service. (Replaced on 2026-12-24 by the standalone `compose.production.yml`.)
 `.env.production.example` — Secure environment template for production database, Redis, JWT secrets, and Slack webhooks.
 `.github/workflows/deploy.yml` — Continuous Deployment GitHub Actions workflow executing SSH commands on VPS (`git pull`, `docker compose up -d --build`).
 `deploy/DEPLOYMENT_GUIDE.md` — Step-by-step production setup, Certbot SSL configuration, cron renewal setup, and end-to-end Slack alert verification instructions.

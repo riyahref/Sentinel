@@ -1,0 +1,42 @@
+#!/bin/sh
+# Restores /restore/input into a new database and checks it. Started by deploy/restore.sh.
+#   restore-database <name of the new database> encrypted|plain
+# For an encrypted backup the private age key arrives on standard input.
+set -eu
+umask 077
+
+name=$1
+WORK=$(mktemp -d)
+finish() {
+  status=$?
+  rm -rf "$WORK"
+  # A half restored database must not look like a usable one.
+  [ "$status" = 0 ] || dropdb --if-exists --force "$name" || true
+}
+trap finish EXIT
+
+if [ "$2" = encrypted ]; then
+  age -d -i - -o "$WORK/backup.tar" /restore/input
+  tar -C "$WORK" -xf "$WORK/backup.tar" database.dump counts
+  dump=$WORK/database.dump
+else
+  dump=/restore/input
+fi
+
+createdb "$name"
+pg_restore --exit-on-error --no-owner --no-privileges -d "$name" "$dump"
+
+if [ "$2" = encrypted ]; then
+  psql -X -q -At -v ON_ERROR_STOP=1 -d "$name" -f /usr/local/share/sentinel/counts.sql >"$WORK/restored"
+  diff "$WORK/counts" "$WORK/restored" || { echo "restore: the row counts differ from the backup" >&2; exit 1; }
+  echo "restore: all $(wc -l <"$WORK/counts") tables have the same number of rows as the backup"
+fi
+
+# Someone may have been signed out, or lost a device, since the backup was made.
+psql -X -q -v ON_ERROR_STOP=1 -d "$name" <<'SQL'
+SELECT to_regclass('sessions') IS NOT NULL AS has_sessions \gset
+\if :has_sessions
+DELETE FROM sessions;
+\endif
+ANALYZE;
+SQL

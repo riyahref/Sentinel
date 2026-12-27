@@ -1,0 +1,112 @@
+{
+  "id": "h04",
+  "recordedAt": "2026-12-25T10:57:59.055Z",
+  "incidentId": "f0d8c3f1-bc3a-4f8b-a488-a6c7af36d627",
+  "serviceId": "5e82d6e5-130f-462c-a342-d7ed620bbb2a",
+  "records": {
+    "services": [
+      {"id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","name":"Card payments","url":"http://dep.h04.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-36240}},
+      {"id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","name":"Ticket sales","url":"http://shop.h04.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-34796}}
+    ],
+    "service_dependencies": [
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","depends_on_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5"}
+    ],
+    "alert_rules": [
+      {"id":"e65ca570-0c19-4975-a91e-f1fdd3e4472b","service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2},
+      {"id":"aead775d-28ec-49c7-9a52-1df847a32090","service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"f0d8c3f1-bc3a-4f8b-a488-a6c7af36d627","service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","rule_id":"aead775d-28ec-49c7-9a52-1df847a32090","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Ticket sales' breached rule 'error_rate_threshold' ({\"maxErrors\":5,\"windowSeconds\":60})","rule_snapshot":{"type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"recoveryCount":2}},
+      {"id":"8c7b2e5d-b89d-468c-9e87-ff60f4674d57","service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","rule_id":"e65ca570-0c19-4975-a91e-f1fdd3e4472b","opened_at":{"ms":1049},"resolved_at":null,"resolution":null,"summary":"Service 'Card payments' breached rule 'consecutive_failures' ({\"count\":3})","rule_snapshot":{"type":"consecutive_failures","config":{"count":3},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":-36089},"status_code":null,"latency_ms":63,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":-34153},"status_code":null,"latency_ms":12,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":-31077},"status_code":200,"latency_ms":69,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":-29122},"status_code":200,"latency_ms":6,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":-26098},"status_code":200,"latency_ms":14,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":-24104},"status_code":200,"latency_ms":2,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":-21072},"status_code":200,"latency_ms":15,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":-19074},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":-16036},"status_code":200,"latency_ms":29,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":-14050},"status_code":200,"latency_ms":3,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":-9034},"status_code":null,"latency_ms":2005,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":-9019},"status_code":200,"latency_ms":7,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":-4009},"status_code":null,"latency_ms":2007,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":-3987},"status_code":200,"latency_ms":8,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":1018},"status_code":null,"latency_ms":2001,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":1033},"status_code":200,"latency_ms":2,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":6049},"status_code":null,"latency_ms":2000,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":6057},"status_code":200,"latency_ms":5,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":11066},"status_code":null,"latency_ms":2001,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":11078},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":16091},"status_code":null,"latency_ms":2002,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":16098},"status_code":200,"latency_ms":3,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":21110},"status_code":null,"latency_ms":2002,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":21122},"status_code":200,"latency_ms":3,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":26133},"status_code":null,"latency_ms":2001,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":26146},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":31156},"status_code":null,"latency_ms":2002,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":31169},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":36180},"status_code":null,"latency_ms":2001,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":36198},"status_code":200,"latency_ms":5,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":41215},"status_code":null,"latency_ms":2003,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":41221},"status_code":200,"latency_ms":5,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":45233},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":46227},"status_code":null,"latency_ms":2004,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":50270},"status_code":200,"latency_ms":6,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":51265},"status_code":null,"latency_ms":2008,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","checked_at":{"ms":55296},"status_code":200,"latency_ms":4,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"0df41c94-4fe0-40b4-8550-85c6ee575ee5","checked_at":{"ms":56288},"status_code":null,"latency_ms":2002,"success":false,"error_message":"Request timed out after 2000ms","error_code":"ETIMEDOUT"}
+    ],
+    "issues": [
+      {"id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","title":"Error: Payment service could not be reached: The operation was aborted due to timeout","culprit":"callService (shop/payments)","status":"open","event_count":36,"first_seen_at":{"ms":-10012},"last_seen_at":{"ms":59984}}
+    ],
+    "error_events": [
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":-10012},"route":"/pay","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":-8020},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":-6019},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":-4018},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":-2019},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":-19},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":1981},"route":"/pay","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":3981},"route":"/pay","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":5980},"route":"/pay","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":7981},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":9980},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":11981},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":13981},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":15981},"route":"/pay","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":17981},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":19981},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":21981},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":23981},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":25981},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":27982},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":29982},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":31982},"route":"/pay","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":33983},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":35982},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":37984},"route":"/pay","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":39983},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":41983},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":43983},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":45983},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":47983},"route":"/pay","message":{"text":0},"stack_trace":{"text":1},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":49984},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":51985},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":53984},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":55984},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":57984},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"},
+      {"service_id":"5e82d6e5-130f-462c-a342-d7ed620bbb2a","issue_id":"13c52da7-a80a-4d53-9f44-abd2f07841c8","occurred_at":{"ms":59984},"route":"/pay","message":{"text":0},"stack_trace":{"text":2},"release":null,"error_type":"Error"}
+    ],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": [
+    "Payment service could not be reached: The operation was aborted due to timeout",
+    "Error: Payment service could not be reached: The operation was aborted due to timeout\n    at callService (/app/src/shop/payments.js:9:11)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runNextTicks (node:internal/process/task_queues:69:3)\n    at process.processTimers (node:internal/timers:615:9)\n    at async handle (/app/src/shop.js:69:38)",
+    "Error: Payment service could not be reached: The operation was aborted due to timeout\n    at callService (/app/src/shop/payments.js:9:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async handle (/app/src/shop.js:69:38)"
+  ]
+}

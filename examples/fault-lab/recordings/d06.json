@@ -1,0 +1,90 @@
+{
+  "id": "d06",
+  "recordedAt": "2026-12-25T10:54:58.451Z",
+  "incidentId": "a5dc40aa-6933-4093-b999-f682b8eed5d7",
+  "serviceId": "2c4fec27-10f2-4076-ba92-1e56eb414675",
+  "records": {
+    "services": [
+      {"id":"2c4fec27-10f2-4076-ba92-1e56eb414675","name":"Photo service","url":"http://shop.d06.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-36886}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"61736ad2-3f3b-4471-97f9-c133c6deaec7","service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"a5dc40aa-6933-4093-b999-f682b8eed5d7","service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","rule_id":"61736ad2-3f3b-4471-97f9-c133c6deaec7","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Photo service' breached rule 'error_rate_threshold' ({\"maxErrors\":5,\"windowSeconds\":60})","rule_snapshot":{"type":"error_rate_threshold","config":{"maxErrors":5,"windowSeconds":60},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":-36260},"status_code":null,"latency_ms":134,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":-31316},"status_code":200,"latency_ms":82,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":-26361},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":-21332},"status_code":200,"latency_ms":14,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":-16302},"status_code":200,"latency_ms":13,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":-11277},"status_code":200,"latency_ms":13,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":-4260},"status_code":200,"latency_ms":23,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":754},"status_code":200,"latency_ms":17,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":5789},"status_code":200,"latency_ms":21,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":10816},"status_code":200,"latency_ms":22,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":15838},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":20876},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":25898},"status_code":200,"latency_ms":8,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":30919},"status_code":200,"latency_ms":7,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":35942},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":40972},"status_code":200,"latency_ms":15,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":46006},"status_code":200,"latency_ms":23,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":51011},"status_code":200,"latency_ms":7,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","checked_at":{"ms":56037},"status_code":200,"latency_ms":10,"success":true,"error_message":null,"error_code":null}
+    ],
+    "issues": [
+      {"id":"c63fdf6a-4199-4186-99ff-dfe0baace938","service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","title":"Error: ENOSPC: no space left on device, write","culprit":"saveUpload (shop/files)","status":"open","event_count":36,"first_seen_at":{"ms":-10012},"last_seen_at":{"ms":59990}}
+    ],
+    "error_events": [
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":-10012},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":-8014},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":-6015},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":-4014},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":-2013},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":-13},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":1986},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":3986},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":5987},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":7986},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":9987},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":11986},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":13986},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":15987},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":17986},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":19987},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":21988},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":23988},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":25988},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":27988},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":29989},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":31989},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":33989},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":35989},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":37989},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":39990},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":41990},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":43989},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":45990},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":47989},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":49989},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":51989},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":53990},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":55989},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":57989},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"},
+      {"service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675","issue_id":"c63fdf6a-4199-4186-99ff-dfe0baace938","occurred_at":{"ms":59990},"route":"/upload","message":"ENOSPC: no space left on device, write","stack_trace":{"text":0},"release":null,"error_type":"Error"}
+    ],
+    "deploys": [],
+    "runbooks": [
+      {"id":"d2cebc82-9701-46d1-9119-e5f7444d129f","title":"Uploads fail","body_md":"## Free some space\nDelete previews older than 30 days.\n\n## Add a disk\nAsk operations for a bigger volume.","rule_types":[],"version":1}
+    ],
+    "runbook_services": [
+      {"runbook_id":"d2cebc82-9701-46d1-9119-e5f7444d129f","service_id":"2c4fec27-10f2-4076-ba92-1e56eb414675"}
+    ]
+  },
+  "texts": [
+    "Error: ENOSPC: no space left on device, write\n    at Object.writeSync (node:fs:981:3)\n    at Object.writeFileSync (node:fs:2510:26)\n    at Object.saveUpload (/app/src/shop/files.js:9:6)\n    at run (/app/src/shop.js:28:37)\n    at handle (/app/src/shop.js:69:44)\n    at Server.listener (/app/src/shop.js:76:46)\n    at Server.emit (node:events:514:28)\n    at parserOnIncoming (node:_http_server:1375:12)\n    at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17)"
+  ]
+}

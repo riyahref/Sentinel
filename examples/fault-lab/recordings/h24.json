@@ -1,0 +1,45 @@
+{
+  "id": "h24",
+  "recordedAt": "2026-12-25T10:57:52.764Z",
+  "incidentId": "75b460c9-3689-488f-a172-79e9a53bf02f",
+  "serviceId": "ec51214e-c2b6-4a98-b162-ef6b8223e3f0",
+  "records": {
+    "services": [
+      {"id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","name":"Calendar","url":"http://shop.h24.lab:8080/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-35210}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"a05f81db-bec5-48be-bcc5-9e016f1890b4","service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"75b460c9-3689-488f-a172-79e9a53bf02f","service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","rule_id":"a05f81db-bec5-48be-bcc5-9e016f1890b4","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Calendar' breached rule 'consecutive_failures' ({\"count\":3})","rule_snapshot":{"type":"consecutive_failures","config":{"count":3},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":-34132},"status_code":null,"latency_ms":88,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":-28973},"status_code":200,"latency_ms":229,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":-25166},"status_code":200,"latency_ms":15,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":-20110},"status_code":200,"latency_ms":7,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":-15080},"status_code":200,"latency_ms":12,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":-10041},"status_code":null,"latency_ms":10,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":-5027},"status_code":null,"latency_ms":7,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":-2},"status_code":null,"latency_ms":8,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":5023},"status_code":null,"latency_ms":8,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":10053},"status_code":null,"latency_ms":10,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":15073},"status_code":null,"latency_ms":5,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":20101},"status_code":null,"latency_ms":7,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":25118},"status_code":null,"latency_ms":4,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":30146},"status_code":null,"latency_ms":9,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":35178},"status_code":null,"latency_ms":12,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":40191},"status_code":null,"latency_ms":8,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":45213},"status_code":null,"latency_ms":6,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":50240},"status_code":null,"latency_ms":8,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"ec51214e-c2b6-4a98-b162-ef6b8223e3f0","checked_at":{"ms":55265},"status_code":null,"latency_ms":7,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"}
+    ],
+    "issues": [],
+    "error_events": [],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": []
+}

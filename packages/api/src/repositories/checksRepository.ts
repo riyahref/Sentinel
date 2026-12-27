@@ -8,6 +8,7 @@ export interface CheckRow {
   latency_ms: number | null;
   success: boolean;
   error_message: string | null;
+  error_code: string | null;
   created_at: string;
 }
 
@@ -17,7 +18,7 @@ export async function getChecksForService(
   limit: number = 500
 ): Promise<CheckRow[]> {
   const query = `
-    SELECT id, service_id, checked_at, status_code, latency_ms, success, error_message, created_at
+    SELECT id, service_id, checked_at, status_code, latency_ms, success, error_message, error_code, created_at
     FROM checks
     WHERE service_id = $1 AND checked_at >= NOW() - ($2)::INTERVAL
     ORDER BY checked_at DESC
@@ -25,16 +26,4 @@ export async function getChecksForService(
   `;
   const result = await pool.query<CheckRow>(query, [serviceId, rangeWindow, limit]);
   return result.rows;
-}
-
-export async function getLatestCheckForService(serviceId: string): Promise<CheckRow | null> {
-  const query = `
-    SELECT id, service_id, checked_at, status_code, latency_ms, success, error_message, created_at
-    FROM checks
-    WHERE service_id = $1
-    ORDER BY checked_at DESC
-    LIMIT 1
-  `;
-  const result = await pool.query<CheckRow>(query, [serviceId]);
-  return result.rows[0] || null;
 }

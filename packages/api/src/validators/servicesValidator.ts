@@ -1,6 +1,7 @@
-import { createServiceSchema } from "@sentinel/shared";
+import { createServiceSchema, updateServiceSchema } from "@sentinel/shared";
 import { NextFunction, Request, Response } from "express";
 import { ValidationError } from "../utils/errors";
+import { validateBody } from "./requestValidator";
 
 export function validateCreateService(
   req: Request,
@@ -17,3 +18,5 @@ export function validateCreateService(
   req.body = result.data;
   next();
 }
+
+export const validateUpdateService = validateBody(updateServiceSchema);

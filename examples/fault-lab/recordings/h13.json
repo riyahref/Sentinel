@@ -1,0 +1,45 @@
+{
+  "id": "h13",
+  "recordedAt": "2026-12-25T10:54:57.246Z",
+  "incidentId": "2723c34b-88a9-4c55-bc88-9b4788c19aca",
+  "serviceId": "6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc",
+  "records": {
+    "services": [
+      {"id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","name":"Supplier portal","url":"https://shop.h13.lab:8443/health","check_interval_seconds":5,"expected_status_code":200,"timeout_ms":2000,"created_at":{"ms":-35697}}
+    ],
+    "service_dependencies": [],
+    "alert_rules": [
+      {"id":"c637aece-361c-4405-b863-51e372f0e1e0","service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","type":"consecutive_failures","config":{"count":3},"enabled":true,"recovery_count":2}
+    ],
+    "incidents": [
+      {"id":"2723c34b-88a9-4c55-bc88-9b4788c19aca","service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","rule_id":"c637aece-361c-4405-b863-51e372f0e1e0","opened_at":{"ms":0},"resolved_at":null,"resolution":null,"summary":"Service 'Supplier portal' breached rule 'consecutive_failures' ({\"count\":3})","rule_snapshot":{"type":"consecutive_failures","config":{"count":3},"recoveryCount":2}}
+    ],
+    "checks": [
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":-34945},"status_code":null,"latency_ms":258,"success":false,"error_message":"Request failed (ECONNREFUSED)","error_code":"ECONNREFUSED"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":-30146},"status_code":200,"latency_ms":73,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":-25169},"status_code":200,"latency_ms":20,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":-20144},"status_code":200,"latency_ms":20,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":-15115},"status_code":200,"latency_ms":20,"success":true,"error_message":null,"error_code":null},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":-10097},"status_code":null,"latency_ms":14,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":-5070},"status_code":null,"latency_ms":21,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":-51},"status_code":null,"latency_ms":18,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":4988},"status_code":null,"latency_ms":26,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":10015},"status_code":null,"latency_ms":26,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":15023},"status_code":null,"latency_ms":10,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":20047},"status_code":null,"latency_ms":16,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":25063},"status_code":null,"latency_ms":13,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":30085},"status_code":null,"latency_ms":16,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":35120},"status_code":null,"latency_ms":21,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":40141},"status_code":null,"latency_ms":19,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":45162},"status_code":null,"latency_ms":17,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":50180},"status_code":null,"latency_ms":18,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"},
+      {"service_id":"6ba3fff8-1aa5-4e28-ab2e-faf47824d9cc","checked_at":{"ms":55191},"status_code":null,"latency_ms":12,"success":false,"error_message":"Request failed (ERR_TLS_CERT_ALTNAME_INVALID)","error_code":"ERR_TLS_CERT_ALTNAME_INVALID"}
+    ],
+    "issues": [],
+    "error_events": [],
+    "deploys": [],
+    "runbooks": [],
+    "runbook_services": []
+  },
+  "texts": []
+}

@@ -1,0 +1,86 @@
+/* Only the public home page loads this. */
+.home-h1, .home-h2 {
+  font-weight: 300;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.home-h1 { font-size: clamp(52px, 7.4vw, 108px); }
+.home-h2 { font-size: clamp(36px, 4.6vw, 64px); line-height: 1.04; }
+.home-h1 em, .home-h2 em {
+  font-style: normal;
+  display: inline-block;
+  color: var(--accent);
+}
+
+/* Laid out and drawn only when it comes near the screen. */
+.home-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+.hero-floor {
+  mask-image: radial-gradient(closest-side, #000 35%, transparent);
+}
+
+.bar-art {
+  background:
+    url("../art/grain.png") 0 0 / 96px,
+    linear-gradient(200deg, var(--art-2), var(--art-1) 42%, var(--art-3) 78%, #123f3d);
+}
+.bar-right.bar-art {
+  background: url("../art/grain.png") 0 0 / 96px, linear-gradient(90deg, var(--art-3), var(--art-1), var(--art-2));
+}
+
+/*
+ * Without an animation every part is where the finished picture has it. Scene sets data-scene: "playing" while the art
+ * is visible, "paused" otherwise. Only opacity and transform move.
+ */
+[data-scene] :is(.hero-ill, .hero-well, .hero-body, .hero-signal, .hero-alert, .hero-recovery, .fade-out, .slab, .cube, .layer, .bar-up, .bar-right) {
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+[data-scene="paused"] * { animation-play-state: paused !important; }
+
+/* Known from the start, or the browser would draw the whole picture again when the movement begins. */
+.hero-ill, .hero-well, .hero-signal, .hero-alert, .hero-recovery { will-change: opacity, transform; }
+.hero-body { will-change: transform; }
+.hero-ill, .fade-out, .hero-signal { opacity: 0; }
+.bar-up { transform-origin: bottom; }
+.bar-right { transform-origin: left; }
+
+[data-scene] .hero-ill { animation-name: ill; animation-duration: 6s; }
+[data-scene] .hero-well { animation-name: well; animation-duration: 6s; }
+[data-scene] .hero-body { animation-name: sink; animation-duration: 6s; }
+[data-scene] .hero-signal { animation-name: signal; animation-duration: 6s; animation-timing-function: linear; }
+[data-scene] .hero-alert { animation-name: arrive; animation-duration: 350ms; animation-delay: 2.9s; }
+[data-scene] .hero-recovery { animation-name: arrive; animation-duration: 350ms; animation-delay: 5.1s; }
+[data-scene] .fade-out { animation-name: leave; animation-duration: 900ms; animation-delay: 500ms; }
+[data-scene] .slab { animation-name: take-over; animation-duration: 800ms; animation-delay: calc(900ms + var(--n) * 160ms); }
+[data-scene] .cube { animation-name: gather; animation-duration: 900ms; animation-delay: calc(400ms + var(--n) * 50ms); }
+[data-scene] .layer { animation-name: open; animation-duration: 800ms; animation-delay: 400ms; }
+[data-scene] .bar-up { animation-name: grow-up; animation-duration: 700ms; animation-delay: calc(var(--n) * 90ms); }
+[data-scene] .bar-right { animation-name: grow-right; animation-duration: 700ms; }
+
+@keyframes ill { 0%, 20% { opacity: 0; } 24%, 78% { opacity: 1; } 84%, 100% { opacity: 0; } }
+@keyframes well { 0%, 20% { opacity: 1; } 24%, 78% { opacity: 0; } 84%, 100% { opacity: 1; } }
+@keyframes sink { 0%, 20% { transform: none; } 25%, 77% { transform: translateY(4%); } 84%, 100% { transform: none; } }
+/* Along the line on the floor, and up to the alert. In shares of the picture, which the moving layer covers. */
+@keyframes signal {
+  0%, 27% { opacity: 0; transform: none; }
+  28% { opacity: 1; transform: none; }
+  44% { opacity: 1; transform: translate(26.56%, -14.17%); }
+  48% { opacity: 1; transform: translate(26.56%, -19.5%); }
+  49%, 100% { opacity: 0; transform: translate(26.56%, -19.5%); }
+}
+/* Readable from its first moment, so only the place changes. */
+@keyframes arrive { 0% { opacity: 0; transform: translateY(8px); } 1% { opacity: 1; transform: translateY(8px); } }
+@keyframes leave { from { opacity: 1; } to { opacity: 0; } }
+@keyframes take-over { from { transform: translate(-103%, -50%); } }
+@keyframes gather { from { opacity: 0.4; transform: translate(var(--dx), var(--dy)); } }
+@keyframes open { from { transform: translateY(calc((var(--n) - 1) * 46%)); } }
+@keyframes grow-up { from { transform: scaleY(0.02); } }
+@keyframes grow-right { from { transform: scaleX(0.02); } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-scene] * { animation: none !important; }
+  .replay { display: none; }
+}

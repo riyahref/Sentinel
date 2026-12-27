@@ -47,6 +47,8 @@ Size: **S** one focused change, **M** several files with tests, **L** should be 
 
 ## Phase 2
 
+Built after phase 4, and only tasks 2.1, 2.2, 2.3 and 2.7, plus a test with two APIs. The others are not started. See the [completion report](PHASE_2_COMPLETION_REPORT.md).
+
 | ID | Task | Needs | Size | Check |
 |---|---|---|---|---|
 | 2.1 | Migration 009; rollup write in ingestion | 1.4 | M | Random inputs match raw |
@@ -59,10 +61,12 @@ Size: **S** one focused change, **M** several files with tests, **L** should be 
 
 ## Phase 3
 
+Built directly after phase 1. Phase 2 is postponed, and its migration 009 comes after 010.
+
 | ID | Task | Needs | Size | Check |
 |---|---|---|---|---|
 | 3.1 | Labelled error pairs | - | M | At least 100 pairs |
-| 3.2 | Fingerprint function | 3.1 | M | 95% precision, 80% recall |
+| 3.2 | Fingerprint function | 3.1 | M | 95% precision, 80% recall. Missed: 90.9% and 75.0%, accepted by the owner; 91.9% and 81.0% on a new set after the review |
 | 3.3 | Migration 010; ingest into issues | 1.1, 3.2 | M | 50 parallel first events, one issue |
 | 3.4 | Issue endpoints, priority, regression | 3.3 | M | Contract tests |
 | 3.5 | SDK fields and tests | 3.3 | S | Old SDK still works |

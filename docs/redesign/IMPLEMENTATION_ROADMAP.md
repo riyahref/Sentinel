@@ -61,6 +61,8 @@ flowchart LR
 
 ## Phase 2: SLOs and tracing
 
+Built after phase 4, and only in part: rollups, the metrics endpoint, the load test, and a scale-out test with two APIs. SLOs, burn-rate alerts and tracing are not built.
+
 | | |
 |---|---|
 | **Objective** | Show impact, and make Sentinel itself observable |
@@ -78,6 +80,8 @@ flowchart LR
 
 ## Phase 3: Error issues
 
+Built directly after phase 1. Phase 2 is postponed.
+
 | | |
 |---|---|
 | **Objective** | Turn a stream of errors into a short list of problems |
@@ -89,9 +93,9 @@ flowchart LR
 | **API** | Section 5 |
 | **Tests** | At least 100 labelled error pairs; 50 parallel first events create one issue; old SDK still works |
 | **Security** | Size limits; plain-text display |
-| **Acceptance** | At least 95% precision and 80% recall on the labelled pairs |
+| **Acceptance** | At least 95% precision and 80% recall on the labelled pairs. **Precision missed:** 90.9% and 75.0%, accepted by the owner; 91.9% and 81.0% on a new set after the review |
 | **Risks** | Grouping too much hides bugs, which is why precision has the higher bar |
-| **Rollback** | Turn grouping off; events are still stored |
+| **Rollback** | Back to phase 1. Events are still stored; the backfill groups them after rolling forward |
 
 ## Phase 4: Investigator
 
@@ -108,7 +112,7 @@ flowchart LR
 | **Security** | T10-T13; injection cases |
 | **Acceptance** | The **preview** stage of the eval gate in [TESTING_AND_EVALUATION_STRATEGY.md](TESTING_AND_EVALUATION_STRATEGY.md) passes. The "recommended" stage can follow later. With the provider blocked, alerts and heuristic reports still work |
 | **Risks** | The agent may not beat the heuristic. Then the heuristic ships alone, and the result is reported honestly |
-| **Rollback** | `AI_ENABLED=false` |
+| **Rollback** | `AI_ENABLED=false`, or the Phase 3 version, which works with the new tables |
 
 Build it in two releases: **4a** deploys, dependencies, runbooks and heuristic report, which use no model. **4b** agent and evals.
 
