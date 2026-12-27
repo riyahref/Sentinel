@@ -7,6 +7,18 @@ import { fetchCurrentUser, loginApi, logoutApi } from "../lib/api";
 import { SessionEndedError, SessionUser, onSessionEnded, refreshSession, replaceSession } from "../lib/session";
 
 const RETRY_MS = 3000;
+const HOME = "/overview";
+
+/** The page somebody wanted before signing in. Only a path of this site, never another address. */
+function wantedPage(): string {
+  const wanted = new URLSearchParams(window.location.search).get("next") ?? HOME;
+  return /^\/(?![/\\])/.test(wanted) && new URL(wanted, window.location.origin).origin === window.location.origin ? wanted : HOME;
+}
+
+function loginAddress(): string {
+  const { pathname, search } = window.location;
+  return pathname === HOME && !search ? "/login" : `/login?next=${encodeURIComponent(pathname + search)}`;
+}
 
 interface AuthContextType {
   user: SessionUser | null;
@@ -23,6 +35,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
   /** Signing in or out settles who the user is, so a restore that is still running has nothing to add. */
   const settled = useRef(false);
+  /** Whoever signs out is done with the page, and the next person may be somebody else. */
+  const signedOut = useRef(false);
   const [isUnreachable, setIsUnreachable] = useState(false);
   const showToast = useToast();
   const router = useRouter();
@@ -57,13 +71,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (user === null && !onLoginPage) router.replace("/login");
-    if (user && onLoginPage) router.replace("/overview");
+    if (user === null && !onLoginPage) router.replace(signedOut.current ? "/login" : loginAddress());
+    if (user && onLoginPage) router.replace(wantedPage());
   }, [user, onLoginPage, router]);
 
   const login = useCallback(async (email: string, password: string) => {
     const { accessToken, user: signedIn } = await loginApi(email, password);
     settled.current = true;
+    signedOut.current = false;
     replaceSession(accessToken);
     setUser(signedIn);
   }, []);
@@ -72,6 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await logoutApi();
       settled.current = true;
+      signedOut.current = true;
       replaceSession(null);
       setUser(null);
     } catch {

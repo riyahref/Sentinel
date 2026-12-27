@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const DEFAULT_TIMEOUT_MS = 5000;
 
-const name = z.string().trim().min(1, "Name is required");
+const name = z.string().trim().min(1, "Name is required").max(100, "Use at most 100 characters");
 const url = z.string().url("URL must be a valid URL");
 const checkIntervalSeconds = z.number().int().min(5).max(86_400);
 const expectedStatusCode = z.number().int().min(100).max(599);

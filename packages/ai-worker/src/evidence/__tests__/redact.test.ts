@@ -17,6 +17,14 @@ describe("redact", () => {
     ["password=", "password=correct-horse; retry", "correct-horse"],
     ["a JSON secret", '{"api_key": "value with spaces", "x": 1}', "value with spaces"],
     ["a service key header", "X-Sentinel-Key: 0a1b2c", "0a1b2c"],
+    ["a secret in JSON inside JSON", String.raw`{"body":"{\"password\":\"hunter two\",\"x\":1}"}`, "hunter"],
+    ["the end of a secret with a quote in it", String.raw`{"password": "abc\"rest-of-it"}`, "rest-of-it"],
+    ["a secret cut before its last quote", 'secret: "half of', "half"],
+    ["a secret key", "secretKey: 'k3y'", "k3y"],
+    ["another kind of authorization", "Authorization: ApiKey 12ab34", "12ab34"],
+    ["a Google key", join("AI", "zaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q"), "SyA1b2C3"],
+    ["a password with an @ in a URL", join("mysql://shop:", "p@ss@db.internal/shop"), "ss@db"],
+    ["a sign-in code", "/callback?code=4f9a&state=1", "4f9a"],
     ["a token in a query", "/reset?token=xyz789&next=/", "xyz789"],
     ["a session cookie", "Cookie: sid=s3ss10n", "s3ss10n"],
     ["an email", "no account for jane.doe+shop@mail.example.com", "jane.doe"],
@@ -42,6 +50,8 @@ describe("redact", () => {
     "2026-12-25T10:49:50.396Z",
     "Expected status code 200, got 503",
     "getaddrinfo ENOTFOUND payments.internal",
+    "connect failed, code: ECONNREFUSED",
+    "Unexpected token < in JSON at position 0",
     "password authentication failed for user",
     "std::bad_alloc in worker 7 after 1500ms",
     "E12 deploy 2026.12.23-1 (db6ba4f)",
@@ -50,7 +60,7 @@ describe("redact", () => {
   });
 
   it("stays quick on hostile text", () => {
-    for (const piece of ["a", "a:", "1 ", "a@", "a.", "password=", "://", "1.", "eyJ", "-----BEGIN ", "0:", "::", "a1", "bearer "]) {
+    for (const piece of ["a", "a:", "1 ", "a@", "a.", "password=", "://", "1.", "eyJ", "-----BEGIN ", "0:", "::", "a1", "bearer ", "password=\\", 'token:"\\', "authorization: a ", "?code="]) {
       const started = performance.now();
       redact(piece.repeat(20_000 / piece.length));
       expect([piece, performance.now() - started < 1000]).toEqual([piece, true]);

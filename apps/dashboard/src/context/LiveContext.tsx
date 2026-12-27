@@ -25,6 +25,13 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
     return () => void subscribers.current.delete(handlers);
   }, []);
 
+  // A short loss may leave the connection for live updates alive, although requests failed meanwhile.
+  useEffect(() => {
+    const catchUp = () => subscribers.current.forEach((handlers) => handlers.onReconnect?.());
+    window.addEventListener("online", catchUp);
+    return () => window.removeEventListener("online", catchUp);
+  }, []);
+
   useEffect(() => {
     const each = (tell: (handlers: LiveHandlers) => void) => subscribers.current.forEach(tell);
     return connectLiveUpdates({

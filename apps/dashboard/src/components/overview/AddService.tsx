@@ -48,7 +48,7 @@ export function AddService({ onClose, onAdded }: { onClose: () => void; onAdded:
     <Dialog title="Add service" submitLabel="Add service" onSubmit={save} onClose={onClose}>
       <label className="label">
         Name
-        <input type="text" required placeholder="Payments API" value={name} onChange={(event) => setName(event.target.value)} className={FIELD} />
+        <input type="text" required maxLength={100} placeholder="Payments API" value={name} onChange={(event) => setName(event.target.value)} className={FIELD} />
       </label>
       <label className="label">
         URL to check

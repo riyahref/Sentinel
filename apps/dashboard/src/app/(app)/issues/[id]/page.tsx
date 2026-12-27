@@ -12,7 +12,7 @@ import { TimeAgo } from "@/components/ui/Time";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/context/AuthContext";
 import { IssueDetail, IssueEvent, IssueStatus, fetchIssue, fetchIssueEvents, setIssueStatus } from "@/lib/api";
-import { formatExact, formatMoment, messageOf } from "@/lib/format";
+import { LOCALE, formatExact, formatMoment, messageOf } from "@/lib/format";
 import { useTitle } from "@/lib/hooks";
 
 const ACTIONS: { status: IssueStatus; label: string; hint: string; done: string }[] = [
@@ -127,7 +127,7 @@ export default function IssuePage() {
             )}
           </header>
           <dl className="panel grid grid-cols-2 gap-x-6 gap-y-4 p-4 lg:grid-cols-4">
-            <Fact name="Events">{issue.event_count.toLocaleString()}</Fact>
+            <Fact name="Events">{issue.event_count.toLocaleString(LOCALE)}</Fact>
             <Fact name="First seen"><TimeAgo at={issue.first_seen_at} /></Fact>
             <Fact name="Last seen"><TimeAgo at={issue.last_seen_at} /></Fact>
             <Fact name="Versions">{issue.releases.length === 0 ? "Not reported" : issue.releases.slice(0, 10).map(({ release }) => release).join(", ")}</Fact>

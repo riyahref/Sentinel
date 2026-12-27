@@ -2,7 +2,7 @@
 
 import React, { memo, useMemo, useState } from "react";
 import { DailyCounts } from "@/lib/api";
-import { formatShare } from "@/lib/format";
+import { LOCALE, formatShare } from "@/lib/format";
 
 const HEIGHT = 26;
 const DAY_MS = 86_400_000;
@@ -10,7 +10,7 @@ const DAY_MS = 86_400_000;
 const BAD_SHARE = 0.05;
 
 /** One for all, because making one takes longer than everything else in a row. */
-const DAY_FORMAT = new Intl.DateTimeFormat([], { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const DAY_FORMAT = new Intl.DateTimeFormat(LOCALE, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 const dayOf = (from: string, index: number) => new Date(Date.parse(from) + index * DAY_MS);
 const dayName = (from: string, index: number, count: number) => {
@@ -23,7 +23,7 @@ function describeDay(total: number, ok: number): { uptime: string; checks: strin
   const failed = total - ok;
   return {
     uptime: `${formatShare(ok, total)} uptime`,
-    checks: failed === 0 ? `All ${total.toLocaleString()} checks succeeded` : `${failed.toLocaleString()} of ${total.toLocaleString()} checks failed`,
+    checks: failed === 0 ? `All ${total.toLocaleString(LOCALE)} checks succeeded` : `${failed.toLocaleString(LOCALE)} of ${total.toLocaleString(LOCALE)} checks failed`,
   };
 }
 

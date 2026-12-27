@@ -208,3 +208,14 @@ describe("Alert rule configs (E6)", () => {
     expect(response.body).toMatchObject({ enabled: false, config: { count: 500 } });
   });
 });
+
+it("refuses a name that no list can show", async () => {
+  expectError(await send("post", "/v1/services", service({ name: "x".repeat(101) })), 400, "VALIDATION_ERROR");
+  expect((await send("post", "/v1/services", service({ name: "x".repeat(100) }))).status).toBe(201);
+});
+
+it("tells nobody to keep an answer, and doesn't name its software", async () => {
+  const { headers } = await send("get", "/v1/services");
+  expect(headers["cache-control"]).toBe("no-store");
+  expect(headers).not.toHaveProperty("x-powered-by");
+});

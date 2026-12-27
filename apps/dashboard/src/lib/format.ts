@@ -2,7 +2,11 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
+const own = new Intl.DateTimeFormat().resolvedOptions().locale;
+/** The reader's own way to write dates and numbers, if it is English like the rest of the page. */
+export const LOCALE = own.startsWith("en") ? own : "en-GB";
+
+export const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString(LOCALE)} ${count === 1 ? one : many}`;
 
 /** "45 min", "3 h 20 min", "2 days 4 h". */
 export function formatDuration(ms: number): string {
@@ -25,7 +29,7 @@ export function formatAgo(at: string, now: number): string {
 }
 
 const isSameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-const clock = (at: Date) => at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const clock = (at: Date) => at.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" });
 
 /** "today at 14:02", "yesterday at 09:10", "18 Dec at 14:02". */
 export function formatMoment(value: string, now = new Date()): string {
@@ -33,10 +37,10 @@ export function formatMoment(value: string, now = new Date()): string {
   if (isSameDay(at, now)) return `today at ${clock(at)}`;
   if (isSameDay(at, new Date(now.getTime() - DAY))) return `yesterday at ${clock(at)}`;
   const year = at.getFullYear() === now.getFullYear() ? undefined : "numeric";
-  return `${at.toLocaleDateString([], { day: "numeric", month: "short", year })} at ${clock(at)}`;
+  return `${at.toLocaleDateString(LOCALE, { day: "numeric", month: "short", year })} at ${clock(at)}`;
 }
 
-const EXACT = new Intl.DateTimeFormat([], { dateStyle: "medium", timeStyle: "medium" });
+const EXACT = new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeStyle: "medium" });
 export const formatExact = (value: string) => EXACT.format(new Date(value));
 
 /** Never rounded up to 100%, because then a failed check would be hidden. */

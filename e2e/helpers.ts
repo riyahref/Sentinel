@@ -24,11 +24,15 @@ export async function signIn(page: Page, role: Role = "admin") {
 
 /** Fills in the form that is already open. Without an account it takes an unused admin. */
 export async function submitLogin(page: Page, account: Account = takeAccount("admin")) {
+  await sendLogin(page, account);
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect(services(page)).toBeVisible();
+}
+
+export async function sendLogin(page: Page, account: Account = takeAccount("admin")) {
   await page.locator("input[type=email]").fill(account.email);
   await page.locator("input[type=password]").fill(account.password);
   await page.getByRole("button", { name: /sign in/i }).click();
-  await expect(page).toHaveURL(/\/overview$/);
-  await expect(services(page)).toBeVisible();
 }
 
 /** The list on the overview, which only signed-in people see. */

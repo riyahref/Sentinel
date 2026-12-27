@@ -2,7 +2,7 @@
 
 import React, { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Deploy, Incident, ServiceMetrics } from "@/lib/api";
-import { formatExact, formatMoment, formatMs, plural } from "@/lib/format";
+import { LOCALE, formatExact, formatMoment, formatMs, plural } from "@/lib/format";
 import { whatHappened } from "@/lib/rules";
 
 const PLOT = 220;
@@ -58,8 +58,8 @@ function drawLine(points: Point[], x: (n: number) => number, y: (ms: number) => 
   return { line, area, dots };
 }
 
-const clock = new Intl.DateTimeFormat([], { hour: "2-digit", minute: "2-digit" });
-const day = new Intl.DateTimeFormat([], { day: "numeric", month: "short" });
+const clock = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit" });
+const day = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short" });
 
 /** At round local times: every few hours of a day, or at midnight. */
 function timeTicks(from: number, to: number, range: ServiceMetrics["range"], room: number): Array<{ at: number; text: string }> {
@@ -123,7 +123,7 @@ export function ResponseChart({ metrics, incidents, deploys }: Props) {
     return {
       time: formatMoment(t),
       response: p95 === null ? "No checks" : `${metrics.latency.estimated ? "~" : ""}${formatMs(p95)}`,
-      checks: total === 0 ? "" : ok === total ? `All ${plural(total, "check")} succeeded` : `${(total - ok).toLocaleString()} of ${plural(total, "check")} failed`,
+      checks: total === 0 ? "" : ok === total ? `All ${plural(total, "check")} succeeded` : `${(total - ok).toLocaleString(LOCALE)} of ${plural(total, "check")} failed`,
       deploys: shownDeploys.filter(({ deployed_at }) => Math.floor((Date.parse(deployed_at) - from) / step) === 0),
       incidents: shownIncidents.filter(({ opened_at, resolved_at }) => Date.parse(opened_at) < from + step && (!resolved_at || Date.parse(resolved_at) > from)),
     };
@@ -266,8 +266,8 @@ function StepTable({ metrics }: { metrics: ServiceMetrics }) {
                 <tr key={t} className="border-t border-line">
                   <td className="px-3 py-1.5">{formatExact(t)}</td>
                   <td className="px-3 py-1.5 text-right">{p95 === null ? "–" : formatMs(p95)}</td>
-                  <td className="px-3 py-1.5 text-right">{total.toLocaleString()}</td>
-                  <td className="px-3 py-1.5 text-right">{(total - ok).toLocaleString()}</td>
+                  <td className="px-3 py-1.5 text-right">{total.toLocaleString(LOCALE)}</td>
+                  <td className="px-3 py-1.5 text-right">{(total - ok).toLocaleString(LOCALE)}</td>
                 </tr>
               ))}
             </tbody>
