@@ -2,73 +2,179 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+/*
+ * The only place with colours. Lime marks what can be pressed and highlighted words, and never a status. A status is
+ * teal, amber, red or grey, and always comes with a text or an icon. The three colours of the art mean nothing.
+ */
+@layer base {
+  :root {
+    color-scheme: dark;
 
-body {
-  background-color: #0a0d14;
-  color: #f8fafc;
-  font-family: 'Inter', sans-serif;
-  min-height: 100vh;
+    --canvas: #000000;
+    --surface: #0e1211;
+    --sunken: #171d1b;
+    --line: #2a322f;
+    /* Around fields and buttons, where the edge itself has to be seen. */
+    --edge: #65726c;
+    --ink: #f2f5f3;
+    --muted: #9ba8a2;
+
+    --accent: #7df06a;
+    --on-accent: #041006;
+    --accent-ink: #7df06a;
+    --accent-soft: #1d2623;
+
+    --ok: #74bfb4;
+    --ok-fill: #3d857c;
+    --warn: #efb45b;
+    --warn-fill: #e0a03a;
+    --warn-soft: #2a2114;
+    --bad: #ff8d83;
+    --bad-fill: #f0574c;
+    --bad-soft: #2d1715;
+
+    --art-1: #7df06a;
+    --art-2: #f4d35e;
+    --art-3: #4fd8d0;
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-size: 15px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.72);
+  }
 }
 
-/* Glassmorphism utilities */
-.glass-panel {
-  background: rgba(18, 24, 36, 0.75);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+@layer components {
+  .title {
+    @apply font-light;
+    font-size: 28px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  @media (min-width: 640px) {
+    .title {
+      font-size: 34px;
+    }
+  }
+  .panel {
+    @apply bg-surface border border-line rounded-lg;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-edge bg-surface px-3.5 min-h-[38px] text-sm font-semibold text-ink whitespace-nowrap;
+    transition: transform 120ms ease-out;
+  }
+  .btn:hover:not(:disabled) {
+    @apply bg-sunken;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .btn:disabled {
+    @apply opacity-60 cursor-not-allowed;
+  }
+  .btn-primary, .btn-primary:hover:not(:disabled) {
+    @apply bg-accent border-accent text-accent-on rounded-full px-4;
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .btn-danger, .btn-danger:hover:not(:disabled) {
+    background: #ff978d;
+    border-color: transparent;
+    color: #2b0b08;
+  }
+  .btn-icon {
+    @apply px-0 w-[38px];
+  }
+  .btn-small {
+    @apply min-h-[32px] px-2.5 text-[13px];
+  }
+  .field {
+    @apply block w-full rounded-md border border-edge bg-surface px-3 py-2 font-normal text-ink;
+    /* Below 16px, phones zoom in on a field that gets the focus. */
+    font-size: 16px;
+  }
+  @media (min-width: 640px) {
+    .field {
+      font-size: 14px;
+    }
+  }
+  .field::placeholder {
+    @apply text-muted;
+    opacity: 1;
+  }
+  .label {
+    @apply block text-sm font-semibold text-ink;
+  }
+  .link {
+    @apply text-accent-ink underline underline-offset-2;
+    text-decoration-thickness: 1px;
+  }
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
+  .switch {
+    @apply relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full border border-edge bg-sunken;
+  }
+  .switch::before {
+    content: "";
+    @apply absolute left-[3px] top-[3px] h-4 w-4 rounded-full bg-muted;
+    transition: transform 160ms ease-out;
+  }
+  .switch:checked {
+    @apply border-accent bg-accent;
+  }
+  .switch:checked::before {
+    @apply bg-accent-on;
+    transform: translateX(16px);
+  }
+  .switch:disabled {
+    @apply cursor-not-allowed opacity-60;
+  }
+  .tag {
+    @apply inline-flex items-center gap-1 rounded border border-line bg-sunken px-1.5 py-0.5 text-xs font-medium text-muted;
+  }
 }
 
-.glass-card {
-  background: rgba(18, 24, 36, 0.6);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: all 0.2s ease-in-out;
+/* Motion explains a change and is over quickly. Only opacity and transform, so nothing has to be laid out again. */
+@keyframes appear {
+  from { opacity: 0; }
 }
-
-.glass-card:hover {
-  border-color: rgba(59, 130, 246, 0.3);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.5);
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
 }
-
-/* Status Pulse Animations */
-@keyframes pulse-green {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
-  50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+@keyframes highlight {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
-
-@keyframes pulse-red {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
-  50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+@keyframes breathe {
+  50% { opacity: 0.35; }
 }
-
-@keyframes pulse-amber {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
-  50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+@layer utilities {
+  .animate-appear { animation: appear 180ms ease-out; }
+  .animate-rise { animation: rise 200ms ease-out; }
+  .animate-highlight { animation: highlight 250ms ease-in 900ms both; }
+  .animate-live { animation: breathe 2.4s ease-in-out infinite; }
 }
-
-.badge-up {
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
-  border: 1px solid rgba(16, 185, 129, 0.3);
-}
-
-.badge-down {
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.4);
-  animation: pulse-red 2s infinite;
-}
-
-.badge-unknown {
-  background: rgba(148, 163, 184, 0.12);
-  color: #94a3b8;
-  border: 1px solid rgba(148, 163, 184, 0.3);
-}
-
-.badge-degraded {
-  background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  animation: pulse-amber 2s infinite;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }

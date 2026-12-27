@@ -19,6 +19,7 @@ const RULES: Record<string, Rule> = {
   "PATCH /v1/users/:id": "admin",
   "GET /v1/services": "viewer",
   "POST /v1/services": "admin",
+  "GET /v1/services/daily": "viewer",
   "GET /v1/services/:id": "viewer",
   "GET /v1/services/:id/metrics": "viewer",
   "PATCH /v1/services/:id": "admin",

@@ -1,27 +1,27 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { openTab, serviceLink, signIn } from "./helpers";
 
 // The model is scripts/lib/fakeGroq.js. Its report holds HTML, a link and a claim with invented evidence.
 test("an admin switches AI on, reads the report with its evidence, judges it and confirms the cause", async ({ page, context }) => {
   await signIn(page);
-  await page.getByRole("button", { name: "Add Monitored Service" }).click();
-  await page.getByPlaceholder("e.g. Payment Gateway Service").fill("Investigated");
-  await page.getByPlaceholder("https://api.myapp.com/health").fill("http://not-registered.invalid/three");
-  await page.locator("form input[type=number]").first().fill("5");
-  await page.getByRole("button", { name: "Save Service" }).click();
+  await page.getByRole("button", { name: "Add service" }).click();
+  await page.getByRole("dialog").getByLabel("Name").fill("Investigated");
+  await page.getByRole("dialog").getByLabel("URL to check").fill("http://not-registered.invalid/three");
+  await page.getByLabel("Check every (seconds)").fill("5");
+  await page.getByRole("dialog").getByRole("button", { name: "Add service" }).click();
   await page.getByRole("button", { name: "Done" }).click();
-  await page.getByRole("link", { name: "Investigated" }).click();
+  await serviceLink(page, "Investigated").click();
 
-  await page.getByTitle("Edit Service").click();
-  const edit = page.getByRole("dialog", { name: "Edit Service" });
-  await expect(edit.getByRole("checkbox")).not.toBeChecked();
-  await edit.getByRole("checkbox").check();
-  await edit.getByRole("button", { name: "Save Changes" }).click();
-  await expect(edit).toBeHidden();
+  await openTab(page, "Settings");
+  const ai = page.getByRole("switch", { name: /Let AI look into incidents/ });
+  await expect(ai).not.toBeChecked();
+  await ai.click();
+  await expect(page.getByRole("status").filter({ hasText: "AI investigations switched on" })).toBeVisible();
+  await expect(ai).toBeChecked();
 
-  const rules = page.getByRole("region", { name: "Alert Rules" });
-  await rules.getByRole("button", { name: "Add Rule" }).click();
-  await page.getByRole("dialog", { name: "Add Rule" }).getByRole("button", { name: "Save Rule" }).click();
+  const rules = page.getByRole("region", { name: "Alert rules" });
+  await rules.getByRole("button", { name: "Add rule" }).click();
+  await page.getByRole("dialog", { name: "Add rule" }).getByRole("button", { name: "Save rule" }).click();
   const incident = await context.newPage();
   await incident.goto("/incidents");
   await incident.getByRole("link", { name: /Investigated/ }).click({ timeout: 40_000 });
@@ -31,7 +31,8 @@ test("an admin switches AI on, reads the report with its evidence, judges it and
   await expect(analysis).toContainText("about a minute after the incident opened");
   await analysis.getByRole("button", { name: "Investigate with AI" }).click();
   // Arrives without a reload.
-  await expect(analysis).toContainText("Written by AI (openai/gpt-oss-120b). It can be wrong", { timeout: 40_000 });
+  await expect(analysis).toContainText("Written by AI (openai/gpt-oss-120b)", { timeout: 40_000 });
+  await expect(analysis).toContainText("Experimental, can be wrong");
   await expect(analysis).toContainText("Likely cause: A bug in the application");
   await expect(analysis).toContainText("Confidence: medium");
 
@@ -52,11 +53,11 @@ test("an admin switches AI on, reads the report with its evidence, judges it and
   const partly = analysis.getByRole("button", { name: "Partly" });
   await partly.click();
   await expect(partly).toHaveAttribute("aria-pressed", "true");
-  await analysis.getByRole("button", { name: "Confirm Cause" }).click();
-  const dialog = incident.getByRole("dialog", { name: "Confirm Cause" });
+  await analysis.getByRole("button", { name: "Confirm the cause" }).click();
+  const dialog = incident.getByRole("dialog", { name: "Confirm the cause" });
   await dialog.getByLabel("Category").selectOption({ label: "Network, DNS or a certificate" });
   await dialog.getByLabel("What happened").fill("The domain <b>expired</b>");
-  await dialog.getByRole("button", { name: "Save Cause" }).click();
+  await dialog.getByRole("button", { name: "Save cause" }).click();
   await expect(analysis).toContainText("Confirmed cause: Network, DNS or a certificate. The domain <b>expired</b>");
   await incident.reload();
   await expect(partly).toHaveAttribute("aria-pressed", "true");
@@ -78,15 +79,16 @@ test("a viewer reads the analysis, but can't start, judge or confirm one, and se
 test("an incident of a service without AI gets the report of the fixed rules", async ({ page }) => {
   test.setTimeout(150_000);
   await signIn(page);
-  await page.getByRole("link", { name: "Unreachable" }).click();
-  const rules = page.getByRole("region", { name: "Alert Rules" });
-  await rules.getByRole("button", { name: "Add Rule" }).click();
-  await page.getByRole("dialog", { name: "Add Rule" }).getByRole("button", { name: "Save Rule" }).click();
+  await serviceLink(page, "Unreachable").click();
+  await openTab(page, "Settings");
+  const rules = page.getByRole("region", { name: "Alert rules" });
+  await rules.getByRole("button", { name: "Add rule" }).click();
+  await page.getByRole("dialog", { name: "Add rule" }).getByRole("button", { name: "Save rule" }).click();
   await page.goto("/incidents");
-  await page.getByRole("link", { name: /Unreachable.*Open|Open.*Unreachable/ }).first().click({ timeout: 40_000 });
+  await page.getByRole("listitem").filter({ hasText: "Open" }).getByRole("link", { name: "Unreachable" }).first().click({ timeout: 40_000 });
   const analysis = page.getByRole("region", { name: "Analysis" });
   await analysis.getByRole("button", { name: "Investigate with AI" }).click();
   await expect(analysis.getByRole("alert")).toContainText("switched off");
-  await expect(analysis).toContainText("Found by fixed rules, without AI. AI investigations are switched off", { timeout: 100_000 });
+  await expect(analysis).toContainText("Found by fixed rules, without AI. They can be wrong. AI investigations are switched off", { timeout: 100_000 });
   await expect(analysis).toContainText("Likely cause: Network, DNS or a certificate");
 });

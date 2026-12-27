@@ -33,12 +33,15 @@ export function connectLiveUpdates({
   onIncidentChange,
   onInvestigationChange,
   onReconnect,
+  onConnection,
 }: {
   onStatusChange?: (change: StatusChange) => void;
   onIncidentChange?: (change: IncidentChange) => void;
   onInvestigationChange?: (change: InvestigationChange) => void;
   /** Changes in between were missed, so the page should load its data again. */
   onReconnect: () => void;
+  /** Tells whether the connection stands, at every change. */
+  onConnection?: (isConnected: boolean) => void;
 }): () => void {
   let stopped = false;
   let retry: ReturnType<typeof setTimeout> | undefined;
@@ -65,13 +68,16 @@ export function connectLiveUpdates({
   };
 
   socket.on("connect", () => {
+    onConnection?.(true);
     if (connectedBefore) onReconnect();
     connectedBefore = true;
   });
   socket.on("disconnect", (reason) => {
+    if (!stopped) onConnection?.(false);
     if (reason === "io server disconnect") void reconnectWithNewToken();
   });
   socket.on("connect_error", () => {
+    onConnection?.(false);
     // Inactive means refused by the server. Network failures are retried by Socket.IO itself.
     if (!socket.active) void reconnectWithNewToken();
   });

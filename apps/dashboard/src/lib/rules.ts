@@ -1,4 +1,5 @@
 import { AlertRuleType } from "./api";
+import { formatDuration } from "./format";
 
 interface RuleField {
   key: string;
@@ -29,10 +30,23 @@ export function describeRule(type: string, config: Record<string, number>): stri
     case "consecutive_failures":
       return `${config.count} failed checks in a row`;
     case "latency_p95_threshold":
-      return `p95 latency above ${config.thresholdMs} ms over ${config.sampleWindow ?? 10} checks`;
+      return `Slow answers: p95 above ${config.thresholdMs} ms over ${config.sampleWindow ?? 10} checks`;
     case "error_rate_threshold":
-      return `More than ${config.maxErrors} errors in ${config.windowSeconds ?? 300} seconds`;
+      return `More than ${config.maxErrors} errors in ${formatDuration((config.windowSeconds ?? 300) * 1000)}`;
     default:
       return type;
+  }
+}
+
+const SUMMARY = /breached rule '(\w+)' \((\{.*\})\)$/;
+
+/** The rule in the summary that the worker writes, in plain words. Any other summary stays as it is. */
+export function whatHappened(summary: string): string {
+  const [, type, config] = SUMMARY.exec(summary) ?? [];
+  if (!type) return summary;
+  try {
+    return describeRule(type, JSON.parse(config));
+  } catch {
+    return summary;
   }
 }

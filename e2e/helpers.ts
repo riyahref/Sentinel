@@ -24,8 +24,25 @@ export async function signIn(page: Page, role: Role = "admin") {
 
 /** Fills in the form that is already open. Without an account it takes an unused admin. */
 export async function submitLogin(page: Page, account: Account = takeAccount("admin")) {
+  await sendLogin(page, account);
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect(services(page)).toBeVisible();
+}
+
+export async function sendLogin(page: Page, account: Account = takeAccount("admin")) {
   await page.locator("input[type=email]").fill(account.email);
   await page.locator("input[type=password]").fill(account.password);
   await page.getByRole("button", { name: /sign in/i }).click();
-  await expect(page.getByRole("heading", { name: "Service Health & Monitoring" })).toBeVisible();
 }
+
+/** The list on the overview, which only signed-in people see. */
+export const services = (page: Page) => page.getByRole("region", { name: "Services" });
+
+/** Opens a part of the service page, such as "Settings". */
+export async function openTab(page: Page, name: string) {
+  await page.getByRole("navigation", { name: "Parts of this service" }).getByRole("link", { name }).click();
+  await expect(page).toHaveURL(new RegExp(`tab=${name.toLowerCase()}`));
+}
+
+/** The open incidents above the list link to the same service names. */
+export const serviceLink = (page: Page, name: string) => services(page).getByRole("link", { name });

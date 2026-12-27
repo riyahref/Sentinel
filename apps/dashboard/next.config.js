@@ -4,6 +4,7 @@ const apiBase = process.env.API_INTERNAL_URL || "http://localhost:3000";
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   // Socket.IO asks for /socket.io/ with the slash. A redirect would break its WebSocket connection.
   skipTrailingSlashRedirect: true,
   // Browsers only ever talk to the dashboard's origin. In production nginx answers these paths itself.

@@ -21,6 +21,10 @@ export async function getServiceDetails(req: AuthenticatedUserRequest, res: Resp
   res.status(200).json(await servicesService.getServiceDetails(req.params.id, req.user!.role));
 }
 
+export async function getDailyMetrics(_req: AuthenticatedUserRequest, res: Response): Promise<void> {
+  res.status(200).json(await metricsService.getDaily());
+}
+
 export async function getServiceMetrics(req: AuthenticatedUserRequest, res: Response): Promise<void> {
   const { range } = parseQuery(metricsQuery, req);
   res.status(200).json(await metricsService.getMetrics(req.params.id, range));

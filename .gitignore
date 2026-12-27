@@ -20,3 +20,6 @@ playwright-report
 
 # Dumps made by deploy/deploy.sh
 backups
+
+# Planning notes and reports stay on this machine
+/docs/

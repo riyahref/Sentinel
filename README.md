@@ -37,13 +37,22 @@ flowchart LR
 | `packages/shared` | Shared types, schemas and stream names. |
 | `packages/platform` | Stream consumer, job queue, incident lifecycle, metrics server, the HTTP client that refuses internal addresses, and the shared logger. |
 | `packages/sentinel-sdk` | Express error middleware that reports errors to Sentinel. |
-| `apps/dashboard` | Next.js dashboard: service health, latency, errors and incidents. |
+| `apps/dashboard` | Public home page at `/`, and the dashboard behind the sign-in: service health, latency, errors and incidents. |
 
 A few design choices:
 - **Redis Streams with consumer groups** decouple collection from evaluation, so the worker can restart without losing results. Another worker takes over what a dead one had read, and what nobody can handle goes to a dead-letter stream.
 - **A check and everything it causes is one transaction**: the result, the incident, its timeline and the notification job. A repeated message changes nothing.
 - **API keys are stored as SHA-256 hashes**. The plaintext key is shown once. A service can have several, so keys can be replaced without a gap.
 - **Rules are small, pure functions**, unit-tested without a database (`packages/worker/src/rules`).
+
+## Look around first
+
+```bash
+npm run demo             # http://localhost:4310, needs only Docker and Node
+npm run demo:remove      # removes the demo and nothing else
+```
+
+Twelve invented services with 30 days of history, one of them failing now. It prints the accounts to sign in with. It has no way to the internet, so nothing leaves your computer.
 
 ## Quick start (Docker)
 
@@ -54,7 +63,7 @@ cp .env.example .env          # works as it is; SLACK_WEBHOOK_URL is optional
 docker compose up --build
 ```
 
-- Dashboard: http://localhost:3001
+- Home page: http://localhost:3001, and the dashboard at http://localhost:3001/overview
 - API: http://localhost:3000
 
 On first start the API runs migrations and creates an admin account, `admin@sentinel.local`, with a generated password that it prints once: `docker compose logs api`. To choose your own, set `SENTINEL_ADMIN_EMAIL` and `SENTINEL_ADMIN_PASSWORD` (at least 12 characters) before the first start.
@@ -80,9 +89,19 @@ npm run dev:dashboard    # :3001
 
 ## Why did it break?
 
-About a minute after an incident opens, its page shows a likely cause with the evidence next to each claim. Fixed rules write this, without AI and without sending anything anywhere. They know more when your pipeline reports deploys (`POST /v1/deploys`, with a service key that has the scope `deploys:write`), and when you enter which services depend on each other and your runbooks. Those three have an API, and no page in the dashboard yet.
+About a minute after an incident opens, its page shows a likely cause with the evidence next to each claim. Fixed rules write this, without AI and without sending anything anywhere. They know more when your pipeline reports deploys (`POST /v1/deploys`, with a key that may report deploys, from the service's Settings), and when you enter which services depend on each other (also there) and your runbooks.
 
-A model can write a second, longer report. It is **off by default**. To try it, read [what is sent to Groq](docs/redesign/AI_DATA_SHARING.md), set `AI_ENABLED=true` and `GROQ_API_KEY` in `.env`, and tick "AI investigations" in the settings of a service. The model can only read, only redacted evidence, and only of that service and those it depends on. **Its accuracy has not been measured yet.** Reaching a limit of the free plan never delays an alert.
+A model can write a second, longer report. It is **off by default**. To try it, read "What is sent to Groq" below, set `AI_ENABLED=true` and `GROQ_API_KEY` in `.env`, and tick "AI investigations" in the settings of a service. The model can only read, only redacted evidence, and only of that service and those it depends on. **Its accuracy has not been measured yet.** Reaching a limit of the free plan never delays an alert.
+
+### What is sent to Groq
+
+Nothing, unless you switch it on as described above. Then up to 4 requests for an investigation, with:
+- the rule and times of the incident, the names of the service and of those it depends on
+- counts, latency and error codes of checks
+- errors your app reported: title, message, start of the stack trace, route, release
+- summaries of deploys, matching parts of runbooks, and causes you confirmed for earlier incidents
+
+Never sent: URLs of services, accounts, sessions, keys and settings. Passwords, tokens, emails, IP addresses and long numbers are removed by patterns, which **miss some cases**, such as names of people or short customer numbers. Leave AI off for a service whose errors can hold such data. Groq can keep inputs for up to 30 days unless you switch on "Zero Data Retention" in your account.
 
 ## Report errors from your app
 
@@ -163,9 +182,17 @@ npm run test:notification-outage     # a real 10-minute outage of the channel
 - Issues are never deleted. Messages with changing names that aren't in quotes make a new issue for each name, so the table can grow without limit.
 - Single tenant: one operator team per deployment.
 
-## Repo notes
+## Folders
 
-- `scripts/verify/`: end-to-end verification scripts used during development (run from the repo root).
-- `docs/process/`: build log and development notes.
-- `compose.production.yml` and `deploy/`: production stack, [deployment guide](deploy/DEPLOYMENT_GUIDE.md), deploy and backup scripts.
-- `docs/UPGRADE_NOTES.md`: read this before upgrading an existing installation.
+| Folder | Content |
+|---|---|
+| `apps/dashboard` | The website |
+| `packages` | The services and the code they share |
+| `demo` | Invented data for `npm run demo` |
+| `deploy` | [Deployment guide](deploy/DEPLOYMENT_GUIDE.md), nginx, deploy and backup scripts |
+| `e2e` | Browser tests |
+| `examples/fault-lab` | A small shop with faults on purpose, which produces the test incidents for the analysis |
+| `scripts` | Demo, and the tests of the whole stack, load and crashes |
+| `test-support` | Throwaway databases for the tests |
+
+`docker-compose.yml` is for development, `compose.production.yml` for a server, `compose.scale.yml` adds a second API to it, and `compose.demo.yml` is the demo.

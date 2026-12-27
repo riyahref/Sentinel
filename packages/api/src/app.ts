@@ -26,6 +26,7 @@ import { NotFoundError } from "./utils/errors";
 const app = express();
 const signedIn = [requireAuth as RequestHandler, limitUser];
 
+app.disable("x-powered-by");
 app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
 app.use(requestId);
@@ -43,6 +44,12 @@ app.get("/healthz", (_req, res) => {
     service: "api",
     timestamp: new Date().toISOString(),
   });
+});
+
+// Answers belong to one account, so neither a browser nor a proxy keeps them.
+app.use("/v1", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
 });
 
 app.use("/v1/auth", authRouter);

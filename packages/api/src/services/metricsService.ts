@@ -71,3 +71,22 @@ export async function getMetrics(serviceId: string, range: keyof typeof RANGES) 
     rows.map(({ t, total, ok, latency_hist, latency_max_ms }) => ({ t, total, ok, p95: estimatePercentile(latency_hist, 0.95, latency_max_ms) }))
   );
 }
+
+const DAILY_DAYS = 30;
+
+/** For the strip of daily bars. Two lists of numbers per service, oldest day first, where a total of 0 means no data. */
+export async function getDaily() {
+  const [{ ids, today }, rows] = await Promise.all([metricsRepository.listServiceIds(), metricsRepository.getDailyCounts(DAILY_DAYS)]);
+  const first = today.getTime() - (DAILY_DAYS - 1) * DAY * 1000;
+  const empty = () => Array<number>(DAILY_DAYS).fill(0);
+  const services = new Map(ids.map((id) => [id, { id, total: empty(), ok: empty() }]));
+  for (const { service_id, day, total, ok } of rows) {
+    const service = services.get(service_id);
+    const index = (day.getTime() - first) / (DAY * 1000);
+    // Neither is there when a service was added, or midnight passed, between the two queries.
+    if (!service || index < 0 || index >= DAILY_DAYS) continue;
+    service.total[index] = total;
+    service.ok[index] = ok;
+  }
+  return { from: new Date(first).toISOString().slice(0, 10), days: DAILY_DAYS, services: [...services.values()] };
+}
